@@ -926,6 +926,10 @@ export function TransitMap() {
           .setLngLat(station.coordinates)
           .addTo(map);
 
+        marker.on('dragstart', () => {
+          useTransitStore.getState().recordHistorySnapshot();
+        });
+
         marker.on('drag', () => {
           const pos = marker!.getLngLat();
           useTransitStore.getState().moveStation(station.id, [pos.lng, pos.lat]);
@@ -1046,6 +1050,10 @@ export function TransitMap() {
                 .setLngLat(wp)
                 .addTo(map);
 
+              marker.on('dragstart', () => {
+                useTransitStore.getState().recordHistorySnapshot();
+              });
+
               marker.on('drag', () => {
                 const pos = marker!.getLngLat();
                 const mEl = marker!.getElement();
@@ -1108,6 +1116,10 @@ export function TransitMap() {
             })
               .setLngLat(wp)
               .addTo(map);
+
+            marker.on('dragstart', () => {
+              useTransitStore.getState().recordHistorySnapshot();
+            });
 
             marker.on('drag', () => {
               const pos = marker!.getLngLat();

@@ -48,24 +48,28 @@ const MAX_HISTORY = 40;
 interface HistorySnapshot {
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
+  transfers?: StationTransferLink[];
 }
 
 function cloneSnapshot(
   stations: Record<string, Station>,
-  lines: Record<string, TransitLine>
+  lines: Record<string, TransitLine>,
+  transfers?: StationTransferLink[]
 ): HistorySnapshot {
   return {
     stations: structuredClone(stations),
     lines: structuredClone(lines),
+    transfers: transfers ? structuredClone(transfers) : undefined,
   };
 }
 
 function pushPast(
   past: HistorySnapshot[],
   stations: Record<string, Station>,
-  lines: Record<string, TransitLine>
+  lines: Record<string, TransitLine>,
+  transfers?: StationTransferLink[]
 ): HistorySnapshot[] {
-  const next = [...past, cloneSnapshot(stations, lines)];
+  const next = [...past, cloneSnapshot(stations, lines, transfers)];
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
@@ -158,6 +162,7 @@ interface TransitState {
   // History Actions
   undo: () => void;
   redo: () => void;
+  recordHistorySnapshot: () => void;
 
   // Line Actions
   createLine: (input: CreateLineInput) => string;
@@ -691,13 +696,14 @@ export const useTransitStore = create<TransitState>()(
           if (s.soundEnabled) sfx.undo();
           const previous = s.past[s.past.length - 1];
           const nextPast = s.past.slice(0, -1);
-          const nextFuture = [cloneSnapshot(s.stations, s.lines), ...s.future].slice(
-            0,
-            MAX_HISTORY
-          );
+          const nextFuture = [
+            cloneSnapshot(s.stations, s.lines, s.transfers),
+            ...s.future,
+          ].slice(0, MAX_HISTORY);
           return {
             stations: previous.stations,
             lines: previous.lines,
+            transfers: previous.transfers ?? s.transfers,
             past: nextPast,
             future: nextFuture,
             activeLineId:
@@ -717,10 +723,11 @@ export const useTransitStore = create<TransitState>()(
           if (s.future.length === 0) return s;
           const nextSnap = s.future[0];
           const nextFuture = s.future.slice(1);
-          const nextPast = pushPast(s.past, s.stations, s.lines);
+          const nextPast = pushPast(s.past, s.stations, s.lines, s.transfers);
           return {
             stations: nextSnap.stations,
             lines: nextSnap.lines,
+            transfers: nextSnap.transfers ?? s.transfers,
             past: nextPast,
             future: nextFuture,
             activeLineId:
@@ -734,6 +741,12 @@ export const useTransitStore = create<TransitState>()(
             selectedStationIds: s.selectedStationIds.filter((id) => nextSnap.stations[id]),
           };
         }),
+
+      recordHistorySnapshot: () =>
+        set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines, s.transfers),
+          future: [],
+        })),
 
       createLine: (input) => {
         const id = createId('line');
@@ -825,6 +838,8 @@ export const useTransitStore = create<TransitState>()(
           const line = s.lines[lineId];
           if (!line) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, visible: !line.visible },
@@ -836,8 +851,10 @@ export const useTransitStore = create<TransitState>()(
       updateLineColor: (lineId, color) => {
         set((s) => {
           const line = s.lines[lineId];
-          if (!line) return s;
+          if (!line || line.color === color) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, color },
@@ -849,8 +866,10 @@ export const useTransitStore = create<TransitState>()(
       updateLineFlagColor: (lineId, flagColor) => {
         set((s) => {
           const line = s.lines[lineId];
-          if (!line) return s;
+          if (!line || line.flagColor === flagColor) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, flagColor },
@@ -872,7 +891,10 @@ export const useTransitStore = create<TransitState>()(
             0,
             Math.min(MAX_VEHICLES_PER_LINE, allowedForLine, Math.round(count))
           );
+          if ((line.vehicleCount ?? 2) === clamped) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, vehicleCount: clamped },
@@ -1154,6 +1176,8 @@ export const useTransitStore = create<TransitState>()(
             next.push({ lineId, direction, platform, doorSide });
           }
           return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
             stations: {
               ...s.stations,
               [stationId]: { ...st, platforms: next },
@@ -1606,7 +1630,11 @@ export const useTransitStore = create<TransitState>()(
             wps.push(coordinates);
           }
           next[idx] = { ...tr, waypoints: wps };
-          return { transfers: next };
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            transfers: next,
+          };
         });
       },
 
@@ -1633,7 +1661,11 @@ export const useTransitStore = create<TransitState>()(
           const wps = (tr.waypoints ?? []).filter((_, i) => i !== waypointIndex);
           const next = [...s.transfers];
           next[idx] = { ...tr, waypoints: wps };
-          return { transfers: next };
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            transfers: next,
+          };
         });
       },
 

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.20.4';
-export const CURRENT_PATCH = 'PATCH 20E';
+export const APP_VERSION = 'v0.21.0';
+export const CURRENT_PATCH = 'PATCH 21A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 21A',
+    version: 'v0.21.0',
+    titleTh: 'รองรับ Undo/Redo สำหรับการลากย้ายสถานี, หมุดโค้ง และคำสั่งแก้ไขที่ตกหล่น',
+    titleEn: 'Full Undo/Redo support for dragging stations, waypoints, and missing edits',
+    notesTh: [
+      'เพิ่ม recordHistorySnapshot และบันทึกประวัติตอนเริ่มลาก (dragstart) ทำให้การลากย้ายสถานี, หมุดโค้งของสาย และหมุดโค้งของทางเชื่อม สามารถ Undo/Redo กลับมาตำแหน่งเดิมได้แม่นยำ (1 การลาก = 1 ก้าว ไม่กินประวัติ)',
+      'เพิ่มการเก็บประวัติ Undo/Redo ให้กับคำสั่งที่เคยตกหล่น ได้แก่ เปลี่ยนสีสาย, สีธงเรือ, จำนวนขบวน, ซ่อน/แสดงสาย, แก้ชานชาลา/ฝั่งประตู และเพิ่ม/ลบหมุดทางเชื่อม',
+      'รองรับการเก็บและกู้คืนรายการทางเชื่อม (transfers) ใน HistorySnapshot ด้วย',
+    ],
+    notesEn: [
+      'Added recordHistorySnapshot triggered on dragstart so dragging stations, line waypoints, and transfer waypoints cleanly undo/redo as a single step',
+      'Added undo history snapshots to previously missed actions: line color, flag color, vehicle count, visibility toggle, platform edits, and transfer waypoint add/remove',
+      'Extended HistorySnapshot to preserve and restore transfer links on undo/redo',
+    ],
+  },
   {
     patch: 'PATCH 20E',
     version: 'v0.20.4',
