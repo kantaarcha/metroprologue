@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.9.0';
-export const CURRENT_PATCH = 'PATCH 9A';
+export const APP_VERSION = 'v0.9.1';
+export const CURRENT_PATCH = 'PATCH 9B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 9B',
+    version: 'v0.9.1',
+    titleTh: 'ล็อคการต่อสถานีเข้ากับปลาย/ช่วงที่ใกล้ที่สุด & แก้บั๊กหมุดทับซ้อน',
+    titleEn: 'Smart nearest-station/segment lock & waypoint index hardening',
+    notesTh: [
+      'เวลาวางสถานีใหม่ ระบบจะคำนวณจุดที่ใกล้ที่สุดบนสายที่กำลังวาด (ต่อปลายต้นทาง / แทรกกลางช่วงพร้อมคงหมุดดัดโค้ง / ต่อปลายทาง) ไม่กระโดดไปเชื่อมสถานีไกลๆ',
+      'ล็อคสายและสีตามสายที่เลือกอยู่ (Active Line) เสมอ แม้จะวางใกล้สถานีจุดเชื่อมต่อที่มี 2–3 สายก็ไม่เดาสีผิด',
+      'ป้องกันการคลิกเบิ้ลวางสถานีซ้ำที่ตำแหน่งเดิม (< 15 ม.) และให้ตัวนับสถานีรายสายนับเฉพาะสถานีไม่ซ้ำ',
+      'แก้การปักหมุดบนเส้นที่ทับกันให้เลือกสายที่กำลังวาดก่อน และแก้ index หมุดให้ใช้อ้างอิงสดตลอดเวลาเวลาลากหรือคลิกขวาลบ',
+    ],
+    notesEn: [
+      'New stations now attach to the nearest terminus or split the closest segment of the active line while preserving curve waypoints',
+      'Strictly locked station ownership and color to the active line even near multi-line interchange hubs',
+      'Guarded against accidental duplicate clicks within 15m and deduplicated per-line station counts',
+      'Prioritized the active line when placing waypoints on overlapping routes and fixed live waypoint dataset indices',
+    ],
+  },
   {
     patch: 'PATCH 9A',
     version: 'v0.9.0',

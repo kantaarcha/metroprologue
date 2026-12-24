@@ -17,6 +17,10 @@ import {
   type TransitMode,
 } from '../types/transit';
 import { sfx } from '../utils/sound';
+import {
+  haversineDistanceKm,
+  pointToPolylineDistanceKm,
+} from '../utils/geometry';
 import type { AppearancePresetId } from '../constants/appearance';
 
 function createId(prefix: string): string {
@@ -758,8 +762,18 @@ export const useTransitStore = create<TransitState>()(
         if (!activeLine) return null;
 
         const cleanStations = pruneOrphanStations(state.stations, state.lines);
+        const orderedIds = getLineStationIds(activeLine);
+
+        // Guard against accidental double-click placing a duplicate station on the same spot (~15m)
+        for (const sid of orderedIds) {
+          const st = cleanStations[sid];
+          if (st && haversineDistanceKm(st.coordinates, coordinates) < 0.015) {
+            return null;
+          }
+        }
+
         const nextIndex = Object.keys(cleanStations).length + 1;
-        const stationNumber = new Set(getLineStationIds(activeLine)).size + 1;
+        const stationNumber = new Set(orderedIds).size + 1;
         const stationId = createId('st');
         const newStation: Station = {
           id: stationId,
@@ -770,11 +784,101 @@ export const useTransitStore = create<TransitState>()(
           exits: [],
         };
 
-        const nextSegments = appendStationIdToSegments(
-          activeLine,
-          stationId,
-          state.defaultGrade
+        // Always lock strictly to activeLineId — never guess from nearby lines/colors
+        let nextSegments: RouteSegment[];
+        const realSegs = activeLine.segments.filter(
+          (seg) => seg.fromStationId !== seg.toStationId
         );
+
+        if (realSegs.length === 0) {
+          nextSegments = appendStationIdToSegments(
+            activeLine,
+            stationId,
+            state.defaultGrade
+          );
+        } else {
+          // Compare distance to start terminus, end terminus, and interior of every segment
+          const startSt = cleanStations[orderedIds[0]];
+          const endSt = cleanStations[orderedIds[orderedIds.length - 1]];
+          const distStart = startSt
+            ? haversineDistanceKm(coordinates, startSt.coordinates)
+            : Infinity;
+          const distEnd = endSt
+            ? haversineDistanceKm(coordinates, endSt.coordinates)
+            : Infinity;
+
+          let bestSegIdx = -1;
+          let bestSegDist = Infinity;
+          let bestSubSegIdx = 0;
+
+          activeLine.segments.forEach((seg, segIdx) => {
+            if (seg.fromStationId === seg.toStationId) return;
+            const fromSt = cleanStations[seg.fromStationId];
+            const toSt = cleanStations[seg.toStationId];
+            if (!fromSt || !toSt) return;
+            const poly: LngLat[] = [
+              fromSt.coordinates,
+              ...seg.waypoints,
+              toSt.coordinates,
+            ];
+            const hit = pointToPolylineDistanceKm(poly, coordinates);
+            // Ignore clicks sitting right on top of the start/end endpoints (prefer extending)
+            const isAtVeryStart = hit.segmentIdx === 0 && hit.t < 0.08;
+            const isAtVeryEnd = hit.segmentIdx === poly.length - 2 && hit.t > 0.92;
+            if (isAtVeryStart || isAtVeryEnd) return;
+            if (hit.distKm < bestSegDist) {
+              bestSegDist = hit.distKm;
+              bestSegIdx = segIdx;
+              bestSubSegIdx = hit.segmentIdx;
+            }
+          });
+
+          const closestEndpointDist = Math.min(distStart, distEnd);
+          if (bestSegIdx >= 0 && bestSegDist < closestEndpointDist * 0.85) {
+            // Split the closest segment and preserve its existing curve waypoints on both sides
+            const seg = activeLine.segments[bestSegIdx];
+            const wpBefore = seg.waypoints.slice(0, bestSubSegIdx);
+            const wpAfter = seg.waypoints.slice(bestSubSegIdx);
+            nextSegments = [...activeLine.segments];
+            nextSegments.splice(
+              bestSegIdx,
+              1,
+              {
+                id: createId('seg'),
+                fromStationId: seg.fromStationId,
+                toStationId: stationId,
+                waypoints: wpBefore,
+                grade: seg.grade,
+              },
+              {
+                id: createId('seg'),
+                fromStationId: stationId,
+                toStationId: seg.toStationId,
+                waypoints: wpAfter,
+                grade: seg.grade,
+              }
+            );
+          } else if (distStart < distEnd) {
+            // Prepend before the start terminus
+            nextSegments = [
+              {
+                id: createId('seg'),
+                fromStationId: stationId,
+                toStationId: orderedIds[0],
+                waypoints: [],
+                grade: state.defaultGrade,
+              },
+              ...activeLine.segments,
+            ];
+          } else {
+            // Append after the end terminus
+            nextSegments = appendStationIdToSegments(
+              activeLine,
+              stationId,
+              state.defaultGrade
+            );
+          }
+        }
 
         set((s) => {
           if (s.soundEnabled) sfx.placeStation();

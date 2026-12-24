@@ -228,7 +228,7 @@ export function LineSidebar() {
         ) : (
           lineList.map((line) => {
             const isActive = line.id === activeLineId;
-            const stCount = getLineStationIds(line).length;
+            const stCount = new Set(getLineStationIds(line)).size;
             return (
               <div
                 key={line.id}

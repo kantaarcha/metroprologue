@@ -320,7 +320,13 @@ export function TransitMap() {
           layers: map.getLayer(LINES_HIT_LAYER_ID) ? [LINES_HIT_LAYER_ID] : [],
         });
         if (hitFeatures.length > 0) {
-          const props = hitFeatures[0].properties as {
+          const preferred =
+            (state.activeLineId &&
+              hitFeatures.find(
+                (f) => (f.properties as { lineId?: string }).lineId === state.activeLineId
+              )) ||
+            hitFeatures[0];
+          const props = preferred.properties as {
             lineId?: string;
             segmentId?: string;
           };
@@ -576,11 +582,19 @@ export function TransitMap() {
             if (!marker) {
               const el = document.createElement('div');
               el.className = 'mp-waypoint-marker';
+              el.dataset.lineId = line.id;
+              el.dataset.segId = seg.id;
+              el.dataset.wpIdx = String(idx);
               el.addEventListener('click', (ev) => ev.stopPropagation());
               el.addEventListener('contextmenu', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                useTransitStore.getState().removeWaypoint(line.id, seg.id, idx);
+                const lId = el.dataset.lineId;
+                const sId = el.dataset.segId;
+                const wIdx = Number(el.dataset.wpIdx);
+                if (lId && sId && Number.isInteger(wIdx)) {
+                  useTransitStore.getState().removeWaypoint(lId, sId, wIdx);
+                }
               });
 
               marker = new maplibregl.Marker({
@@ -593,11 +607,23 @@ export function TransitMap() {
 
               marker.on('drag', () => {
                 const pos = marker!.getLngLat();
-                useTransitStore.getState().moveWaypoint(line.id, seg.id, idx, [pos.lng, pos.lat]);
+                const mEl = marker!.getElement();
+                const lId = mEl.dataset.lineId;
+                const sId = mEl.dataset.segId;
+                const wIdx = Number(mEl.dataset.wpIdx);
+                if (lId && sId && Number.isInteger(wIdx)) {
+                  useTransitStore
+                    .getState()
+                    .moveWaypoint(lId, sId, wIdx, [pos.lng, pos.lat]);
+                }
               });
 
               existing.set(key, marker);
             } else {
+              const mEl = marker.getElement();
+              mEl.dataset.lineId = line.id;
+              mEl.dataset.segId = seg.id;
+              mEl.dataset.wpIdx = String(idx);
               const cur = marker.getLngLat();
               if (Math.abs(cur.lng - wp[0]) > 1e-7 || Math.abs(cur.lat - wp[1]) > 1e-7) {
                 marker.setLngLat(wp);

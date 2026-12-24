@@ -599,7 +599,7 @@ export function RouteInspector() {
         ) : (
           <div className="mp-route-summary-list">
             {lineList.map((line) => {
-              const stCount = getLineStationIds(line).length;
+              const stCount = new Set(getLineStationIds(line)).size;
               const dist = computeLineDistance(line);
               const realSegs = line.segments.filter(
                 (s) => s.fromStationId !== s.toStationId

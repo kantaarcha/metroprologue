@@ -39,6 +39,44 @@ export function findBestWaypointInsertIndex(points: LngLat[], clickPoint: LngLat
   return bestSegmentIdx;
 }
 
+/**
+ * Returns the minimum distance (in km) from `clickPoint` to any sub-segment of `points`,
+ * along with the sub-segment index and normalized projection parameter `t` in [0, 1].
+ */
+export function pointToPolylineDistanceKm(
+  points: LngLat[],
+  clickPoint: LngLat
+): { distKm: number; segmentIdx: number; t: number } {
+  let bestDistKm = Infinity;
+  let bestIdx = 0;
+  let bestT = 0;
+  const [px, py] = clickPoint;
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[i + 1];
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby;
+
+    let t = 0;
+    if (abLenSq > 0) {
+      t = ((px - ax) * abx + (py - ay) * aby) / abLenSq;
+      t = Math.max(0, Math.min(1, t));
+    }
+
+    const proj: LngLat = [ax + t * abx, ay + t * aby];
+    const d = haversineDistanceKm(clickPoint, proj);
+    if (d < bestDistKm) {
+      bestDistKm = d;
+      bestIdx = i;
+      bestT = t;
+    }
+  }
+
+  return { distKm: bestDistKm, segmentIdx: bestIdx, t: bestT };
+}
+
 const EARTH_RADIUS_KM = 6371;
 
 function toRad(deg: number): number {
