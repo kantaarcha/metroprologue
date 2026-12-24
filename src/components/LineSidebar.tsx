@@ -1,8 +1,18 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Flag, GripVertical, Plus, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Flag,
+  GripVertical,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
   MODE_META,
+  type TransitLine,
   type TransitMode,
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
@@ -12,6 +22,7 @@ import { PipeText } from './PipeText';
 import { SystemPicker } from './SystemPicker';
 
 const MODES = ALL_TRANSIT_MODES;
+const UNCATEGORIZED_KEY = '__uncategorized__';
 
 export function LineSidebar() {
   const language = useTransitStore((s) => s.language);
@@ -19,6 +30,7 @@ export function LineSidebar() {
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const modeFilters = useTransitStore((s) => s.modeFilters);
   const createLine = useTransitStore((s) => s.createLine);
+  const updateLine = useTransitStore((s) => s.updateLine);
   const deleteLine = useTransitStore((s) => s.deleteLine);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setToolMode = useTransitStore((s) => s.setToolMode);
@@ -40,6 +52,8 @@ export function LineSidebar() {
   const [flagColor, setFlagColor] = useState(MODE_META.ferry.defaultColor);
   const [draggedLineId, setDraggedLineId] = useState<string | null>(null);
   const [dragOverLineId, setDragOverLineId] = useState<string | null>(null);
+  const [dragOverGroupKey, setDragOverGroupKey] = useState<string | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const handleModePick = (nextMode: TransitMode) => {
     setMode(nextMode);
@@ -230,119 +244,211 @@ export function LineSidebar() {
           {lineList.length === 0 ? (
             <div className="mp-list-empty">{t.sidebar.noLinesYet}</div>
           ) : (
-            lineList.map((line) => {
-              const isActive = line.id === activeLineId;
-              const isDragging = draggedLineId === line.id;
-              const isDragOver = dragOverLineId === line.id && draggedLineId !== line.id;
-              const stCount = new Set(getLineStationIds(line)).size;
-              return (
-                <div
-                  key={line.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setDraggedLineId(line.id);
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData('text/plain', line.id);
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    if (dragOverLineId !== line.id) setDragOverLineId(line.id);
-                  }}
-                  onDragLeave={() => {
-                    if (dragOverLineId === line.id) setDragOverLineId(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const fromId = draggedLineId || e.dataTransfer.getData('text/plain');
-                    if (fromId && fromId !== line.id) {
-                      reorderLines(fromId, line.id);
-                    }
-                    setDraggedLineId(null);
-                    setDragOverLineId(null);
-                  }}
-                  onDragEnd={() => {
-                    setDraggedLineId(null);
-                    setDragOverLineId(null);
-                  }}
-                  className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
-                  onClick={() => {
-                    setActiveLineId(isActive ? null : line.id);
-                    setToolMode('draw');
-                  }}
-                  title={
-                    isActive
-                      ? language === 'th'
-                        ? 'คลิกซ้ำเพื่อยกเลิกเลือกสาย (วางสถานีอิสระ)'
-                        : 'Click again to deselect (place free stations)'
-                      : undefined
-                  }
-                >
-                <span
-                  className="mp-drag-handle"
-                  title={language === 'th' ? 'ลากเพื่อจัดลำดับ' : 'Drag to reorder'}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <GripVertical size={13} />
-                </span>
-                <span
-                  className="mp-line-badge"
-                  style={{ backgroundColor: line.color }}
-                >
-                  {line.code}
-                </span>
-                <div className="mp-line-info">
-                  <div className="mp-line-name">
-                    <PipeText text={language === 'th' ? line.nameTh : line.nameEn} />
-                  </div>
-                  <div className="mp-line-meta">
-                    <ModeIcon mode={line.mode} size={12} />
-                    <span>{t.modes[line.mode]}</span>
-                    {line.system && (
-                      <span className="mp-system-tag">{line.system}</span>
-                    )}
-                    {line.mode === 'ferry' && line.flagColor && (
-                      <span
-                        className="mp-flag-dot"
-                        style={{ backgroundColor: line.flagColor }}
-                        title={t.sidebar.flagColorLabel}
-                      />
-                    )}
-                    <span>·</span>
-                    <span>
-                      {stCount} {t.sidebar.stationsCount}
-                    </span>
-                  </div>
-                </div>
-                <div
-                  className="mp-line-actions"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    className="mp-mini-btn"
-                    onClick={() => toggleLineVisibility(line.id)}
-                    title={line.visible ? 'Hide' : 'Show'}
-                  >
-                    {line.visible ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="mp-mini-btn is-danger"
-                    onClick={() => {
-                      if (window.confirm(t.sidebar.confirmDeleteLine)) {
-                        deleteLine(line.id);
+            (() => {
+              const groups: Array<{ key: string; label: string; items: TransitLine[] }> = [];
+              const groupMap = new Map<string, { key: string; label: string; items: TransitLine[] }>();
+              lineList.forEach((line) => {
+                const sys = line.system?.trim() || '';
+                const key = sys || UNCATEGORIZED_KEY;
+                const label =
+                  sys || (language === 'th' ? 'ไม่มีหมวดหมู่' : 'Uncategorized');
+                let grp = groupMap.get(key);
+                if (!grp) {
+                  grp = { key, label, items: [] };
+                  groupMap.set(key, grp);
+                  groups.push(grp);
+                }
+                grp.items.push(line);
+              });
+
+              return groups.map((grp) => {
+                const isCollapsed = Boolean(collapsedGroups[grp.key]);
+                const isGroupDragOver = dragOverGroupKey === grp.key;
+                const targetSystem = grp.key === UNCATEGORIZED_KEY ? '' : grp.key;
+
+                return (
+                  <div key={grp.key} className="mp-cat-group">
+                    <button
+                      type="button"
+                      className={`mp-cat-header ${isGroupDragOver ? 'is-drag-over' : ''}`}
+                      onClick={() =>
+                        setCollapsedGroups((prev) => ({
+                          ...prev,
+                          [grp.key]: !prev[grp.key],
+                        }))
                       }
-                    }}
-                    title={t.sidebar.deleteLine}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverGroupKey !== grp.key) setDragOverGroupKey(grp.key);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverGroupKey === grp.key) setDragOverGroupKey(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const fromId =
+                          draggedLineId || e.dataTransfer.getData('text/plain');
+                        if (fromId) {
+                          updateLine(fromId, { system: targetSystem });
+                        }
+                        setDraggedLineId(null);
+                        setDragOverLineId(null);
+                        setDragOverGroupKey(null);
+                      }}
+                    >
+                      <span className="mp-cat-title">
+                        {isCollapsed ? (
+                          <ChevronRight size={13} />
+                        ) : (
+                          <ChevronDown size={13} />
+                        )}
+                        <span>{grp.label}</span>
+                      </span>
+                      <span className="mp-cat-count">{grp.items.length}</span>
+                    </button>
+
+                    {!isCollapsed && (
+                      <div className="mp-cat-items">
+                        {grp.items.map((line) => {
+                          const isActive = line.id === activeLineId;
+                          const isDragging = draggedLineId === line.id;
+                          const isDragOver =
+                            dragOverLineId === line.id && draggedLineId !== line.id;
+                          const stCount = new Set(getLineStationIds(line)).size;
+                          return (
+                            <div
+                              key={line.id}
+                              draggable
+                              onDragStart={(e) => {
+                                setDraggedLineId(line.id);
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', line.id);
+                              }}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = 'move';
+                                if (dragOverLineId !== line.id) {
+                                  setDragOverLineId(line.id);
+                                }
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverLineId === line.id) setDragOverLineId(null);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                const fromId =
+                                  draggedLineId || e.dataTransfer.getData('text/plain');
+                                if (fromId && fromId !== line.id) {
+                                  const fromLine = lines[fromId];
+                                  const fromSys = fromLine?.system?.trim() || '';
+                                  if (fromSys !== targetSystem) {
+                                    updateLine(fromId, { system: targetSystem });
+                                  }
+                                  reorderLines(fromId, line.id);
+                                }
+                                setDraggedLineId(null);
+                                setDragOverLineId(null);
+                                setDragOverGroupKey(null);
+                              }}
+                              onDragEnd={() => {
+                                setDraggedLineId(null);
+                                setDragOverLineId(null);
+                                setDragOverGroupKey(null);
+                              }}
+                              className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
+                              onClick={() => {
+                                setActiveLineId(isActive ? null : line.id);
+                                setToolMode('draw');
+                              }}
+                              title={
+                                isActive
+                                  ? language === 'th'
+                                    ? 'คลิกซ้ำเพื่อยกเลิกเลือกสาย (วางสถานีอิสระ)'
+                                    : 'Click again to deselect (place free stations)'
+                                  : undefined
+                              }
+                            >
+                              <span
+                                className="mp-drag-handle"
+                                title={
+                                  language === 'th'
+                                    ? 'ลากเพื่อจัดลำดับ / ย้ายหมวดหมู่'
+                                    : 'Drag to reorder / move category'
+                                }
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <GripVertical size={13} />
+                              </span>
+                              <span
+                                className="mp-line-badge"
+                                style={{ backgroundColor: line.color }}
+                              >
+                                {line.code}
+                              </span>
+                              <div className="mp-line-info">
+                                <div className="mp-line-name">
+                                  <PipeText
+                                    text={
+                                      language === 'th' ? line.nameTh : line.nameEn
+                                    }
+                                  />
+                                </div>
+                                <div className="mp-line-meta">
+                                  <ModeIcon mode={line.mode} size={12} />
+                                  <span>{t.modes[line.mode]}</span>
+                                  {line.mode === 'ferry' && line.flagColor && (
+                                    <span
+                                      className="mp-flag-dot"
+                                      style={{ backgroundColor: line.flagColor }}
+                                      title={t.sidebar.flagColorLabel}
+                                    />
+                                  )}
+                                  <span>·</span>
+                                  <span>
+                                    {stCount} {t.sidebar.stationsCount}
+                                  </span>
+                                </div>
+                              </div>
+                              <div
+                                className="mp-line-actions"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn"
+                                  onClick={() => toggleLineVisibility(line.id)}
+                                  title={line.visible ? 'Hide' : 'Show'}
+                                >
+                                  {line.visible ? (
+                                    <Eye size={14} />
+                                  ) : (
+                                    <EyeOff size={14} />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn is-danger"
+                                  onClick={() => {
+                                    if (window.confirm(t.sidebar.confirmDeleteLine)) {
+                                      deleteLine(line.id);
+                                    }
+                                  }}
+                                  title={t.sidebar.deleteLine}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()
+          )}
         </div>
       )}
 

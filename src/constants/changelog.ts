@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.12.0';
-export const CURRENT_PATCH = 'PATCH 12A';
+export const APP_VERSION = 'v0.12.1';
+export const CURRENT_PATCH = 'PATCH 12B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 12B',
+    version: 'v0.12.1',
+    titleTh: 'จัดกลุ่มสายตามหมวดหมู่ “ประเภทย่อย / ระบบ” ทางซ้าย & ลากย้ายข้ามหมวดได้',
+    titleEn: 'Group sidebar lines by system category with cross-category drag-and-drop',
+    notesTh: [
+      'นำค่าประเภทย่อย / ระบบ (เช่น BTS, MRT, ARL, BRT หรือที่เพิ่มเอง) มาแสดงเป็นหัวข้อหมวดหมู่ทางซ้ายแทนการติดป้ายซ้ำในแต่ละแถว',
+      'พับ/กางแต่ละหมวดหมู่ได้ และลากสายข้ามไปวางในหมวดอื่นหรือบนหัวข้อหมวดเพื่อเปลี่ยนระบบได้ทันที',
+    ],
+    notesEn: [
+      'Grouped sidebar lines under collapsible category headers based on their sub-type/system (removing the redundant inline tag pill)',
+      'Drag lines onto another category header or line row to reorder and reassign their category automatically',
+    ],
+  },
   {
     patch: 'PATCH 12A',
     version: 'v0.12.0',

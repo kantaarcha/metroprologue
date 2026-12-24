@@ -3037,6 +3037,70 @@ textarea {
   min-width: 0;
 }
 
+/* System Category Groups in LineSidebar */
+.mp-cat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-cat-group + .mp-cat-group {
+  margin-top: 6px;
+}
+
+.mp-cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.mp-cat-header:hover {
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.mp-cat-header.is-drag-over {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.mp-cat-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mp-cat-count {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.mp-cat-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 /* Brand Version Pill & TopBar Divider */
 .mp-brand-row {
   display: flex;
