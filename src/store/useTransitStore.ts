@@ -173,6 +173,7 @@ interface TransitState {
   reorderLines: (fromLineId: string, toLineId: string) => void;
 
   // Station & Segment Actions
+  addStandaloneStation: (coordinates: LngLat) => Station;
   addStationToActiveLine: (coordinates: LngLat) => Station | null;
   connectExistingStationToActiveLine: (stationId: string) => void;
   moveStation: (stationId: string, coordinates: LngLat) => void;
@@ -276,7 +277,7 @@ export function pruneOrphanStations(
   });
   const cleaned: Record<string, Station> = {};
   Object.entries(stations).forEach(([id, st]) => {
-    if (usedIds.has(id)) cleaned[id] = st;
+    if (usedIds.has(id) || st.unassigned) cleaned[id] = st;
   });
   return cleaned;
 }
@@ -789,6 +790,32 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
+      addStandaloneStation: (coordinates) => {
+        const state = get();
+        const cleanStations = pruneOrphanStations(state.stations, state.lines);
+        const nextIndex = Object.keys(cleanStations).length + 1;
+        const stationId = createId('st');
+        const newStation: Station = {
+          id: stationId,
+          code: `S${nextIndex}`,
+          nameTh: `สถานี ${nextIndex}`,
+          nameEn: `Station ${nextIndex}`,
+          coordinates,
+          unassigned: true,
+        };
+        set((s) => {
+          if (s.soundEnabled) sfx.placeStation();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: { ...pruneOrphanStations(s.stations, s.lines), [stationId]: newStation },
+            selectedStationId: stationId,
+            selectedStationIds: [stationId],
+          };
+        });
+        return newStation;
+      },
+
       addStationToActiveLine: (coordinates) => {
         const state = get();
         if (!state.activeLineId) return null;
@@ -1142,6 +1169,12 @@ export const useTransitStore = create<TransitState>()(
           return {
             past: pushPast(s.past, s.stations, s.lines),
             future: [],
+            stations: st.unassigned
+              ? {
+                  ...s.stations,
+                  [stationId]: { ...st, unassigned: undefined },
+                }
+              : s.stations,
             lines: {
               ...s.lines,
               [lineId]: { ...line, segments: nextSegments },

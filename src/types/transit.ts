@@ -41,6 +41,8 @@ export interface Station {
   nameEn: string;
   coordinates: LngLat;
   platforms?: StationPlatformInfo[];
+  /** True when placed freely on the map before being assigned to any line */
+  unassigned?: boolean;
 }
 
 export const MAX_VEHICLES_PER_LINE = 30;

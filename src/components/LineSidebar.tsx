@@ -225,51 +225,59 @@ export function LineSidebar() {
         </form>
       )}
 
-      <div className="mp-line-list">
-        {lineList.length === 0 ? (
-          <div className="mp-list-empty">{t.sidebar.noLinesYet}</div>
-        ) : (
-          lineList.map((line) => {
-            const isActive = line.id === activeLineId;
-            const isDragging = draggedLineId === line.id;
-            const isDragOver = dragOverLineId === line.id && draggedLineId !== line.id;
-            const stCount = new Set(getLineStationIds(line)).size;
-            return (
-              <div
-                key={line.id}
-                draggable
-                onDragStart={(e) => {
-                  setDraggedLineId(line.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                  e.dataTransfer.setData('text/plain', line.id);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = 'move';
-                  if (dragOverLineId !== line.id) setDragOverLineId(line.id);
-                }}
-                onDragLeave={() => {
-                  if (dragOverLineId === line.id) setDragOverLineId(null);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const fromId = draggedLineId || e.dataTransfer.getData('text/plain');
-                  if (fromId && fromId !== line.id) {
-                    reorderLines(fromId, line.id);
+      {!isCreating && (
+        <div className="mp-line-list">
+          {lineList.length === 0 ? (
+            <div className="mp-list-empty">{t.sidebar.noLinesYet}</div>
+          ) : (
+            lineList.map((line) => {
+              const isActive = line.id === activeLineId;
+              const isDragging = draggedLineId === line.id;
+              const isDragOver = dragOverLineId === line.id && draggedLineId !== line.id;
+              const stCount = new Set(getLineStationIds(line)).size;
+              return (
+                <div
+                  key={line.id}
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggedLineId(line.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', line.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverLineId !== line.id) setDragOverLineId(line.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverLineId === line.id) setDragOverLineId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromId = draggedLineId || e.dataTransfer.getData('text/plain');
+                    if (fromId && fromId !== line.id) {
+                      reorderLines(fromId, line.id);
+                    }
+                    setDraggedLineId(null);
+                    setDragOverLineId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedLineId(null);
+                    setDragOverLineId(null);
+                  }}
+                  className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
+                  onClick={() => {
+                    setActiveLineId(isActive ? null : line.id);
+                    setToolMode('draw');
+                  }}
+                  title={
+                    isActive
+                      ? language === 'th'
+                        ? 'คลิกซ้ำเพื่อยกเลิกเลือกสาย (วางสถานีอิสระ)'
+                        : 'Click again to deselect (place free stations)'
+                      : undefined
                   }
-                  setDraggedLineId(null);
-                  setDragOverLineId(null);
-                }}
-                onDragEnd={() => {
-                  setDraggedLineId(null);
-                  setDragOverLineId(null);
-                }}
-                className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
-                onClick={() => {
-                  setActiveLineId(line.id);
-                  setToolMode('draw');
-                }}
-              >
+                >
                 <span
                   className="mp-drag-handle"
                   title={language === 'th' ? 'ลากเพื่อจัดลำดับ' : 'Drag to reorder'}
@@ -335,9 +343,10 @@ export function LineSidebar() {
             );
           })
         )}
-      </div>
+        </div>
+      )}
 
-      {lineList.length > 0 && (
+      {!isCreating && lineList.length > 0 && (
         <div className="mp-sidebar-footer">
           <button
             type="button"

@@ -355,7 +355,7 @@ export const TRANSLATIONS: Record<
     },
     hints: {
       select: 'โหมดเลือก: คลิกสถานีเปิดการ์ด · Shift+คลิก เลือกหลายสถานี',
-      drawNoLine: 'กรุณาสร้างหรือเลือกสายทางด้านซ้ายก่อนเริ่มวาด',
+      drawNoLine: 'คลิกบนแผนที่เพื่อวาง “สถานีอิสระ” แล้วค่อยเลือกผูกสายภายหลังได้',
       drawReady: 'คลิกบนแผนที่เพื่อวางสถานี (จิ้มสถานีเดิมเพื่อเชื่อมจุดต่อสาย)',
       waypoint: 'คลิกบนเส้นเพื่อปักหมุดดัดโค้ง (คลิกขวาที่หมุดเพื่อลบทันที)',
     },
@@ -541,7 +541,7 @@ export const TRANSLATIONS: Record<
     },
     hints: {
       select: 'Select mode: Click station for details · Shift+Click to multi-select',
-      drawNoLine: 'Create or select a line on the left to start placing stations',
+      drawNoLine: 'Click the map to place a standalone station, then assign it to any line later',
       drawReady: 'Click map to place a station (or click an existing station to interchange)',
       waypoint: 'Click a line segment to add a waypoint (right-click a pin to remove immediately)',
     },

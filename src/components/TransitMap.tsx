@@ -443,6 +443,8 @@ export function TransitMap() {
       if (state.toolMode === 'draw') {
         if (state.activeLineId) {
           state.addStationToActiveLine(clickCoord);
+        } else {
+          state.addStandaloneStation(clickCoord);
         }
         return;
       }
@@ -487,7 +489,7 @@ export function TransitMap() {
     map.on('mousemove', (e) => {
       const state = useTransitStore.getState();
       if (state.toolMode === 'draw') {
-        map.getCanvas().style.cursor = state.activeLineId ? 'crosshair' : 'default';
+        map.getCanvas().style.cursor = 'crosshair';
       } else if (state.toolMode === 'waypoint') {
         const hits = map.getLayer(LINES_HIT_LAYER_ID)
           ? map.queryRenderedFeatures(e.point, { layers: [LINES_HIT_LAYER_ID] })
@@ -589,15 +591,25 @@ export function TransitMap() {
         const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
           isLineShown(l, modeFilters)
         );
-        if (passingLines.length === 0) return null;
+        const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
+        if (passingLines.length === 0 && !isUnassigned) return null;
         const isSelected = selectedStationIds.includes(station.id);
         const isInterchange = passingLines.length >= 2;
         const isTerminus = terminusIds.has(station.id);
         const priority =
           (isSelected ? 1000 : 0) +
           (isInterchange ? 500 : 0) +
-          (isTerminus ? 200 : 0);
-        return { station, passingLines, isSelected, isInterchange, isTerminus, priority };
+          (isTerminus ? 200 : 0) +
+          (isUnassigned ? 150 : 0);
+        return {
+          station,
+          passingLines,
+          isSelected,
+          isInterchange,
+          isTerminus,
+          isUnassigned,
+          priority,
+        };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => b.priority - a.priority);
@@ -607,10 +619,10 @@ export function TransitMap() {
     const showLabelIds = new Set<string>();
     const showFullNames = zoom >= 11.4;
 
-    candidates.forEach(({ station, isSelected, isInterchange, isTerminus }) => {
+    candidates.forEach(({ station, isSelected, isInterchange, isTerminus, isUnassigned }) => {
       // Zoom LOD: when zoomed far out, show labels ONLY for selected / interchange hubs
-      if (zoom < 11.0 && !isSelected && !isInterchange) return;
-      if (zoom < 11.8 && !isSelected && !isInterchange && !isTerminus) return;
+      if (zoom < 11.0 && !isSelected && !isInterchange && !isUnassigned) return;
+      if (zoom < 11.8 && !isSelected && !isInterchange && !isTerminus && !isUnassigned) return;
 
       const pt = map.project(station.coordinates);
       const thLines = splitPipeLines(station.nameTh);
@@ -637,10 +649,10 @@ export function TransitMap() {
       }
     });
 
-    candidates.forEach(({ station, passingLines, isSelected, isInterchange }) => {
+    candidates.forEach(({ station, passingLines, isSelected, isInterchange, isUnassigned }) => {
       validIds.add(station.id);
       let marker = existing.get(station.id);
-      const primaryColor = passingLines[0].color;
+      const primaryColor = passingLines[0]?.color ?? '#64748b';
 
       if (!marker) {
         const el = document.createElement('div');
@@ -686,6 +698,7 @@ export function TransitMap() {
       const el = marker.getElement();
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
+      el.classList.toggle('is-unassigned', isUnassigned);
       el.style.borderColor = isInterchange ? '' : primaryColor;
       el.title = `${station.code} · ${stripPipeBreaks(station.nameTh)} (${stripPipeBreaks(station.nameEn)})`;
 

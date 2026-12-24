@@ -277,7 +277,10 @@ textarea {
 
 /* Create Line Form */
 .mp-create-form {
-  padding: 12px 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -382,10 +385,16 @@ textarea {
 }
 
 .mp-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 4px;
+  margin: 8px -14px 0;
+  padding: 10px 14px 12px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
 }
 
 /* Line List */
@@ -2993,6 +3002,39 @@ textarea {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+}
+
+/* Standalone / Unassigned Station Marker & Assign Box */
+.mp-station-marker.is-unassigned {
+  border-style: dashed;
+  border-color: #64748b !important;
+}
+
+.mp-unassigned-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px dashed #64748b;
+  background: var(--bg-subtle);
+}
+
+.mp-unassigned-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mp-unassigned-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mp-unassigned-row .mp-select-input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Brand Version Pill & TopBar Divider */

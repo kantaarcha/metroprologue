@@ -148,28 +148,68 @@ export function StationCard() {
 
         <div className="mp-card-section">
           <div className="mp-section-label">{t.stationCard.passingLines}</div>
-          <div className="mp-passing-list">
-            {passingLines.map((line) => (
-              <span
-                key={line.id}
-                className="mp-passing-chip"
-                style={{ backgroundColor: line.color }}
-              >
-                {line.mode === 'ferry' && (
-                  <Flag
-                    size={10}
-                    style={{
-                      color:
-                        line.flagColor && line.flagColor !== line.color
-                          ? line.flagColor
-                          : '#fff',
-                    }}
-                  />
-                )}
-                <span>{line.code}</span>
+          {passingLines.length === 0 ? (
+            <div className="mp-unassigned-box">
+              <span className="mp-unassigned-title">
+                {language === 'th'
+                  ? 'สถานีอิสระ (ยังไม่ได้ผูกสาย)'
+                  : 'Standalone Station (Unassigned)'}
               </span>
-            ))}
-          </div>
+              {attachableLines.length === 0 ? (
+                <span className="mp-transfer-meta">
+                  {language === 'th'
+                    ? 'สร้างสายทางซ้ายก่อน แล้วกลับมาผูกสถานีนี้ได้ทันที'
+                    : 'Create a line on the left to assign this station.'}
+                </span>
+              ) : (
+                <div className="mp-unassigned-row">
+                  <select
+                    className="mp-select-input"
+                    value={effTargetLineId}
+                    onChange={(e) => setTargetLineId(e.target.value)}
+                  >
+                    {attachableLines.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.code} · {language === 'th' ? l.nameTh : l.nameEn}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="mp-btn-primary"
+                    onClick={() => {
+                      if (effTargetLineId) attachLineToStation(station.id, effTargetLineId);
+                    }}
+                  >
+                    {language === 'th' ? 'ผูกสาย' : 'Assign'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mp-passing-list">
+              {passingLines.map((line) => (
+                <span
+                  key={line.id}
+                  className="mp-passing-chip"
+                  style={{ backgroundColor: line.color }}
+                >
+                  {line.mode === 'ferry' && (
+                    <Flag
+                      size={10}
+                      style={{
+                        color:
+                          line.flagColor && line.flagColor !== line.color
+                            ? line.flagColor
+                            : '#fff',
+                      }}
+                    />
+                  )}
+                  <span>{line.code}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Platforms (Outbound & Return), Door Side & Live Timetable Departures */}

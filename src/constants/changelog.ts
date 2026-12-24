@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.11.0';
-export const CURRENT_PATCH = 'PATCH 11A';
+export const APP_VERSION = 'v0.12.0';
+export const CURRENT_PATCH = 'PATCH 12A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 12A',
+    version: 'v0.12.0',
+    titleTh: 'แก้ฟอร์มสร้างสายตกขอบ (Scroll + ปุ่มติดล่าง) & วางสถานีอิสระก่อนผูกสายได้',
+    titleEn: 'Scrollable New Line form with sticky buttons & standalone unassigned stations',
+    notesTh: [
+      'แก้หน้า “สร้างสายใหม่” ให้เลื่อนข้อมูลด้านในได้เต็มพื้นที่ และตรึงปุ่ม “ยกเลิก / สร้างสาย” ไว้ด้านล่างเสมอ ไม่ตกขอบจออีกต่อไป',
+      'รองรับการวาง “สถานีอิสระ” (ยังไม่ผูกสายใด) บนแผนที่ได้ทันทีโดยไม่ต้องเลือกสายก่อน (กดที่สายเดิมซ้ำเพื่อยกเลิกการเลือกสาย หรือวางตอนยังไม่เลือกสาย)',
+      'สถานีอิสระแสดงหมุดสีเทาเส้นประบนแผนที่ และเมื่อคลิกเปิดการ์ดสถานีสามารถเลือกผูกเข้าสายที่ต้องการได้ทันที',
+    ],
+    notesEn: [
+      'Made the New Line form scrollable with sticky Cancel/Create footer buttons so they never clip off-screen',
+      'Added standalone unassigned stations: click the map with no active line selected to place a free station first, then assign it to any line(s) later',
+      'Unassigned stations render with a dashed slate pin and show a quick assign-to-line picker inside StationCard',
+    ],
+  },
   {
     patch: 'PATCH 11A',
     version: 'v0.11.0',
