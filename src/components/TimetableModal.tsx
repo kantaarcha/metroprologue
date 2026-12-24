@@ -7,6 +7,7 @@ import {
   generateLineTimetable,
   getActiveHeadway,
   getServicePeriod,
+  isLineClosedByTerminus,
 } from '../utils/clock';
 import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -75,9 +76,15 @@ export function TimetableModal() {
       ? stations[timetableData.dirIds[timetableData.dirIds.length - 1]]
       : undefined;
 
-  const livePeriod = timetableData
-    ? getServicePeriod(timetableData.tt.profile, normClock, dayType)
-    : 'closed';
+  const closedByTerminus = activeLine
+    ? isLineClosedByTerminus(activeLine, stations, normClock)
+    : false;
+  const livePeriod =
+    closedByTerminus
+      ? 'closed'
+      : timetableData
+        ? getServicePeriod(timetableData.tt.profile, normClock, dayType)
+        : 'closed';
   const liveHeadway = timetableData
     ? getActiveHeadway(timetableData.tt.profile, normClock, dayType)
     : 0;
@@ -230,7 +237,11 @@ export function TimetableModal() {
                       </span>
                     )}
                     <span className={`mp-tt-status is-${livePeriod}`}>
-                      {periodLabel[livePeriod]}
+                      {closedByTerminus
+                        ? language === 'th'
+                          ? 'ปิดเส้นทาง (ต้น/ปลายทางปิด)'
+                          : 'Suspended (terminus closed)'
+                        : periodLabel[livePeriod]}
                     </span>
                   </div>
                 </div>

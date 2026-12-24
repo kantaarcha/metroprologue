@@ -30,7 +30,11 @@ import {
   stripPipeBreaks,
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { isServiceOperating, isStationOpenAt } from '../utils/clock';
+import {
+  isLineClosedByTerminus,
+  isServiceOperating,
+  isStationOpenAt,
+} from '../utils/clock';
 import { sfx } from '../utils/sound';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
@@ -95,13 +99,18 @@ function buildFullLinePolyline(
 
 function buildLinesGeoJSON(
   lines: Record<string, TransitLine>,
-  stations: Record<string, { coordinates: LngLat }>,
-  modeFilters: Record<TransitMode, boolean>
+  stations: Record<
+    string,
+    { coordinates: LngLat; serviceStatus?: 'default' | 'closed' | 'custom'; openTime?: string; closeTime?: string }
+  >,
+  modeFilters: Record<TransitMode, boolean>,
+  clockMinutes: number
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
 
   Object.values(lines).forEach((line) => {
     if (!isLineShown(line, modeFilters)) return;
+    const closed = isLineClosedByTerminus(line, stations, clockMinutes);
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       const fromSt = stations[seg.fromStationId];
@@ -125,6 +134,7 @@ function buildLinesGeoJSON(
           width: MODE_META[line.mode].lineWidth,
           mode: line.mode,
           grade: seg.grade,
+          closed,
         },
         geometry: {
           type: 'LineString',
@@ -191,7 +201,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': 0.72,
+        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.25, 0.72],
         'line-dasharray': [2, 1.4],
       },
     });
@@ -207,7 +217,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': theme === 'dark' ? '#0f172a' : '#ffffff',
         'line-width': ['+', ['get', 'width'], 2.5],
-        'line-opacity': 0.9,
+        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.35, 0.9],
       },
     });
   } else {
@@ -228,7 +238,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': 0.96,
+        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.28, 0.96],
       },
     });
   }
@@ -243,7 +253,12 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': theme === 'dark' ? '#e2e8f0' : '#0f172a',
         'line-width': ['+', ['get', 'width'], 4.2],
-        'line-opacity': theme === 'dark' ? 0.55 : 0.45,
+        'line-opacity': [
+          'case',
+          ['boolean', ['get', 'closed'], false],
+          0.2,
+          theme === 'dark' ? 0.55 : 0.45,
+        ],
       },
     });
   } else {
@@ -255,7 +270,12 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     map.setPaintProperty(
       ELEVATED_CASING_ID,
       'line-opacity',
-      theme === 'dark' ? 0.55 : 0.45
+      [
+        'case',
+        ['boolean', ['get', 'closed'], false],
+        0.2,
+        theme === 'dark' ? 0.55 : 0.45,
+      ]
     );
   }
 
@@ -269,7 +289,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['+', ['get', 'width'], 0.8],
-        'line-opacity': 1,
+        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.28, 1],
       },
     });
   }
@@ -421,7 +441,7 @@ export function TransitMap() {
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
         source.setData(
-          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes)
         );
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -589,7 +609,7 @@ export function TransitMap() {
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
         source.setData(
-          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes)
         );
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -613,7 +633,7 @@ export function TransitMap() {
       ensureLineLayers(map, theme);
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
-        source.setData(buildLinesGeoJSON(lines, stations, modeFilters));
+        source.setData(buildLinesGeoJSON(lines, stations, modeFilters, clockMinutes));
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (trSource) {
@@ -622,7 +642,7 @@ export function TransitMap() {
     } catch {
       // Wait for upcoming style.load event to rebuild layers
     }
-  }, [lines, stations, transfers, modeFilters, theme]);
+  }, [lines, stations, transfers, modeFilters, theme, clockMinutes]);
 
   // Station & Auto-Interchange markers with SMART bilingual label decluttering & zoom LOD
   useEffect(() => {
@@ -980,6 +1000,7 @@ export function TransitMap() {
           if (!isLineShown(line, state.modeFilters)) return;
           const profile = resolveTimetableProfile(line);
           if (!isServiceOperating(profile, state.clockMinutes)) return;
+          if (isLineClosedByTerminus(line, state.stations, state.clockMinutes)) return;
           const count = line.vehicleCount ?? 2;
           if (count <= 0) return;
 

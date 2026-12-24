@@ -41,6 +41,49 @@ export function isStationOpenAt(
   return norm >= openMin || norm < closeMin;
 }
 
+export function getLineTerminusIds(line: TransitLine): {
+  originId: string | null;
+  destinationId: string | null;
+} {
+  if (line.segments.length === 0) {
+    return { originId: null, destinationId: null };
+  }
+  const ids: string[] = [line.segments[0].fromStationId];
+  for (const seg of line.segments) {
+    if (seg.toStationId !== seg.fromStationId) {
+      ids.push(seg.toStationId);
+    }
+  }
+  return {
+    originId: ids[0] ?? null,
+    destinationId: ids[ids.length - 1] ?? null,
+  };
+}
+
+/**
+ * Returns true when either the origin (first) or destination (last) station of a line
+ * is closed at the given clock time. Intermediate closed stations do NOT close the route.
+ */
+export function isLineClosedByTerminus(
+  line: TransitLine,
+  stations: Record<string, Pick<Station, 'serviceStatus' | 'openTime' | 'closeTime'>>,
+  clockMinutes: number
+): boolean {
+  const { originId, destinationId } = getLineTerminusIds(line);
+  if (originId && stations[originId] && !isStationOpenAt(stations[originId], clockMinutes)) {
+    return true;
+  }
+  if (
+    destinationId &&
+    destinationId !== originId &&
+    stations[destinationId] &&
+    !isStationOpenAt(stations[destinationId], clockMinutes)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export type ServicePeriod = 'peak' | 'off-peak' | 'late' | 'closed';
 
 export function isServiceOperating(

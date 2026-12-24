@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.2';
-export const CURRENT_PATCH = 'PATCH 14C';
+export const APP_VERSION = 'v0.14.3';
+export const CURRENT_PATCH = 'PATCH 14D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14D',
+    version: 'v0.14.3',
+    titleTh: 'ปิดเส้นทางอัตโนมัติเมื่อสถานีต้นทางหรือปลายทางปิด (สถานีระหว่างไม่ปิดสาย)',
+    titleEn: 'Auto-suspend route when origin or destination station is closed',
+    notesTh: [
+      'เพิ่มฟังก์ชัน isLineClosedByTerminus เพื่อตรวจเฉพาะสถานีต้นทาง (แรกสุด) และปลายทาง (สุดท้าย) ของสาย หากปิดให้บริการตามสถานะหรือช่วงเวลา จะปิดเส้นทางนั้นทันที (หยุดวิ่งรถ, หรี่สีเส้นบนแผนที่ และแสดงป้าย "ปิดเส้นทาง")',
+      'หากสถานีที่ปิดเป็นสถานีระหว่างทาง เส้นทางจะยังคงเปิดให้บริการตามปกติ',
+      'ซิงค์สถานะปิดเส้นทางในแผนที่, แถบสายด้านซ้าย, แผนผังแนวตั้ง, ตัวนับขบวนรถที่วิ่งอยู่ และหน้าต่างตารางเดินรถ',
+    ],
+    notesEn: [
+      'Added isLineClosedByTerminus checking only the origin (first) and destination (last) stations — when either is closed, the route is suspended (vehicles stop, line dims on map, and a "Suspended" badge appears)',
+      'Closed intermediate stations do NOT close or suspend the route',
+      'Synced suspended route status across TransitMap, LineSidebar, RouteInspector vertical schematic, running vehicle KPI, and TimetableModal',
+    ],
+  },
   {
     patch: 'PATCH 14C',
     version: 'v0.14.2',

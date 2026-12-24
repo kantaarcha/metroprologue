@@ -30,7 +30,11 @@ import {
   type TransitMode,
 } from '../types/transit';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { isServiceOperating, isStationOpenAt } from '../utils/clock';
+import {
+  isLineClosedByTerminus,
+  isServiceOperating,
+  isStationOpenAt,
+} from '../utils/clock';
 import { getLineBadgeStyle } from '../utils/color';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
@@ -187,8 +191,22 @@ export function RouteInspector() {
           )}
         </div>
 
-        {orderedIds.length > 0 && (
+        {orderedIds.length > 0 && (() => {
+          const closedByTerminus = isLineClosedByTerminus(line, stations, clockMinutes);
+          return (
           <div className="mp-vline-wrap">
+            {closedByTerminus && (
+              <div className="mp-tt-banner" style={{ borderLeftColor: '#ef4444', marginBottom: 6 }}>
+                <span className="mp-vline-closed-tag">
+                  {language === 'th' ? 'ปิดเส้นทาง' : 'Suspended'}
+                </span>
+                <span style={{ fontSize: 11, opacity: 0.85, marginLeft: 6 }}>
+                  {language === 'th'
+                    ? 'สถานีต้นทางหรือปลายทางปิดให้บริการ'
+                    : 'Origin or destination station is closed'}
+                </span>
+              </div>
+            )}
             {originSt && destSt && (
               <div className="mp-vline-terminus-bar">
                 <span>
@@ -226,13 +244,19 @@ export function RouteInspector() {
                       {!isFirst && (
                         <i
                           className="mp-vline-seg is-top"
-                          style={{ backgroundColor: line.color }}
+                          style={{
+                            backgroundColor: line.color,
+                            opacity: closedByTerminus ? 0.35 : 1,
+                          }}
                         />
                       )}
                       {!isLast && (
                         <i
                           className="mp-vline-seg is-bottom"
-                          style={{ backgroundColor: line.color }}
+                          style={{
+                            backgroundColor: line.color,
+                            opacity: closedByTerminus ? 0.35 : 1,
+                          }}
                         />
                       )}
                       <span
@@ -303,7 +327,8 @@ export function RouteInspector() {
               })}
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
     );
   };
@@ -749,10 +774,9 @@ export function RouteInspector() {
               0
             );
             const runningVehicles = lineList.reduce((sum, l) => {
-              const operating = isServiceOperating(
-                resolveTimetableProfile(l),
-                clockMinutes
-              );
+              const operating =
+                isServiceOperating(resolveTimetableProfile(l), clockMinutes) &&
+                !isLineClosedByTerminus(l, stations, clockMinutes);
               return sum + (operating ? (l.vehicleCount ?? 2) : 0);
             }, 0);
 

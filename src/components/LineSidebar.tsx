@@ -18,6 +18,7 @@ import {
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
+import { isLineClosedByTerminus } from '../utils/clock';
 import { getLineBadgeStyle } from '../utils/color';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -29,6 +30,8 @@ const UNCATEGORIZED_KEY = '__uncategorized__';
 export function LineSidebar() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
+  const stations = useTransitStore((s) => s.stations);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const modeFilters = useTransitStore((s) => s.modeFilters);
   const createLine = useTransitStore((s) => s.createLine);
@@ -413,6 +416,11 @@ export function LineSidebar() {
                                   <span>
                                     {stCount} {t.sidebar.stationsCount}
                                   </span>
+                                  {isLineClosedByTerminus(line, stations, clockMinutes) && (
+                                    <span className="mp-vline-closed-tag">
+                                      {language === 'th' ? 'ปิดเส้นทาง' : 'Suspended'}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                               <div
