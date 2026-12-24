@@ -12,9 +12,13 @@ import { WayfindingModal } from './components/WayfindingModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
+import { resolveAppearanceColors } from './constants/appearance';
 
 export function App() {
   const theme = useTransitStore((s) => s.theme);
+  const appearancePreset = useTransitStore((s) => s.appearancePreset);
+  const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
+  const customAccentColor = useTransitStore((s) => s.customAccentColor);
   const isFullscreen = useTransitStore((s) => s.isFullscreen);
   const fullscreenLinesOpen = useTransitStore((s) => s.fullscreenLinesOpen);
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
@@ -50,8 +54,24 @@ export function App() {
   }, [setIsFullscreen, triggerMapResize]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    const { primary, accent, accentHover } = resolveAppearanceColors(
+      appearancePreset,
+      theme,
+      customPrimaryColor,
+      customAccentColor
+    );
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-hover', accentHover);
+    root.style.setProperty('--bg-app', primary);
+    root.style.setProperty(
+      '--mp-gradient',
+      `linear-gradient(135deg, ${accent}, ${primary})`
+    );
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', accent);
+  }, [theme, appearancePreset, customPrimaryColor, customAccentColor]);
 
   useEffect(() => {
     const id = window.setInterval(() => {

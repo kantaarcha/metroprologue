@@ -1,4 +1,4 @@
-import { Globe, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
+import { Globe, Palette, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getLinesPassingStation,
   useTransitStore,
@@ -7,6 +7,10 @@ import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
+import {
+  APPEARANCE_PRESETS,
+  type AppearancePresetId,
+} from '../constants/appearance';
 import { AnimatedNumber } from './AnimatedNumber';
 
 export function SettingsModal() {
@@ -18,6 +22,9 @@ export function SettingsModal() {
   const userRole = useTransitStore((s) => s.userRole);
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const speedUnit = useTransitStore((s) => s.speedUnit);
+  const appearancePreset = useTransitStore((s) => s.appearancePreset);
+  const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
+  const customAccentColor = useTransitStore((s) => s.customAccentColor);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
 
@@ -28,6 +35,8 @@ export function SettingsModal() {
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
+  const setAppearancePreset = useTransitStore((s) => s.setAppearancePreset);
+  const setCustomColors = useTransitStore((s) => s.setCustomColors);
   const toggleSound = useTransitStore((s) => s.toggleSound);
 
   if (!settingsOpen) return null;
@@ -222,6 +231,60 @@ export function SettingsModal() {
                 </button>
               </div>
             </div>
+            <div className="mp-setting-row">
+              <span>
+                <Palette size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                {language === 'th' ? 'ธีมสี 2 สี (Gradient)' : 'Appearance'}
+              </span>
+              <select
+                className="mp-select-input mp-appearance-select"
+                value={appearancePreset}
+                onChange={(e) =>
+                  setAppearancePreset(e.target.value as AppearancePresetId)
+                }
+              >
+                {APPEARANCE_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {language === 'th' ? p.labelTh : p.labelEn}
+                  </option>
+                ))}
+                <option value="custom">
+                  {language === 'th' ? 'กำหนดเอง (Custom)' : 'Custom'}
+                </option>
+              </select>
+            </div>
+            {appearancePreset === 'custom' && (
+              <div className="mp-custom-colors-box">
+                <label className="mp-inline-color-field">
+                  <span>{language === 'th' ? 'สีหลัก' : 'Primary'}</span>
+                  <input
+                    type="color"
+                    className="mp-color-wheel-sm"
+                    value={customPrimaryColor}
+                    onChange={(e) =>
+                      setCustomColors(e.target.value, customAccentColor)
+                    }
+                  />
+                </label>
+                <label className="mp-inline-color-field">
+                  <span>{language === 'th' ? 'สีปุ่ม' : 'Button'}</span>
+                  <input
+                    type="color"
+                    className="mp-color-wheel-sm"
+                    value={customAccentColor}
+                    onChange={(e) =>
+                      setCustomColors(customPrimaryColor, e.target.value)
+                    }
+                  />
+                </label>
+              </div>
+            )}
+            <div
+              className="mp-appearance-preview"
+              style={{
+                background: 'var(--mp-gradient)',
+              }}
+            />
             <div className="mp-setting-row">
               <span>{language === 'th' ? 'เสียงเอฟเฟกต์' : 'Sound Effects'}</span>
               <button

@@ -2368,6 +2368,80 @@ textarea {
   width: 100%;
 }
 
+/* Custom System Picker */
+.mp-sys-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-sys-input-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-sys-add-btn {
+  padding: 7px 9px;
+  flex-shrink: 0;
+}
+
+.mp-system-chip.is-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px 2px 7px;
+  border-style: dashed;
+}
+
+.mp-chip-text-btn,
+.mp-chip-rm-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mp-chip-rm-btn {
+  opacity: 0.65;
+}
+
+.mp-chip-rm-btn:hover {
+  opacity: 1;
+  color: var(--danger);
+}
+
+/* Appearance 2-Color Gradient Controls */
+.mp-appearance-select {
+  max-width: 215px;
+}
+
+.mp-custom-colors-box {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.mp-appearance-preview {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.mp-topbar {
+  border-top: 2px solid var(--accent);
+}
+
+
 
 
 

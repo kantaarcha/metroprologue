@@ -13,7 +13,6 @@ import {
 import { TRANSLATIONS } from '../i18n/translations';
 import {
   MODE_META,
-  SYSTEM_PRESETS,
   type TrackGrade,
   type TransitLine,
   type TransitMode,
@@ -21,6 +20,7 @@ import {
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
+import { SystemPicker } from './SystemPicker';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
 
@@ -255,32 +255,12 @@ export function RouteInspector() {
                 ))}
               </select>
 
-              <span className="mp-label">{t.sidebar.systemLabel}</span>
-              <div className="mp-system-chips">
-                {(SYSTEM_PRESETS[activeLine.mode] ?? []).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`mp-system-chip ${activeLine.system === p ? 'is-active' : ''}`}
-                    onClick={() =>
-                      updateLine(activeLine.id, {
-                        system: activeLine.system === p ? '' : p,
-                      })
-                    }
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                className="mp-input"
-                placeholder={t.sidebar.systemPlaceholder}
+              <SystemPicker
+                mode={activeLine.mode}
                 value={activeLine.system ?? ''}
-                onChange={(e) =>
-                  updateLine(activeLine.id, { system: e.target.value })
-                }
-                maxLength={24}
+                onChange={(val) => updateLine(activeLine.id, { system: val })}
+                label={t.sidebar.systemLabel}
+                placeholder={t.sidebar.systemPlaceholder}
               />
             </div>
 

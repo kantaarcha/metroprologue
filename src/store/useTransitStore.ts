@@ -18,6 +18,7 @@ import {
   type TransitMode,
 } from '../types/transit';
 import { sfx } from '../utils/sound';
+import type { AppearancePresetId } from '../constants/appearance';
 
 function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -99,6 +100,10 @@ interface TransitState {
   userRole: string;
   distanceUnit: 'km' | 'mi';
   speedUnit: 'kmh' | 'mph';
+  appearancePreset: AppearancePresetId;
+  customPrimaryColor: string;
+  customAccentColor: string;
+  customSystems: Partial<Record<TransitMode, string[]>>;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
 
@@ -121,6 +126,10 @@ interface TransitState {
   setUserProfile: (name: string, role: string) => void;
   setDistanceUnit: (unit: 'km' | 'mi') => void;
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
+  setAppearancePreset: (preset: AppearancePresetId) => void;
+  setCustomColors: (primary: string, accent: string) => void;
+  addCustomSystem: (mode: TransitMode, name: string) => void;
+  removeCustomSystem: (mode: TransitMode, name: string) => void;
   togglePlaying: () => void;
   setSimSpeed: (speed: number) => void;
   setClockMinutes: (minutes: number) => void;
@@ -351,6 +360,10 @@ export const useTransitStore = create<TransitState>()(
       userRole: 'Bangkok Sandbox',
       distanceUnit: 'km',
       speedUnit: 'kmh',
+      appearancePreset: 'ocean',
+      customPrimaryColor: '#eef5ff',
+      customAccentColor: '#2563eb',
+      customSystems: {},
       stations: {},
       lines: {},
       past: [],
@@ -401,6 +414,37 @@ export const useTransitStore = create<TransitState>()(
       setUserProfile: (userName, userRole) => set({ userName, userRole }),
       setDistanceUnit: (distanceUnit) => set({ distanceUnit }),
       setSpeedUnit: (speedUnit) => set({ speedUnit }),
+      setAppearancePreset: (appearancePreset) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return { appearancePreset };
+        }),
+      setCustomColors: (customPrimaryColor, customAccentColor) =>
+        set({ customPrimaryColor, customAccentColor }),
+      addCustomSystem: (mode, name) =>
+        set((s) => {
+          const trimmed = name.trim();
+          if (!trimmed) return s;
+          const existing = s.customSystems[mode] ?? [];
+          if (existing.includes(trimmed)) return s;
+          if (s.soundEnabled) sfx.click();
+          return {
+            customSystems: {
+              ...s.customSystems,
+              [mode]: [...existing, trimmed],
+            },
+          };
+        }),
+      removeCustomSystem: (mode, name) =>
+        set((s) => {
+          const existing = s.customSystems[mode] ?? [];
+          return {
+            customSystems: {
+              ...s.customSystems,
+              [mode]: existing.filter((x) => x !== name),
+            },
+          };
+        }),
       togglePlaying: () =>
         set((s) => {
           const next = !s.isPlaying;
@@ -1067,6 +1111,10 @@ export const useTransitStore = create<TransitState>()(
         userRole: state.userRole,
         distanceUnit: state.distanceUnit,
         speedUnit: state.speedUnit,
+        appearancePreset: state.appearancePreset,
+        customPrimaryColor: state.customPrimaryColor,
+        customAccentColor: state.customAccentColor,
+        customSystems: state.customSystems,
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,

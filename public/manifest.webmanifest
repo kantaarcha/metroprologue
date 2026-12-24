@@ -1,0 +1,26 @@
+{
+  "name": "Metroprologue",
+  "short_name": "Metroprologue",
+  "description": "Transit Network Sandbox — Train, Metro, Tram, Bus, Ferry & Thai Local Modes",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

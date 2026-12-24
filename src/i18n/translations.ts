@@ -177,7 +177,7 @@ export const TRANSLATIONS: Record<
   }
 > = {
   th: {
-    appName: 'metroprologue',
+    appName: 'Metroprologue',
     tagline: 'แซนด์บ็อกซ์ออกแบบโครงข่ายขนส่ง',
     tools: {
       select: 'เลือก / ลากสถานี',
@@ -371,7 +371,7 @@ export const TRANSLATIONS: Record<
     defaultLineName: 'สายใหม่',
   },
   en: {
-    appName: 'metroprologue',
+    appName: 'Metroprologue',
     tagline: 'Transit Network Sandbox',
     tools: {
       select: 'Select / Drag',

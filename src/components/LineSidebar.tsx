@@ -3,13 +3,13 @@ import { Eye, EyeOff, Flag, Plus, Trash2 } from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
   MODE_META,
-  SYSTEM_PRESETS,
   type TransitMode,
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
+import { SystemPicker } from './SystemPicker';
 
 const MODES = ALL_TRANSIT_MODES;
 
@@ -65,8 +65,6 @@ export function LineSidebar() {
     setIsCreating(false);
   };
 
-  const presets = SYSTEM_PRESETS[mode] ?? [];
-
   return (
     <aside className="mp-sidebar">
       <div className="mp-sidebar-header">
@@ -116,26 +114,12 @@ export function LineSidebar() {
             ))}
           </div>
 
-          <label className="mp-label">{t.sidebar.systemLabel}</label>
-          <div className="mp-system-chips">
-            {presets.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={`mp-system-chip ${system === p ? 'is-active' : ''}`}
-                onClick={() => setSystem(system === p ? '' : p)}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            className="mp-input"
-            placeholder={t.sidebar.systemPlaceholder}
+          <SystemPicker
+            mode={mode}
             value={system}
-            onChange={(e) => setSystem(e.target.value)}
-            maxLength={24}
+            onChange={setSystem}
+            label={t.sidebar.systemLabel}
+            placeholder={t.sidebar.systemPlaceholder}
           />
 
           <input

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.9';
-export const CURRENT_PATCH = 'PATCH 6I';
+export const APP_VERSION = 'v0.6.10';
+export const CURRENT_PATCH = 'PATCH 6J';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6J',
+    version: 'v0.6.10',
+    titleTh: 'Metroprologue, ไอคอน Apple App, ประเภทย่อยเพิ่มเอง & ธีม 2 สี',
+    titleEn: 'Metroprologue branding, Apple Web App icons, custom sub-types & 2-color themes',
+    notesTh: [
+      'เปลี่ยนชื่อเป็น Metroprologue พร้อม apple-touch-icon.png และ manifest.webmanifest รองรับ Add to Home Screen',
+      'เพิ่ม/บันทึกประเภทย่อยหรือระบบเองได้ไม่จำกัด และกด × ลบรายการที่เพิ่มเองได้',
+      'เพิ่ม Dropdown เลือกธีม 2 สี (สีหลัก + สีปุ่ม) 5 พรีเซ็ต + กำหนดเอง พร้อมบันทึกใน LocalStorage',
+    ],
+    notesEn: [
+      'Capitalized brand to Metroprologue with 180px Apple Touch Icon & PWA manifest',
+      'Added saveable custom sub-types/systems per mode with instant remove',
+      'Added Antigravity-style Appearance dropdown with 5 two-color presets + Custom',
+    ],
+  },
   {
     patch: 'PATCH 6I',
     version: 'v0.6.9',
