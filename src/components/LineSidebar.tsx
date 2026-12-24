@@ -377,7 +377,7 @@ export function LineSidebar() {
                                 setDragOverLineId(null);
                                 setDragOverGroupKey(null);
                               }}
-                              className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
+                              className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''} ${line.code ? 'has-code' : ''}`}
                               onClick={() => {
                                 setActiveLineId(isActive ? null : line.id);
                                 setToolMode('draw');
@@ -408,13 +408,6 @@ export function LineSidebar() {
                                 >
                                   {line.routeNumber}
                                 </span>
-                              ) : line.code ? (
-                                <span
-                                  className="mp-line-badge"
-                                  style={getLineBadgeStyle(line.color)}
-                                >
-                                  {line.code}
-                                </span>
                               ) : (
                                 <span
                                   className="mp-line-color-dot"
@@ -443,14 +436,6 @@ export function LineSidebar() {
                                   <span>
                                     {stCount} {t.sidebar.stationsCount}
                                   </span>
-                                  {line.routeNumber && line.code && (
-                                    <span
-                                      className="mp-line-code-chip"
-                                      style={getLineBadgeStyle(line.color)}
-                                    >
-                                      {line.code}
-                                    </span>
-                                  )}
                                   {(() => {
                                     if (stCount < 2) return null;
                                     const span = getActiveLineSpan(line, stations, clockMinutes);
@@ -507,6 +492,14 @@ export function LineSidebar() {
                                   <Trash2 size={14} />
                                 </button>
                               </div>
+                              {line.code && (
+                                <span
+                                  className="mp-line-code-br"
+                                  style={getLineBadgeStyle(line.color)}
+                                >
+                                  {line.code}
+                                </span>
+                              )}
                             </div>
                           );
                         })}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.15.4';
-export const CURRENT_PATCH = 'PATCH 15E';
+export const APP_VERSION = 'v0.16.0';
+export const CURRENT_PATCH = 'PATCH 16F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 16F',
+    version: 'v0.16.0',
+    titleTh: 'จัดรหัสสายชิดมุมขวาล่าง (แท็บซ้าย) และชิดมุมขวาบน (แท็บขวา)',
+    titleEn: 'Pin line code badge to bottom-right in sidebar and top-right in inspector',
+    notesTh: [
+      'แท็บซ้าย (รายการสาย): ย้ายป้ายรหัสสายไปชิดขอบขวาล่างของแต่ละการ์ดสาย',
+      'แท็บขวา (รายละเอียดสาย): ย้ายป้ายรหัสสายไปชิดขอบขวาบนของหัวกล่องแต่ละสาย',
+    ],
+    notesEn: [
+      'Left sidebar: pinned each line’s code badge flush to the bottom-right corner of the card',
+      'Right inspector: pinned the line’s code badge flush to the top-right corner of the header card',
+    ],
+  },
   {
     patch: 'PATCH 15E',
     version: 'v0.15.4',

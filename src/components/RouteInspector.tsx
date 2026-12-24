@@ -484,7 +484,7 @@ export function RouteInspector() {
           <div className="mp-list-empty">{t.inspector.empty}</div>
         ) : activeLine ? (
           <div className="mp-detail-view">
-            <div className="mp-detail-head is-split">
+            <div className={`mp-detail-head is-split ${activeLine.code ? 'has-code' : ''}`}>
               <div className="mp-detail-head-top">
                 {activeLine.routeNumber && (
                   <span
@@ -519,14 +519,12 @@ export function RouteInspector() {
                 </div>
               </div>
               {activeLine.code && (
-                <div className="mp-detail-code-corner">
-                  <span
-                    className="mp-line-badge is-corner"
-                    style={getLineBadgeStyle(activeLine.color)}
-                  >
-                    {activeLine.code}
-                  </span>
-                </div>
+                <span
+                  className="mp-line-badge is-corner mp-detail-code-tr"
+                  style={getLineBadgeStyle(activeLine.color)}
+                >
+                  {activeLine.code}
+                </span>
               )}
             </div>
 
