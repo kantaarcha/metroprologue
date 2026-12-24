@@ -1,0 +1,306 @@
+import { useState } from 'react';
+import {
+  Bus,
+  Eye,
+  EyeOff,
+  Flag,
+  Plus,
+  Ship,
+  TrainFront,
+  TrainTrack,
+  TramFront,
+  Trash2,
+  CarFront,
+} from 'lucide-react';
+import {
+  BANGKOK_COLOR_PRESETS,
+  MODE_META,
+  type TransitMode,
+} from '../types/transit';
+import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
+import { TRANSLATIONS } from '../i18n/translations';
+
+const MODES: TransitMode[] = ['train', 'metro', 'tram', 'bus', 'ferry', 'van'];
+
+function ModeIcon({ mode, size = 15 }: { mode: TransitMode; size?: number }) {
+  switch (mode) {
+    case 'train':
+      return <TrainTrack size={size} />;
+    case 'metro':
+      return <TrainFront size={size} />;
+    case 'tram':
+      return <TramFront size={size} />;
+    case 'bus':
+      return <Bus size={size} />;
+    case 'ferry':
+      return <Ship size={size} />;
+    case 'van':
+      return <CarFront size={size} />;
+  }
+}
+
+export function LineSidebar() {
+  const language = useTransitStore((s) => s.language);
+  const lines = useTransitStore((s) => s.lines);
+  const activeLineId = useTransitStore((s) => s.activeLineId);
+  const createLine = useTransitStore((s) => s.createLine);
+  const deleteLine = useTransitStore((s) => s.deleteLine);
+  const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const setToolMode = useTransitStore((s) => s.setToolMode);
+  const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
+  const clearAll = useTransitStore((s) => s.clearAll);
+
+  const t = TRANSLATIONS[language];
+  const lineList = Object.values(lines);
+
+  const [isCreating, setIsCreating] = useState(false);
+  const [mode, setMode] = useState<TransitMode>('metro');
+  const [code, setCode] = useState('');
+  const [nameTh, setNameTh] = useState('');
+  const [nameEn, setNameEn] = useState('');
+  const [color, setColor] = useState(MODE_META.metro.defaultColor);
+  const [flagColor, setFlagColor] = useState(MODE_META.ferry.defaultColor);
+
+  const handleModePick = (nextMode: TransitMode) => {
+    setMode(nextMode);
+    setColor(MODE_META[nextMode].defaultColor);
+    if (nextMode === 'ferry') {
+      setFlagColor(MODE_META.ferry.defaultColor);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createLine({
+      mode,
+      code: code || mode.slice(0, 3).toUpperCase(),
+      nameTh: nameTh || nameEn || `${t.modes[mode]} ${lineList.length + 1}`,
+      nameEn: nameEn || nameTh || `${TRANSLATIONS.en.modes[mode]} ${lineList.length + 1}`,
+      color,
+      flagColor: mode === 'ferry' ? flagColor : undefined,
+    });
+    setCode('');
+    setNameTh('');
+    setNameEn('');
+    setIsCreating(false);
+  };
+
+  return (
+    <aside className="mp-sidebar">
+      <div className="mp-sidebar-header">
+        <h2>{t.sidebar.linesTitle}</h2>
+        <button
+          type="button"
+          className="mp-btn-primary"
+          onClick={() => setIsCreating((v) => !v)}
+        >
+          <Plus size={15} />
+          <span>{t.sidebar.newLine}</span>
+        </button>
+      </div>
+
+      {isCreating && (
+        <form className="mp-create-form" onSubmit={handleSubmit}>
+          <label className="mp-label">{t.sidebar.modeLabel}</label>
+          <div className="mp-mode-grid">
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`mp-mode-chip ${mode === m ? 'is-selected' : ''}`}
+                onClick={() => handleModePick(m)}
+              >
+                <ModeIcon mode={m} size={14} />
+                <span>{t.modes[m]}</span>
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            className="mp-input"
+            placeholder={t.sidebar.lineCode}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            maxLength={8}
+          />
+          <input
+            type="text"
+            className="mp-input"
+            placeholder={t.sidebar.lineNameTh}
+            value={nameTh}
+            onChange={(e) => setNameTh(e.target.value)}
+          />
+          <input
+            type="text"
+            className="mp-input"
+            placeholder={t.sidebar.lineNameEn}
+            value={nameEn}
+            onChange={(e) => setNameEn(e.target.value)}
+          />
+
+          <label className="mp-label">{t.sidebar.colorLabel}</label>
+          <div className="mp-color-row">
+            <input
+              type="color"
+              className="mp-color-wheel"
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              aria-label={t.sidebar.colorLabel}
+            />
+            <input
+              type="text"
+              className="mp-input mp-hex-input"
+              value={color.toUpperCase()}
+              onChange={(e) => {
+                if (/^#[0-9a-fA-F]{0,6}$/.test(e.target.value)) {
+                  setColor(e.target.value);
+                }
+              }}
+            />
+          </div>
+
+          <div className="mp-preset-row">
+            {BANGKOK_COLOR_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`mp-swatch ${color.toLowerCase() === preset.toLowerCase() ? 'is-active' : ''}`}
+                style={{ backgroundColor: preset }}
+                onClick={() => setColor(preset)}
+                title={preset}
+              />
+            ))}
+          </div>
+
+          {mode === 'ferry' && (
+            <>
+              <label className="mp-label">
+                <Flag size={13} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                {t.sidebar.flagColorLabel}
+              </label>
+              <div className="mp-color-row">
+                <input
+                  type="color"
+                  className="mp-color-wheel"
+                  value={flagColor}
+                  onChange={(e) => setFlagColor(e.target.value)}
+                  aria-label={t.sidebar.flagColorLabel}
+                />
+                <input
+                  type="text"
+                  className="mp-input mp-hex-input"
+                  value={flagColor.toUpperCase()}
+                  onChange={(e) => {
+                    if (/^#[0-9a-fA-F]{0,6}$/.test(e.target.value)) {
+                      setFlagColor(e.target.value);
+                    }
+                  }}
+                />
+              </div>
+            </>
+          )}
+
+          <div className="mp-form-actions">
+            <button
+              type="button"
+              className="mp-btn-ghost"
+              onClick={() => setIsCreating(false)}
+            >
+              {t.sidebar.cancel}
+            </button>
+            <button type="submit" className="mp-btn-primary">
+              {t.sidebar.createLine}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="mp-line-list">
+        {lineList.length === 0 ? (
+          <div className="mp-list-empty">{t.sidebar.noLinesYet}</div>
+        ) : (
+          lineList.map((line) => {
+            const isActive = line.id === activeLineId;
+            const stCount = getLineStationIds(line).length;
+            return (
+              <div
+                key={line.id}
+                className={`mp-line-item ${isActive ? 'is-active' : ''}`}
+                onClick={() => {
+                  setActiveLineId(line.id);
+                  setToolMode('draw');
+                }}
+              >
+                <span
+                  className="mp-line-badge"
+                  style={{ backgroundColor: line.color }}
+                >
+                  {line.code}
+                </span>
+                <div className="mp-line-info">
+                  <div className="mp-line-name">
+                    {language === 'th' ? line.nameTh : line.nameEn}
+                  </div>
+                  <div className="mp-line-meta">
+                    <ModeIcon mode={line.mode} size={12} />
+                    <span>{t.modes[line.mode]}</span>
+                    {line.mode === 'ferry' && line.flagColor && (
+                      <span
+                        className="mp-flag-dot"
+                        style={{ backgroundColor: line.flagColor }}
+                        title={t.sidebar.flagColorLabel}
+                      />
+                    )}
+                    <span>·</span>
+                    <span>
+                      {stCount} {t.sidebar.stationsCount}
+                    </span>
+                  </div>
+                </div>
+                <div
+                  className="mp-line-actions"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    className="mp-mini-btn"
+                    onClick={() => toggleLineVisibility(line.id)}
+                    title={line.visible ? 'Hide' : 'Show'}
+                  >
+                    {line.visible ? <Eye size={14} /> : <EyeOff size={14} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-mini-btn is-danger"
+                    onClick={() => deleteLine(line.id)}
+                    title={t.sidebar.deleteLine}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {lineList.length > 0 && (
+        <div className="mp-sidebar-footer">
+          <button
+            type="button"
+            className="mp-btn-ghost is-danger"
+            onClick={() => {
+              if (window.confirm(t.sidebar.confirmClearAll)) {
+                clearAll();
+              }
+            }}
+          >
+            <Trash2 size={14} />
+            <span>{t.sidebar.clearAll}</span>
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}

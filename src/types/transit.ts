@@ -1,0 +1,84 @@
+export type TransitMode = 'train' | 'metro' | 'tram' | 'bus' | 'ferry' | 'van';
+
+export type TrackGrade = 'elevated' | 'at-grade' | 'underground';
+
+export type ToolMode = 'select' | 'draw' | 'waypoint';
+
+export type Language = 'th' | 'en';
+
+export type MapTheme = 'light' | 'dark';
+
+export type LngLat = [number, number];
+
+export interface StationExit {
+  id: string;
+  label: string;
+  description?: string;
+}
+
+export interface Station {
+  id: string;
+  code: string;
+  nameTh: string;
+  nameEn: string;
+  coordinates: LngLat;
+  exits: StationExit[];
+}
+
+export interface RouteSegment {
+  id: string;
+  fromStationId: string;
+  toStationId: string;
+  waypoints: LngLat[];
+  grade: TrackGrade;
+}
+
+export interface TransitLine {
+  id: string;
+  code: string;
+  nameTh: string;
+  nameEn: string;
+  mode: TransitMode;
+  color: string;
+  /** Used primarily for ferry flag color (e.g. orange, yellow, green flag) */
+  flagColor?: string;
+  segments: RouteSegment[];
+  visible: boolean;
+}
+
+export interface TransitProjectData {
+  schemaVersion: 1;
+  stations: Record<string, Station>;
+  lines: Record<string, TransitLine>;
+}
+
+export const MODE_META: Record<
+  TransitMode,
+  {
+    defaultColor: string;
+    lineWidth: number;
+    dashArray?: number[];
+  }
+> = {
+  train: { defaultColor: '#b91c1c', lineWidth: 5, dashArray: [2.5, 1.5] },
+  metro: { defaultColor: '#16a34a', lineWidth: 5 },
+  tram: { defaultColor: '#0284c7', lineWidth: 4 },
+  bus: { defaultColor: '#f59e0b', lineWidth: 3.2 },
+  ferry: { defaultColor: '#ea580c', lineWidth: 3.5, dashArray: [1.5, 1.5] },
+  van: { defaultColor: '#7c3aed', lineWidth: 2.8, dashArray: [0.8, 1.4] },
+};
+
+export const BANGKOK_COLOR_PRESETS = [
+  '#76b82a', // BTS Light Green
+  '#00807b', // BTS Dark Green
+  '#23408e', // MRT Blue
+  '#6a2c91', // MRT Purple
+  '#f6d101', // MRT Yellow
+  '#df4d98', // MRT Pink
+  '#d9261c', // SRT Red / ARL
+  '#ea580c', // Ferry Orange Flag
+  '#0ea5e9', // Express / Tram Blue
+  '#334155', // Slate
+];
+
+export const BANGKOK_CENTER: LngLat = [100.5018, 13.7563];
