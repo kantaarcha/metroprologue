@@ -436,25 +436,36 @@ export function computeNextDepartures(
   count = 3,
   dayType: DayType = 'weekday',
   stationOffsetMin = 0
-): { times: string[]; status: ServicePeriod; headwayMin: number; firstDeparture: string } {
+): {
+  times: string[];
+  status: ServicePeriod;
+  headwayMin: number;
+  firstDeparture: string;
+  lastDeparture: string;
+} {
   const profile = resolveTimetableProfile(line);
-  const status = getServicePeriod(profile, clockMinutes, dayType);
-  const firstDeparture = formatClockHHMM(profile.firstDepartureMin + stationOffsetMin);
+  const roundedOffset = Math.max(0, Math.round(stationOffsetMin));
+  // Evaluate service operating hours relative to the origin departure time so
+  // past-midnight trains still en route downstream remain bookable/visible as Last Service
+  const originClock = clockMinutes - roundedOffset;
+  const status = getServicePeriod(profile, originClock, dayType);
+  const firstDeparture = formatClockHHMM(profile.firstDepartureMin + roundedOffset);
+  const lastDeparture = formatClockHHMM(profile.lastDepartureMin + roundedOffset);
 
   if (status === 'closed') {
-    return { times: [], status, headwayMin: 0, firstDeparture };
+    return { times: [], status, headwayMin: 0, firstDeparture, lastDeparture };
   }
 
-  const headway = getActiveHeadway(profile, clockMinutes, dayType);
+  const headway = getActiveHeadway(profile, originClock, dayType);
   const out: string[] = [];
-  let cursor = Math.ceil(clockMinutes / headway) * headway;
+  const originCursor = Math.ceil(originClock / headway) * headway;
 
   for (let i = 0; i < count; i++) {
-    const t = cursor + i * headway;
-    if (isServiceOperating(profile, t)) {
-      out.push(formatClockHHMM(t));
+    const origT = originCursor + i * headway;
+    if (isServiceOperating(profile, origT)) {
+      out.push(formatClockHHMM(origT + roundedOffset));
     }
   }
 
-  return { times: out, status, headwayMin: headway, firstDeparture };
+  return { times: out, status, headwayMin: headway, firstDeparture, lastDeparture };
 }

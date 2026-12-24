@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.7';
-export const CURRENT_PATCH = 'PATCH 19H';
+export const APP_VERSION = 'v0.19.8';
+export const CURRENT_PATCH = 'PATCH 19I';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19I',
+    version: 'v0.19.8',
+    titleTh: 'คำนวณขบวนสุดท้ายเลยหลัง 00:00 ตามเวลาเดินทางจริงจากต้นทาง',
+    titleEn: 'Extend past-midnight last-train schedule by actual station travel offset',
+    notesTh: [
+      'ปรับ computeNextDepartures ให้คำนวณเวลาเปิด–ปิดบริการย้อนกลับไปยังเวลาออกจากต้นทาง (clockMinutes - stationOffsetMin) เพื่อให้สถานีกลาง/ปลายทางยังคงแสดงขบวนสุดท้ายหลังเที่ยงคืน (เช่น 00:05–00:25) จนกว่ารถจะวิ่งผ่านจริง',
+      'ซิงก์การตรวจจับป้ายสีแดง “ขบวนสุดท้าย / LAST” ใน DepartureBoardModal ให้ตรงกับเวลาออกจากต้นทางของแต่ละสถานีแบบแม่นยำ',
+    ],
+    notesEn: [
+      'Evaluated service hours relative to origin departure time (clockMinutes - stationOffsetMin) so downstream stations continue showing past-midnight last trains until they actually pass',
+      'Synced red “LAST” badge detection on the LED Departure Board with each station’s origin-relative cutoff time',
+    ],
+  },
   {
     patch: 'PATCH 19H',
     version: 'v0.19.7',

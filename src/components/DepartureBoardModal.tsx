@@ -292,7 +292,7 @@ export function DepartureBoardModal({
           const isSoon = diff <= 1;
           const isLastTrain = !isServiceOperating(
             profile,
-            parsedM + Math.max(1, dep.headwayMin)
+            parsedM - Math.max(0, Math.round(offsetMin)) + Math.max(1, dep.headwayMin)
           );
           const countdown = isLastTrain
             ? boardLang === 'th'
