@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.16.2';
-export const CURRENT_PATCH = 'PATCH 16A';
+export const APP_VERSION = 'v0.16.3';
+export const CURRENT_PATCH = 'PATCH 16B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 16B',
+    version: 'v0.16.3',
+    titleTh: 'ปรับ UX/UI ระดับทางให้คลีนขึ้น, จัดกลางการ์ดสถานี, คลิกข้ามสถานีได้ & ตัวกรองเมื่อเชื่อมเกิน 3 สาย',
+    titleEn: 'Cleaner track-grade UX, centered hero card, clickable neighbor/transfer links & 4+ line filter',
+    notesTh: [
+      'ปรับหน้าจัดการระดับทางและช่วงเส้นทางในแถบขวาให้เรียบง่ายคลีนขึ้น ใช้ segmented control แบบสบายตาพร้อมจุดสี แสดงชื่อสถานีครบใน dropdown และลดกรอบซ้อนกัน',
+      'ลบเส้นบาร์เล็กใต้ป้าย “เปิดให้บริการ” ในการ์ดป้ายสถานี และเพิ่มพื้นที่ด้านบน/ล่างให้ชื่อสถานีอยู่ตรงกลางเด่นขึ้น',
+      'คลิกที่ชื่อสถานีข้างเคียง (← ซ้าย / ขวา →) และป้ายสถานีเชื่อมต่อเนื่องเพื่อกระโดดไปดูข้อมูลสถานีนั้นได้ทันที',
+      'หากสถานีเชื่อมมากกว่า 3 สาย จะแสดงแถบตัวกรอง (ประเภทการเดินทาง + เลือกสาย) ด้านบนรายการสายอัตโนมัติ',
+    ],
+    notesEn: [
+      'Simplified the track-grade and segment-range editor in RouteInspector with a flat summary list, calm segmented control, and readable station dropdowns',
+      'Removed the thin colored divider rule beneath the Open/Closed pill on StationCard and increased vertical padding so the station name sits prominently centered',
+      'Made Prev/Next neighbor stations and linked transfer pills clickable to jump directly to those stations',
+      'Added mode and line dropdown filters inside StationCard automatically when more than 3 lines connect at a station',
+    ],
+  },
   {
     patch: 'PATCH 16A',
     version: 'v0.16.2',

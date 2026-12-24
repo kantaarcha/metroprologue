@@ -4280,6 +4280,214 @@ textarea {
   min-width: 0;
 }
 
+/* PATCH 16B: Calm, minimal RouteInspector Track Grade Panel */
+.mp-grade-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--border);
+}
+
+.mp-grade-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mp-grade-panel-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-grade-summary-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  overflow: hidden;
+}
+
+.mp-grade-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.mp-grade-summary-row:last-child {
+  border-bottom: none;
+}
+
+.mp-grade-summary-row:hover {
+  background: var(--bg-hover);
+}
+
+.mp-grade-sum-route {
+  font-weight: 500;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.mp-grade-sep {
+  color: var(--text-muted);
+  margin: 0 2px;
+}
+
+.mp-grade-sum-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.mp-grade-sum-n {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-grade-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-grade-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.mp-grade-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mp-grade-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.mp-grade-seg-btn.is-active {
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.mp-grade-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-grade-editor-actions .mp-range-apply-btn {
+  flex: 1;
+}
+
+/* PATCH 16B: Centered StationCard hero without bottom divider rule */
+.mp-st-sign-hero.is-balanced {
+  padding: 22px 16px 18px;
+  gap: 6px;
+}
+
+/* PATCH 16B: Clickable neighbor station & transfer buttons */
+.mp-st-dir-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+  transition: background 0.14s ease;
+}
+
+.mp-st-dir-btn:hover {
+  background: var(--bg-hover);
+}
+
+.mp-st-dir-btn.is-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+button.mp-wf-pill {
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+}
+
+button.mp-wf-pill:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+/* PATCH 16B: Filter bar when station connects > 3 lines */
+.mp-st-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 12px 2px;
+}
+
+.mp-st-filter-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mp-st-filter-selects .mp-select-input {
+  height: 28px;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+.mp-st-filter-count {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+
 
 
 

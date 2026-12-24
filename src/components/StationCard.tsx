@@ -62,9 +62,13 @@ export function StationCard() {
   const [targetLineId, setTargetLineId] = useState('');
   const [linkLabel, setLinkLabel] = useState('');
   const [showDetails, setShowDetails] = useState(false);
+  const [lineFilterMode, setLineFilterMode] = useState<string>('all');
+  const [lineFilterId, setLineFilterId] = useState<string>('all');
 
   useEffect(() => {
     setShowDetails(false);
+    setLineFilterMode('all');
+    setLineFilterId('all');
   }, [selectedStationId]);
 
   const t = TRANSLATIONS[language];
@@ -112,6 +116,8 @@ export function StationCard() {
     const lineInfos = passingLines.map((line) => {
       const orderedIds = getLineStationIds(line);
       const stIdx = orderedIds.indexOf(station.id);
+      let prevStId: string | null = null;
+      let nextStId: string | null = null;
       let prevStName = '';
       let nextStName = '';
       let isTerminus = false;
@@ -121,10 +127,12 @@ export function StationCard() {
         const nextSt =
           stIdx < orderedIds.length - 1 ? stations[orderedIds[stIdx + 1]] : undefined;
         if (prevSt) {
+          prevStId = prevSt.id;
           prevStName =
             (language === 'th' ? prevSt.nameTh : prevSt.nameEn) || prevSt.code || '—';
         }
         if (nextSt) {
+          nextStId = nextSt.id;
           nextStName =
             (language === 'th' ? nextSt.nameTh : nextSt.nameEn) || nextSt.code || '—';
         }
@@ -181,6 +189,8 @@ export function StationCard() {
 
       return {
         line,
+        prevStId,
+        nextStId,
         prevStName,
         nextStName,
         isTerminus,
@@ -266,7 +276,7 @@ export function StationCard() {
         </div>
 
         {/* Centered hero signboard */}
-        <div className="mp-st-sign-hero">
+        <div className="mp-st-sign-hero is-balanced">
           {isMultiLine ? (
             <div className="mp-st-hero-circles-row">
               {passingLines.map((line) => (
@@ -310,111 +320,181 @@ export function StationCard() {
                   : 'Closed'}
             </span>
           </div>
-
-          <div
-            className="mp-st-sign-rule"
-            style={{
-              background: multiColorBand,
-              width: isMultiLine ? `${Math.min(120, passingLines.length * 32)}px` : undefined,
-            }}
-          />
         </div>
 
         {/* Single-line view vs. Multi-line interchange view showing ALL connected lines */}
-        {isMultiLine ? (
-          <div className="mp-st-line-blocks">
-            {lineInfos.map((info) => {
-              const lName =
-                (language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code;
-              return (
-                <div
-                  key={info.line.id}
-                  className="mp-st-line-block"
-                  style={{ borderLeftColor: info.line.color }}
-                >
-                  <div className="mp-st-line-block-head">
-                    <div className="mp-st-line-block-id">
-                      <span
-                        className={
-                          info.line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'
-                        }
-                        style={getLineBadgeStyle(info.line.color)}
-                      >
-                        {info.line.routeNumber || info.line.code || '•'}
-                      </span>
-                      <div className="mp-st-line-block-title">
-                        <span className="mp-st-line-block-name">{lName}</span>
-                        <span className="mp-st-line-block-meta">
-                          <ModeIcon mode={info.line.mode} size={10} />
-                          <span>
-                            {info.line.system
-                              ? formatSystemLabel(info.line.system, language)
-                              : t.modes[info.line.mode]}
-                          </span>
-                          {info.trackGradeLabel && (
-                            <>
-                              <span>·</span>
-                              <i
-                                className="mp-st-grade-dot"
-                                style={{ backgroundColor: info.trackGradeColor }}
-                              />
-                              <span>{info.trackGradeLabel}</span>
-                            </>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mp-st-line-block-dep">
-                      <strong>{info.nextDepText}</strong>
-                      <span>{language === 'th' ? 'ออกถัดไป' : 'Next'}</span>
-                    </div>
+        {isMultiLine ? (() => {
+          const showFilterBar = passingLines.length > 3;
+          const distinctModes = Array.from(new Set(passingLines.map((l) => l.mode)));
+          const modeFiltered =
+            lineFilterMode === 'all'
+              ? lineInfos
+              : lineInfos.filter((i) => i.line.mode === lineFilterMode);
+          const visibleInfos =
+            lineFilterId === 'all'
+              ? modeFiltered
+              : modeFiltered.filter((i) => i.line.id === lineFilterId);
+
+          return (
+            <>
+              {showFilterBar && (
+                <div className="mp-st-filter-bar">
+                  <div className="mp-st-filter-selects">
+                    <select
+                      className="mp-select-input"
+                      value={lineFilterMode}
+                      onChange={(e) => {
+                        setLineFilterMode(e.target.value);
+                        setLineFilterId('all');
+                      }}
+                      aria-label={language === 'th' ? 'กรองตามประเภท' : 'Filter by mode'}
+                    >
+                      <option value="all">
+                        {language === 'th' ? 'ทุกประเภท' : 'All modes'}
+                      </option>
+                      {distinctModes.map((m) => (
+                        <option key={m} value={m}>
+                          {t.modes[m]}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="mp-select-input"
+                      value={lineFilterId}
+                      onChange={(e) => setLineFilterId(e.target.value)}
+                      aria-label={language === 'th' ? 'เลือกสาย' : 'Select line'}
+                    >
+                      <option value="all">
+                        {language === 'th'
+                          ? `ทุกสาย (${modeFiltered.length})`
+                          : `All lines (${modeFiltered.length})`}
+                      </option>
+                      {modeFiltered.map((info) => (
+                        <option key={info.line.id} value={info.line.id}>
+                          {info.line.routeNumber || info.line.code ? `${info.line.routeNumber || info.line.code} · ` : ''}
+                          {(language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  {(info.prevStName || info.nextStName) && (
-                    <div className="mp-st-line-block-dir">
-                      <span className={`mp-st-dir-side is-left ${!info.prevStName ? 'is-empty' : ''}`}>
-                        {info.prevStName ? (
-                          <>
-                            <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>←</span>
-                            <span className="mp-st-dir-name">{info.prevStName}</span>
-                          </>
-                        ) : (
-                          <span className="mp-st-dir-name is-end">
-                            {language === 'th' ? 'ต้นทาง' : 'Origin'}
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className="mp-st-dir-sep"
-                        style={{ backgroundColor: info.line.color }}
-                      />
-                      <span className={`mp-st-dir-side is-right ${!info.nextStName ? 'is-empty' : ''}`}>
-                        {info.nextStName ? (
-                          <>
-                            <span className="mp-st-dir-name">{info.nextStName}</span>
-                            <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>→</span>
-                          </>
-                        ) : (
-                          <span className="mp-st-dir-name is-end">
-                            {language === 'th' ? 'ปลายทาง' : 'Terminus'}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  )}
+                  <span className="mp-st-filter-count">
+                    {language === 'th'
+                      ? `แสดง ${visibleInfos.length} / ${lineInfos.length} สาย`
+                      : `Showing ${visibleInfos.length} / ${lineInfos.length} lines`}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        ) : (
+              )}
+
+              <div className="mp-st-line-blocks">
+                {visibleInfos.map((info) => {
+                  const lName =
+                    (language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code;
+                  return (
+                    <div
+                      key={info.line.id}
+                      className="mp-st-line-block"
+                      style={{ borderLeftColor: info.line.color }}
+                    >
+                      <div className="mp-st-line-block-head">
+                        <div className="mp-st-line-block-id">
+                          <span
+                            className={
+                              info.line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'
+                            }
+                            style={getLineBadgeStyle(info.line.color)}
+                          >
+                            {info.line.routeNumber || info.line.code || '•'}
+                          </span>
+                          <div className="mp-st-line-block-title">
+                            <span className="mp-st-line-block-name">{lName}</span>
+                            <span className="mp-st-line-block-meta">
+                              <ModeIcon mode={info.line.mode} size={10} />
+                              <span>
+                                {info.line.system
+                                  ? formatSystemLabel(info.line.system, language)
+                                  : t.modes[info.line.mode]}
+                              </span>
+                              {info.trackGradeLabel && (
+                                <>
+                                  <span>·</span>
+                                  <i
+                                    className="mp-st-grade-dot"
+                                    style={{ backgroundColor: info.trackGradeColor }}
+                                  />
+                                  <span>{info.trackGradeLabel}</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mp-st-line-block-dep">
+                          <strong>{info.nextDepText}</strong>
+                          <span>{language === 'th' ? 'ออกถัดไป' : 'Next'}</span>
+                        </div>
+                      </div>
+                      {(info.prevStName || info.nextStName) && (
+                        <div className="mp-st-line-block-dir">
+                          <span className={`mp-st-dir-side is-left ${!info.prevStName ? 'is-empty' : ''}`}>
+                            {info.prevStId && info.prevStName ? (
+                              <button
+                                type="button"
+                                className="mp-st-dir-btn"
+                                onClick={() => setSelectedStationId(info.prevStId!)}
+                                title={language === 'th' ? `ไปดูสถานี ${info.prevStName}` : `View ${info.prevStName}`}
+                              >
+                                <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>←</span>
+                                <span className="mp-st-dir-name">{info.prevStName}</span>
+                              </button>
+                            ) : (
+                              <span className="mp-st-dir-name is-end">
+                                {language === 'th' ? 'ต้นทาง' : 'Origin'}
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className="mp-st-dir-sep"
+                            style={{ backgroundColor: info.line.color }}
+                          />
+                          <span className={`mp-st-dir-side is-right ${!info.nextStName ? 'is-empty' : ''}`}>
+                            {info.nextStId && info.nextStName ? (
+                              <button
+                                type="button"
+                                className="mp-st-dir-btn is-right"
+                                onClick={() => setSelectedStationId(info.nextStId!)}
+                                title={language === 'th' ? `ไปดูสถานี ${info.nextStName}` : `View ${info.nextStName}`}
+                              >
+                                <span className="mp-st-dir-name">{info.nextStName}</span>
+                                <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>→</span>
+                              </button>
+                            ) : (
+                              <span className="mp-st-dir-name is-end">
+                                {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })() : (
           <>
             {(singleInfo?.prevStName || singleInfo?.nextStName) && (
               <div className="mp-st-dir-strip">
                 <div className={`mp-st-dir-side is-left ${!singleInfo?.prevStName ? 'is-empty' : ''}`}>
-                  {singleInfo?.prevStName ? (
-                    <>
+                  {singleInfo?.prevStId && singleInfo?.prevStName ? (
+                    <button
+                      type="button"
+                      className="mp-st-dir-btn"
+                      onClick={() => setSelectedStationId(singleInfo.prevStId!)}
+                      title={language === 'th' ? `ไปดูสถานี ${singleInfo.prevStName}` : `View ${singleInfo.prevStName}`}
+                    >
                       <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>←</span>
                       <span className="mp-st-dir-name">{singleInfo.prevStName}</span>
-                    </>
+                    </button>
                   ) : (
                     <span className="mp-st-dir-name is-end">
                       {language === 'th' ? 'ต้นทาง' : 'Origin'}
@@ -423,11 +503,16 @@ export function StationCard() {
                 </div>
                 <span className="mp-st-dir-sep" style={{ backgroundColor: primaryColor }} />
                 <div className={`mp-st-dir-side is-right ${!singleInfo?.nextStName ? 'is-empty' : ''}`}>
-                  {singleInfo?.nextStName ? (
-                    <>
+                  {singleInfo?.nextStId && singleInfo?.nextStName ? (
+                    <button
+                      type="button"
+                      className="mp-st-dir-btn is-right"
+                      onClick={() => setSelectedStationId(singleInfo.nextStId!)}
+                      title={language === 'th' ? `ไปดูสถานี ${singleInfo.nextStName}` : `View ${singleInfo.nextStName}`}
+                    >
                       <span className="mp-st-dir-name">{singleInfo.nextStName}</span>
                       <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>→</span>
-                    </>
+                    </button>
                   ) : (
                     <span className="mp-st-dir-name is-end">
                       {language === 'th' ? 'ปลายทาง' : 'Terminus'}
@@ -474,7 +559,7 @@ export function StationCard() {
           </>
         )}
 
-        {/* Linked separate-station transfers (showing ALL lines at linked station) */}
+        {/* Linked separate-station transfers (clickable to jump straight to that station) */}
         {stationTransfers.length > 0 && (
           <div className="mp-st-transfer-section">
             <span className="mp-st-transfer-section-title">
@@ -491,10 +576,13 @@ export function StationCard() {
                 const otherLines = getLinesPassingStation(lines, otherId);
                 if (otherLines.length === 0) {
                   return [
-                    <span
+                    <button
+                      type="button"
                       key={tr.id}
                       className="mp-wf-pill"
                       style={{ borderLeftColor: '#0f172a' }}
+                      onClick={() => setSelectedStationId(otherId)}
+                      title={language === 'th' ? `ไปดูสถานี ${otherName}` : `View ${otherName}`}
                     >
                       <span className="mp-wf-text">
                         <strong className="mp-wf-line">
@@ -505,14 +593,17 @@ export function StationCard() {
                           {otherName}
                         </span>
                       </span>
-                    </span>,
+                    </button>,
                   ];
                 }
                 return otherLines.map((ol) => (
-                  <span
+                  <button
+                    type="button"
                     key={`${tr.id}-${ol.id}`}
                     className="mp-wf-pill"
                     style={{ borderLeftColor: ol.color }}
+                    onClick={() => setSelectedStationId(otherId)}
+                    title={language === 'th' ? `ไปดูสถานี ${otherName}` : `View ${otherName}`}
                   >
                     <span
                       className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
@@ -530,7 +621,7 @@ export function StationCard() {
                         {otherName}
                       </span>
                     </span>
-                  </span>
+                  </button>
                 ));
               })}
             </div>
