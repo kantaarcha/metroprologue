@@ -798,8 +798,8 @@ export const useTransitStore = create<TransitState>()(
         const newStation: Station = {
           id: stationId,
           code: `S${nextIndex}`,
-          nameTh: `สถานี ${nextIndex}`,
-          nameEn: `Station ${nextIndex}`,
+          nameTh: '',
+          nameEn: '',
           coordinates,
           unassigned: true,
         };
@@ -833,14 +833,13 @@ export const useTransitStore = create<TransitState>()(
           }
         }
 
-        const nextIndex = Object.keys(cleanStations).length + 1;
         const stationNumber = new Set(orderedIds).size + 1;
         const stationId = createId('st');
         const newStation: Station = {
           id: stationId,
           code: `${activeLine.code}${stationNumber}`,
-          nameTh: `สถานี ${nextIndex}`,
-          nameEn: `Station ${nextIndex}`,
+          nameTh: '',
+          nameEn: '',
           coordinates,
         };
 

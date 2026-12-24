@@ -700,7 +700,11 @@ export function TransitMap() {
       el.classList.toggle('is-interchange', isInterchange);
       el.classList.toggle('is-unassigned', isUnassigned);
       el.style.borderColor = isInterchange ? '' : primaryColor;
-      el.title = `${station.code} · ${stripPipeBreaks(station.nameTh)} (${stripPipeBreaks(station.nameEn)})`;
+      const cleanTh = stripPipeBreaks(station.nameTh).trim();
+      const cleanEn = stripPipeBreaks(station.nameEn).trim();
+      el.title = [station.code, cleanTh, cleanEn && cleanEn !== cleanTh ? `(${cleanEn})` : '']
+        .filter(Boolean)
+        .join(' · ');
 
       if (!showLabelIds.has(station.id)) {
         el.innerHTML = '';
@@ -714,14 +718,16 @@ export function TransitMap() {
             .join('')
         : '';
 
-      if (showFullNames) {
-        const showEn =
-          station.nameEn &&
-          station.nameEn.trim().toLowerCase() !== station.nameTh.trim().toLowerCase();
+      const hasTh = Boolean(station.nameTh.trim());
+      const showEn =
+        Boolean(station.nameEn.trim()) &&
+        station.nameEn.trim().toLowerCase() !== station.nameTh.trim().toLowerCase();
+
+      if (showFullNames && (hasTh || showEn)) {
         el.innerHTML = `
           <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
             <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span></span>
-            <span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>
+            ${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}
             ${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}
           </span>
         `;

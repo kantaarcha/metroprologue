@@ -131,6 +131,7 @@ export function StationCard() {
             <input
               type="text"
               className="mp-input"
+              placeholder={language === 'th' ? 'พิมพ์ชื่อสถานี (ไทย)' : 'Station name (Thai)'}
               value={station.nameTh}
               onChange={(e) => updateStation(station.id, { nameTh: e.target.value })}
             />
@@ -140,6 +141,7 @@ export function StationCard() {
             <input
               type="text"
               className="mp-input"
+              placeholder={language === 'th' ? 'พิมพ์ชื่อสถานี (อังกฤษ)' : 'Station name (English)'}
               value={station.nameEn}
               onChange={(e) => updateStation(station.id, { nameEn: e.target.value })}
             />

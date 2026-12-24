@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.12.2';
-export const CURRENT_PATCH = 'PATCH 12C';
+export const APP_VERSION = 'v0.13.0';
+export const CURRENT_PATCH = 'PATCH 13A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 13A',
+    version: 'v0.13.0',
+    titleTh: 'เว้นชื่อสถานีใหม่ให้ว่างพร้อมพิมพ์ทันที',
+    titleEn: 'Leave new station names blank by default',
+    notesTh: [
+      'เวลาวางสถานีใหม่ (ทั้งสถานีอิสระและสถานีบนสาย) ช่องชื่อไทยและอังกฤษจะเว้นว่างไว้ ไม่เติม “สถานี N / Station N” เพื่อให้พิมพ์ชื่อจริงได้ทันทีโดยไม่ต้องลบก่อน',
+      'เพิ่ม placeholder แนะนำในช่องชื่อสถานี และให้ป้ายบนแผนที่แสดงเฉพาะรหัสสถานีสะอาดๆ หากยังไม่ได้กรอกชื่อ',
+    ],
+    notesEn: [
+      'New standalone and on-line stations now start with blank Thai/English names so you can type immediately without clearing default text',
+      'Added clean input placeholders and kept map labels showing just the station code until a name is entered',
+    ],
+  },
   {
     patch: 'PATCH 12C',
     version: 'v0.12.2',
