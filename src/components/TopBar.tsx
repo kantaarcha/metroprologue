@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Clock,
   Download,
   Eye,
   EyeOff,
@@ -27,12 +28,15 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { CITY_PRESETS } from '../constants/places';
 import { exportMapToPng } from '../utils/exportPng';
 import { flyToLocation, getMapInstance } from '../utils/mapBridge';
+import { formatClockHHMM } from '../utils/clock';
 import type { ToolMode, TransitProjectData } from '../types/transit';
 
 export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const clockRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [clockOpen, setClockOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
   const theme = useTransitStore((s) => s.theme);
@@ -42,6 +46,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
@@ -52,6 +57,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
+  const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
   const undo = useTransitStore((s) => s.undo);
@@ -60,15 +66,18 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const t = TRANSLATIONS[language];
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !clockOpen) return;
     const handleOutside = (ev: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
         setMenuOpen(false);
       }
+      if (clockRef.current && !clockRef.current.contains(ev.target as Node)) {
+        setClockOpen(false);
+      }
     };
     window.addEventListener('mousedown', handleOutside);
     return () => window.removeEventListener('mousedown', handleOutside);
-  }, [menuOpen]);
+  }, [menuOpen, clockOpen]);
 
   const tools: { id: ToolMode; label: string; icon: React.ReactNode }[] = [
     { id: 'select', label: t.tools.select, icon: <MousePointer2 size={16} /> },
@@ -196,6 +205,43 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             title={`${t.tools.speed}: ${simSpeed}x`}
           />
           <span className="mp-speed-label mp-hide-sm">{simSpeed}x</span>
+        </div>
+
+        <div className="mp-dropdown-wrap" ref={clockRef}>
+          <button
+            type="button"
+            className={`mp-icon-btn mp-clock-btn ${clockOpen ? 'is-on' : ''}`}
+            onClick={() => setClockOpen((v) => !v)}
+            title={t.clock.title}
+          >
+            <Clock size={14} />
+            <span className="mp-clock-text">{formatClockHHMM(clockMinutes)}</span>
+          </button>
+          {clockOpen && (
+            <div className="mp-dropdown-menu mp-clock-popover">
+              <div className="mp-clock-pop-head">
+                <span>{t.clock.title}</span>
+                <strong>{formatClockHHMM(clockMinutes)}</strong>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1439}
+                step={5}
+                value={Math.floor(clockMinutes)}
+                onChange={(e) => setClockMinutes(parseInt(e.target.value, 10))}
+                className="mp-clock-slider"
+              />
+              <div className="mp-clock-ticks">
+                <button type="button" onClick={() => setClockMinutes(0)}>00:00</button>
+                <button type="button" onClick={() => setClockMinutes(360)}>06:00</button>
+                <button type="button" onClick={() => setClockMinutes(480)}>08:00</button>
+                <button type="button" onClick={() => setClockMinutes(720)}>12:00</button>
+                <button type="button" onClick={() => setClockMinutes(1080)}>18:00</button>
+                <button type="button" onClick={() => setClockMinutes(1380)}>23:00</button>
+              </div>
+            </div>
+          )}
         </div>
 
         <button

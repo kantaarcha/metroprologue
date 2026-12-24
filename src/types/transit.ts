@@ -34,6 +34,14 @@ export type StationFacility =
   | 'ticket'
   | 'bike';
 
+export type DoorSide = 'left' | 'right' | 'both';
+
+export interface StationPlatformInfo {
+  lineId: string;
+  platform: string;
+  doorSide: DoorSide;
+}
+
 export interface StationExit {
   id: string;
   label: string;
@@ -48,7 +56,11 @@ export interface Station {
   coordinates: LngLat;
   exits: StationExit[];
   facilities?: StationFacility[];
+  platforms?: StationPlatformInfo[];
 }
+
+export const MAX_VEHICLES_PER_LINE = 30;
+export const MAX_TOTAL_VEHICLES = 120;
 
 export interface RouteSegment {
   id: string;

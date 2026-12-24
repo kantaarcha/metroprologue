@@ -240,12 +240,22 @@ export function RouteInspector() {
             <div className="mp-control-block">
               <div className="mp-control-row">
                 <span className="mp-label">{t.inspector.vehiclesLabel}</span>
-                <strong>{activeLine.vehicleCount ?? 2}</strong>
+                <strong>
+                  {activeLine.vehicleCount ?? 2}{' '}
+                  <small style={{ fontWeight: 400, opacity: 0.7 }}>
+                    (
+                    {Object.values(lines).reduce(
+                      (sum, l) => sum + (l.vehicleCount ?? 2),
+                      0
+                    )}
+                    /120)
+                  </small>
+                </strong>
               </div>
               <input
                 type="range"
                 min={0}
-                max={10}
+                max={30}
                 step={1}
                 value={activeLine.vehicleCount ?? 2}
                 onChange={(e) =>

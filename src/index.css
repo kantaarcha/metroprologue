@@ -1946,6 +1946,243 @@ textarea {
   border-color: var(--accent);
 }
 
+/* 24h Simulation Clock & Time Scrubber */
+.mp-clock-btn {
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-clock-text {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.mp-clock-popover {
+  min-width: 248px;
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.mp-clock-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.mp-clock-pop-head strong {
+  font-size: 14px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-clock-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.mp-clock-ticks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.mp-clock-ticks button {
+  padding: 4px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  justify-content: center;
+}
+
+.mp-clock-ticks button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Station Platforms, Doors & Departures */
+.mp-platform-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-platform-item {
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-platform-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-pf-input {
+  width: 48px;
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+
+.mp-door-select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 28px 4px 8px;
+  font-size: 11px;
+}
+
+.mp-departures-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.mp-dep-pill {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-wf-trigger {
+  width: 100%;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Wayfinding Sign Designer Modal */
+.mp-wf-modal {
+  max-width: 600px;
+}
+
+.mp-wf-preview {
+  position: relative;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.mp-wf-topstripe {
+  height: 8px;
+  width: 100%;
+}
+
+.mp-wf-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.mp-wf-arrow {
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mp-wf-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-wf-line-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mp-wf-badge {
+  padding: 4px 10px;
+  border-radius: 7px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mp-wf-dest {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-wf-th {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mp-wf-en {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.mp-wf-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mp-wf-pill {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mp-wf-pill.is-exit {
+  background: #f59e0b;
+  color: #0f172a;
+}
+
+.mp-wf-pill.is-door {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+.mp-wf-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-wf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .mp-wf-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

@@ -133,6 +133,31 @@ export const TRANSLATIONS: Record<
       deleteStation: string;
       confirmDeleteStation: string;
       close: string;
+      platformsTitle: string;
+      platformLabel: string;
+      doorSideLabel: string;
+      doorLeft: string;
+      doorRight: string;
+      doorBoth: string;
+      nextDepartures: string;
+      openWayfinding: string;
+    };
+    clock: {
+      title: string;
+      resetMorning: string;
+    };
+    wayfinding: {
+      title: string;
+      themeLabel: string;
+      arrowLabel: string;
+      lineCodeLabel: string;
+      destThLabel: string;
+      destEnLabel: string;
+      platformLabel: string;
+      exitLabel: string;
+      doorLabel: string;
+      exportSign: string;
+      close: string;
     };
     emptyState: {
       title: string;
@@ -303,6 +328,31 @@ export const TRANSLATIONS: Record<
       deleteStation: 'ลบสถานี',
       confirmDeleteStation: 'ยืนยันการลบสถานีนี้หรือไม่?',
       close: 'ปิด',
+      platformsTitle: 'ชานชาลา & ฝั่งประตูเปิด',
+      platformLabel: 'ชานชาลา',
+      doorSideLabel: 'ประตูเปิด',
+      doorLeft: 'ฝั่งซ้าย',
+      doorRight: 'ฝั่งขวา',
+      doorBoth: 'ทั้งสองฝั่ง',
+      nextDepartures: 'เที่ยวรถถัดไป (จำลอง)',
+      openWayfinding: 'ออกแบบป้ายบอกทาง (Wayfinding)',
+    },
+    clock: {
+      title: 'เวลาจำลอง (24 ชม.)',
+      resetMorning: 'รีเซ็ต 08:00',
+    },
+    wayfinding: {
+      title: 'ออกแบบป้ายบอกทาง (Wayfinding)',
+      themeLabel: 'สไตล์ป้าย',
+      arrowLabel: 'ลูกศรชี้ทาง',
+      lineCodeLabel: 'รหัสสาย',
+      destThLabel: 'ปลายทาง / ข้อความ (ไทย)',
+      destEnLabel: 'ปลายทาง (อังกฤษ)',
+      platformLabel: 'ชานชาลา',
+      exitLabel: 'ทางออก',
+      doorLabel: 'ประตูเปิด',
+      exportSign: 'บันทึกป้าย PNG',
+      close: 'ปิด',
     },
     emptyState: {
       title: 'แผนที่ว่างพร้อมให้คุณออกแบบ',
@@ -471,6 +521,31 @@ export const TRANSLATIONS: Record<
       noExits: 'No exits configured yet',
       deleteStation: 'Delete station',
       confirmDeleteStation: 'Delete this station?',
+      close: 'Close',
+      platformsTitle: 'Platforms & Door Side',
+      platformLabel: 'Platform',
+      doorSideLabel: 'Doors',
+      doorLeft: 'Left side',
+      doorRight: 'Right side',
+      doorBoth: 'Both sides',
+      nextDepartures: 'Next departures (sim)',
+      openWayfinding: 'Wayfinding Sign Designer',
+    },
+    clock: {
+      title: 'Sim Clock (24h)',
+      resetMorning: 'Reset 08:00',
+    },
+    wayfinding: {
+      title: 'Wayfinding Sign Designer',
+      themeLabel: 'Sign Theme',
+      arrowLabel: 'Arrow',
+      lineCodeLabel: 'Line Code',
+      destThLabel: 'Destination (Thai)',
+      destEnLabel: 'Destination (English)',
+      platformLabel: 'Platform',
+      exitLabel: 'Exit',
+      doorLabel: 'Doors open',
+      exportSign: 'Export Sign PNG',
       close: 'Close',
     },
     emptyState: {

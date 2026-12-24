@@ -1,18 +1,21 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type {
-  Language,
-  LineStyle,
-  LngLat,
-  MapStyle,
-  MapTheme,
-  RouteSegment,
-  Station,
-  StationFacility,
-  ToolMode,
-  TrackGrade,
-  TransitLine,
-  TransitMode,
+import {
+  MAX_TOTAL_VEHICLES,
+  MAX_VEHICLES_PER_LINE,
+  type DoorSide,
+  type Language,
+  type LineStyle,
+  type LngLat,
+  type MapStyle,
+  type MapTheme,
+  type RouteSegment,
+  type Station,
+  type StationFacility,
+  type ToolMode,
+  type TrackGrade,
+  type TransitLine,
+  type TransitMode,
 } from '../types/transit';
 
 function createId(prefix: string): string {
@@ -79,6 +82,8 @@ interface TransitState {
   rightPanelOpen: boolean;
   isPlaying: boolean;
   simSpeed: number;
+  clockMinutes: number;
+  wayfindingOpen: boolean;
   modeFilters: Record<TransitMode, boolean>;
   activeLineId: string | null;
   selectedStationId: string | null;
@@ -115,6 +120,9 @@ interface TransitState {
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
   togglePlaying: () => void;
   setSimSpeed: (speed: number) => void;
+  setClockMinutes: (minutes: number) => void;
+  advanceClock: (deltaMinutes: number) => void;
+  setWayfindingOpen: (open: boolean) => void;
   toggleModeFilter: (mode: TransitMode) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
@@ -145,6 +153,12 @@ interface TransitState {
   updateStation: (
     stationId: string,
     patch: Partial<Pick<Station, 'code' | 'nameTh' | 'nameEn'>>
+  ) => void;
+  upsertStationPlatform: (
+    stationId: string,
+    lineId: string,
+    platform: string,
+    doorSide: DoorSide
   ) => void;
   toggleStationFacility: (stationId: string, facility: StationFacility) => void;
   addFacilityToSelectedStations: (facility: StationFacility) => void;
@@ -316,6 +330,8 @@ export const useTransitStore = create<TransitState>()(
       rightPanelOpen: true,
       isPlaying: true,
       simSpeed: 1,
+      clockMinutes: 480,
+      wayfindingOpen: false,
       modeFilters: { ...DEFAULT_MODE_FILTERS },
       activeLineId: null,
       selectedStationId: null,
@@ -366,6 +382,13 @@ export const useTransitStore = create<TransitState>()(
       setSpeedUnit: (speedUnit) => set({ speedUnit }),
       togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
       setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
+      setClockMinutes: (minutes) =>
+        set({ clockMinutes: ((minutes % 1440) + 1440) % 1440 }),
+      advanceClock: (deltaMinutes) =>
+        set((s) => ({
+          clockMinutes: ((s.clockMinutes + deltaMinutes) % 1440 + 1440) % 1440,
+        })),
+      setWayfindingOpen: (wayfindingOpen) => set({ wayfindingOpen }),
       toggleModeFilter: (mode) =>
         set((s) => ({
           modeFilters: {
@@ -565,10 +588,19 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           const line = s.lines[lineId];
           if (!line) return s;
+          const otherTotal = Object.entries(s.lines).reduce(
+            (sum, [id, l]) => sum + (id === lineId ? 0 : (l.vehicleCount ?? 2)),
+            0
+          );
+          const allowedForLine = Math.max(0, MAX_TOTAL_VEHICLES - otherTotal);
+          const clamped = Math.max(
+            0,
+            Math.min(MAX_VEHICLES_PER_LINE, allowedForLine, Math.round(count))
+          );
           return {
             lines: {
               ...s.lines,
-              [lineId]: { ...line, vehicleCount: Math.max(0, Math.min(12, count)) },
+              [lineId]: { ...line, vehicleCount: clamped },
             },
           };
         });
@@ -682,6 +714,27 @@ export const useTransitStore = create<TransitState>()(
             stations: {
               ...s.stations,
               [stationId]: { ...st, ...patch },
+            },
+          };
+        });
+      },
+
+      upsertStationPlatform: (stationId, lineId, platform, doorSide) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          const existing = st.platforms ?? [];
+          const idx = existing.findIndex((p) => p.lineId === lineId);
+          const next = [...existing];
+          if (idx >= 0) {
+            next[idx] = { lineId, platform, doorSide };
+          } else {
+            next.push({ lineId, platform, doorSide });
+          }
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: { ...st, platforms: next },
             },
           };
         });

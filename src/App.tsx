@@ -8,6 +8,7 @@ import { NetworkLegend } from './components/NetworkLegend';
 import { MultiSelectBar } from './components/MultiSelectBar';
 import { SettingsModal } from './components/SettingsModal';
 import { FullscreenToolbar } from './components/FullscreenToolbar';
+import { WayfindingModal } from './components/WayfindingModal';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
 
@@ -52,6 +53,16 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    const id = window.setInterval(() => {
+      const s = useTransitStore.getState();
+      if (s.isPlaying) {
+        s.advanceClock(s.simSpeed);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
     const onFsChange = () => {
       if (!document.fullscreenElement && useTransitStore.getState().isFullscreen) {
         useTransitStore.getState().setIsFullscreen(false);
@@ -64,9 +75,16 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && useTransitStore.getState().isFullscreen) {
-        exitFullscreen();
-        return;
+      if (e.key === 'Escape') {
+        const s = useTransitStore.getState();
+        if (s.wayfindingOpen) {
+          s.setWayfindingOpen(false);
+          return;
+        }
+        if (s.isFullscreen) {
+          exitFullscreen();
+          return;
+        }
       }
 
       const target = e.target as HTMLElement | null;
@@ -112,6 +130,7 @@ export function App() {
         </div>
       </main>
       <SettingsModal />
+      <WayfindingModal />
     </div>
   );
 }

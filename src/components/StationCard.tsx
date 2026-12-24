@@ -1,10 +1,21 @@
 import { useState } from 'react';
-import { DoorOpen, Flag, Plus, Sparkles, Trash2, X } from 'lucide-react';
-import { ALL_FACILITIES } from '../types/transit';
+import {
+  Clock,
+  DoorOpen,
+  Flag,
+  Plus,
+  SignpostBig,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { ALL_FACILITIES, type DoorSide } from '../types/transit';
 import {
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
+import { polylineDistanceKm } from '../utils/geometry';
+import { computeNextDepartures } from '../utils/clock';
 import { TRANSLATIONS } from '../i18n/translations';
 import { PipeText } from './PipeText';
 
@@ -13,14 +24,17 @@ export function StationCard() {
   const selectedStationId = useTransitStore((s) => s.selectedStationId);
   const stations = useTransitStore((s) => s.stations);
   const lines = useTransitStore((s) => s.lines);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const updateStation = useTransitStore((s) => s.updateStation);
+  const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
   const toggleStationFacility = useTransitStore((s) => s.toggleStationFacility);
   const addStationExit = useTransitStore((s) => s.addStationExit);
   const quickAddExits1234 = useTransitStore((s) => s.quickAddExits1234);
   const removeStationExit = useTransitStore((s) => s.removeStationExit);
   const deleteStation = useTransitStore((s) => s.deleteStation);
+  const setWayfindingOpen = useTransitStore((s) => s.setWayfindingOpen);
 
   const [exitLabel, setExitLabel] = useState('');
   const [exitDesc, setExitDesc] = useState('');
@@ -130,6 +144,95 @@ export function StationCard() {
             ))}
           </div>
         </div>
+
+        {/* Platforms, Door Side & Simulated Next Departures */}
+        <div className="mp-card-section">
+          <div className="mp-section-label">
+            <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            {t.stationCard.platformsTitle}
+          </div>
+          <div className="mp-platform-list">
+            {passingLines.map((line) => {
+              const info = station.platforms?.find((p) => p.lineId === line.id) ?? {
+                lineId: line.id,
+                platform: '1',
+                doorSide: 'left' as DoorSide,
+              };
+              let distKm = 0;
+              line.segments.forEach((seg) => {
+                if (seg.fromStationId === seg.toStationId) return;
+                const a = stations[seg.fromStationId];
+                const b = stations[seg.toStationId];
+                if (!a || !b) return;
+                distKm += polylineDistanceKm([a.coordinates, ...seg.waypoints, b.coordinates]);
+              });
+              const deps = computeNextDepartures(line, distKm, clockMinutes, 3);
+
+              return (
+                <div key={line.id} className="mp-platform-item">
+                  <div className="mp-platform-row">
+                    <span
+                      className="mp-passing-chip"
+                      style={{ backgroundColor: line.color }}
+                    >
+                      {line.code}
+                    </span>
+                    <input
+                      type="text"
+                      className="mp-input mp-pf-input"
+                      value={info.platform}
+                      placeholder={t.stationCard.platformLabel}
+                      onChange={(e) =>
+                        upsertStationPlatform(
+                          station.id,
+                          line.id,
+                          e.target.value,
+                          info.doorSide
+                        )
+                      }
+                      maxLength={6}
+                    />
+                    <select
+                      className="mp-select-input mp-door-select"
+                      value={info.doorSide}
+                      onChange={(e) =>
+                        upsertStationPlatform(
+                          station.id,
+                          line.id,
+                          info.platform,
+                          e.target.value as DoorSide
+                        )
+                      }
+                    >
+                      <option value="left">{t.stationCard.doorLeft}</option>
+                      <option value="right">{t.stationCard.doorRight}</option>
+                      <option value="both">{t.stationCard.doorBoth}</option>
+                    </select>
+                  </div>
+                  {deps.length > 0 && (
+                    <div className="mp-departures-row">
+                      <span>{t.stationCard.nextDepartures}:</span>
+                      {deps.map((time, i) => (
+                        <strong key={i} className="mp-dep-pill">
+                          {time}
+                        </strong>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="mp-btn-ghost mp-wf-trigger"
+          onClick={() => setWayfindingOpen(true)}
+        >
+          <SignpostBig size={14} />
+          <span>{t.stationCard.openWayfinding}</span>
+        </button>
 
         <div className="mp-card-section">
           <div className="mp-section-label">
