@@ -35,6 +35,7 @@ import {
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
   getActiveLineSpan,
+  getActiveScheduledTrips,
   isLineClosedByTerminus,
   isServiceOperating,
   isStationOpenAt,
@@ -982,9 +983,14 @@ export function RouteInspector() {
               0
             );
             const runningVehicles = lineList.reduce((sum, l) => {
-              const operating =
-                isServiceOperating(resolveTimetableProfile(l), clockMinutes) &&
-                !isLineClosedByTerminus(l, stations, clockMinutes);
+              if (isLineClosedByTerminus(l, stations, clockMinutes)) return sum;
+              if (l.customTrips && l.customTrips.length > 0) {
+                return sum + getActiveScheduledTrips(l, clockMinutes).length;
+              }
+              const operating = isServiceOperating(
+                resolveTimetableProfile(l),
+                clockMinutes
+              );
               return sum + (operating ? (l.vehicleCount ?? 2) : 0);
             }, 0);
 

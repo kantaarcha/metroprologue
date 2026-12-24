@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.17.0';
-export const CURRENT_PATCH = 'PATCH 17A';
+export const APP_VERSION = 'v0.17.1';
+export const CURRENT_PATCH = 'PATCH 17B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 17B',
+    version: 'v0.17.1',
+    titleTh: 'Timetable-Driven Dispatch: ขบวนรถไฟวิ่งตรงเวลาจริงตามตาราง customTrips',
+    titleEn: 'Timetable-driven dispatch: real-time vehicle movement synced to customTrips',
+    notesTh: [
+      'หากสายใดมีตารางเวลา customTrips (ออกต้นทาง → ถึงปลายทาง) ขบวนรถบนแผนที่ WebGL จะออกและถึงตรงเวลาตามนาฬิกาจำลอง (รองรับรถไฟนอนข้ามเที่ยงคืน)',
+      'รองรับทิศทาง ขาไป / ขากลับ (Outbound / Return) ต่อเที่ยวรถในหน้าต่างตารางเดินรถ',
+      'Hover บนขบวนรถที่วิ่งตามตารางจะแสดงเลขขบวน/ชื่อเที่ยวและเวลาออก–ถึงจริง',
+      'อัปเดตตัวนับขบวนรถที่กำลังวิ่ง (runningVehicles) ในแผงด้านขวาให้นับตามเที่ยวรถที่เปิดวิ่งจริง',
+    ],
+    notesEn: [
+      'Lines with customTrips now dispatch live WebGL vehicles synced directly to the simulation clock (including overnight sleeper trips)',
+      'Added Outbound / Return direction selector per scheduled trip in TimetableModal',
+      'Hover tooltips on scheduled vehicles display the trip label and departure → arrival schedule',
+      'Updated the runningVehicles KPI in RouteInspector to count actively operating scheduled trips',
+    ],
+  },
   {
     patch: 'PATCH 17A',
     version: 'v0.17.0',

@@ -65,6 +65,8 @@ export interface RouteSegment {
 export interface ScheduledTrip {
   id: string;
   label?: string;
+  /** Direction of travel along the line (default: outbound) */
+  direction?: 'outbound' | 'return';
   /** Origin departure time in HH:MM */
   departTime: string;
   /** Destination arrival time in HH:MM */

@@ -41,6 +41,56 @@ export function isStationOpenAt(
   return norm >= openMin || norm < closeMin;
 }
 
+/**
+ * Returns trips from a line's customTrips that are actively in transit at clockMinutes,
+ * along with normalized progress u in [0, 1] and direction (forward = outbound, reverse = return).
+ */
+export function getActiveScheduledTrips(
+  line: TransitLine,
+  clockMinutes: number
+): Array<{
+  tripId: string;
+  label: string;
+  departTime: string;
+  arriveTime: string;
+  goingForward: boolean;
+  u: number;
+}> {
+  const trips = line.customTrips;
+  if (!trips || trips.length === 0) return [];
+  const norm = ((clockMinutes % 1440) + 1440) % 1440;
+  const active: Array<{
+    tripId: string;
+    label: string;
+    departTime: string;
+    arriveTime: string;
+    goingForward: boolean;
+    u: number;
+  }> = [];
+
+  for (const tr of trips) {
+    const dMin = parseHHMMToMinutes(tr.departTime);
+    const aMin = parseHHMMToMinutes(tr.arriveTime);
+    if (dMin === null || aMin === null) continue;
+    const duration = aMin >= dMin ? aMin - dMin : aMin + 1440 - dMin;
+    if (duration <= 0) continue;
+    const elapsed = norm >= dMin ? norm - dMin : norm + 1440 - dMin;
+    if (elapsed >= 0 && elapsed <= duration) {
+      const goingForward = (tr.direction ?? 'outbound') !== 'return';
+      const frac = Math.max(0, Math.min(1, elapsed / duration));
+      active.push({
+        tripId: tr.id,
+        label: tr.label || '',
+        departTime: tr.departTime,
+        arriveTime: tr.arriveTime,
+        goingForward,
+        u: goingForward ? frac : 1 - frac,
+      });
+    }
+  }
+  return active;
+}
+
 export function getLineTerminusIds(line: TransitLine): {
   originId: string | null;
   destinationId: string | null;

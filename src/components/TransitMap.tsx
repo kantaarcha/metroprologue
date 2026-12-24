@@ -32,6 +32,7 @@ import {
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
   getActiveLineSpan,
+  getActiveScheduledTrips,
   isServiceOperating,
   isStationOpenAt,
 } from '../utils/clock';
@@ -1106,12 +1107,8 @@ export function TransitMap() {
 
         Object.values(state.lines).forEach((line) => {
           if (!isLineShown(line, state.modeFilters)) return;
-          const profile = resolveTimetableProfile(line);
-          if (!isServiceOperating(profile, state.clockMinutes)) return;
           const span = getActiveLineSpan(line, state.stations, state.clockMinutes);
           if (!span.canOperate) return;
-          const count = line.vehicleCount ?? 2;
-          if (count <= 0) return;
 
           const polyline = buildFullLinePolyline(
             line,
@@ -1131,7 +1128,62 @@ export function TransitMap() {
             : line.code
               ? `${line.code}`
               : '';
-          const label = prefix ? `${prefix} · ${lineName}` : lineName;
+          const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
+
+          // PATCH 17B: Timetable-driven dispatch for lines with customTrips
+          if (line.customTrips && line.customTrips.length > 0) {
+            const activeTrips = getActiveScheduledTrips(line, state.clockMinutes);
+            activeTrips.forEach((tr) => {
+              const key = `${line.id}__trip_${tr.tripId}`;
+              validKeys.add(key);
+              const { coord, bearing } = samplePolylineAt(polyline, tr.u);
+              const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
+              const dirTag = tr.goingForward
+                ? state.language === 'th'
+                  ? 'ขาไป'
+                  : 'Out'
+                : state.language === 'th'
+                  ? 'ขากลับ'
+                  : 'Ret';
+              const tripTitle = tr.label
+                ? `${tr.label} (${dirTag}) · ${tr.departTime}→${tr.arriveTime} · ${baseLabel}`
+                : `${dirTag} ${tr.departTime}→${tr.arriveTime} · ${baseLabel}`;
+
+              existing.set(key, {
+                lineId: line.id,
+                goingForward: tr.goingForward,
+                u: tr.u,
+                oneWayDuration,
+                draining: false,
+                lastPolyline: polyline,
+                spriteId,
+                label: tripTitle,
+              });
+
+              features.push({
+                type: 'Feature',
+                properties: {
+                  lineId: line.id,
+                  spriteId,
+                  bearing: heading,
+                  draining: false,
+                  label: tripTitle,
+                },
+                geometry: {
+                  type: 'Point',
+                  coordinates: coord,
+                },
+              });
+            });
+            return;
+          }
+
+          const profile = resolveTimetableProfile(line);
+          if (!isServiceOperating(profile, state.clockMinutes)) return;
+          const count = line.vehicleCount ?? 2;
+          if (count <= 0) return;
+
+          const label = baseLabel;
 
           for (let i = 0; i < count; i++) {
             const key = `${line.id}__v_${i}`;

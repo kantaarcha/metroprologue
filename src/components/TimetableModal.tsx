@@ -48,6 +48,7 @@ export function TimetableModal() {
   const [reverseDir, setReverseDir] = useState(false);
   const [stationId, setStationId] = useState<string>('');
   const [tripLabel, setTripLabel] = useState('');
+  const [tripDir, setTripDir] = useState<'outbound' | 'return'>('outbound');
   const [tripDepart, setTripDepart] = useState('06:30');
   const [tripArrive, setTripArrive] = useState('08:15');
   const [showCustomForOther, setShowCustomForOther] = useState(false);
@@ -68,6 +69,7 @@ export function TimetableModal() {
     const nextTrip: ScheduledTrip = {
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label: tripLabel.trim() || undefined,
+      direction: tripDir,
       departTime: tripDepart,
       arriveTime: tripArrive,
     };
@@ -409,6 +411,15 @@ export function TimetableModal() {
                     onChange={(e) => setTripLabel(e.target.value)}
                     maxLength={24}
                   />
+                  <select
+                    className="mp-select-input"
+                    value={tripDir}
+                    onChange={(e) => setTripDir(e.target.value as 'outbound' | 'return')}
+                    style={{ height: 34, fontSize: 12 }}
+                  >
+                    <option value="outbound">{language === 'th' ? 'ขาไป' : 'Outbound'}</option>
+                    <option value="return">{language === 'th' ? 'ขากลับ' : 'Return'}</option>
+                  </select>
                   <label className="mp-tt-time-field">
                     <span>{language === 'th' ? 'ออกต้นทาง' : 'Depart'}</span>
                     <input
@@ -445,10 +456,19 @@ export function TimetableModal() {
                   <div className="mp-tt-trip-list">
                     {customTrips.map((tr) => {
                       const dur = computeTripDurationLabel(tr.departTime, tr.arriveTime, language);
+                      const dirLabel =
+                        tr.direction === 'return'
+                          ? language === 'th'
+                            ? 'ขากลับ'
+                            : 'Return'
+                          : language === 'th'
+                            ? 'ขาไป'
+                            : 'Outbound';
                       return (
                         <div key={tr.id} className="mp-tt-trip-row">
                           <span className="mp-tt-trip-name">
-                            {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}
+                            {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}{' '}
+                            <small style={{ opacity: 0.65, fontWeight: 500 }}>({dirLabel})</small>
                           </span>
                           <span className="mp-tt-trip-times">
                             <strong>{tr.departTime}</strong>
