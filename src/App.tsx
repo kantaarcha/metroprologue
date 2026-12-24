@@ -16,6 +16,7 @@ import { resolveAppearanceColors } from './constants/appearance';
 
 export function App() {
   const theme = useTransitStore((s) => s.theme);
+  const uiScale = useTransitStore((s) => s.uiScale);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -52,6 +53,11 @@ export function App() {
     }
     triggerMapResize();
   }, [setIsFullscreen, triggerMapResize]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--mp-ui-scale', String(uiScale / 100));
+    triggerMapResize();
+  }, [uiScale, triggerMapResize]);
 
   useEffect(() => {
     const root = document.documentElement;

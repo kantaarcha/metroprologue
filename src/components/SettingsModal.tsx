@@ -22,6 +22,7 @@ export function SettingsModal() {
   const userRole = useTransitStore((s) => s.userRole);
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const speedUnit = useTransitStore((s) => s.speedUnit);
+  const uiScale = useTransitStore((s) => s.uiScale);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -33,6 +34,7 @@ export function SettingsModal() {
   const setUserProfile = useTransitStore((s) => s.setUserProfile);
   const setDistanceUnit = useTransitStore((s) => s.setDistanceUnit);
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
+  const setUiScale = useTransitStore((s) => s.setUiScale);
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setAppearancePreset = useTransitStore((s) => s.setAppearancePreset);
@@ -229,6 +231,21 @@ export function SettingsModal() {
                 >
                   {t.tools.satelliteMode}
                 </button>
+              </div>
+            </div>
+            <div className="mp-setting-row">
+              <span>{language === 'th' ? 'ขนาดหน้าเว็บ' : 'UI Scale'}</span>
+              <div className="mp-seg-toggle">
+                {[85, 90, 100, 110, 115].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    className={uiScale === pct ? 'is-active' : ''}
+                    onClick={() => setUiScale(pct)}
+                  >
+                    {pct}%
+                  </button>
+                ))}
               </div>
             </div>
             <div className="mp-setting-row">

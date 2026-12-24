@@ -22,21 +22,21 @@
 }
 
 [data-theme='dark'] {
-  --bg-app: #020617;
-  --bg-surface: rgba(15, 23, 42, 0.92);
-  --bg-surface-solid: #0f172a;
-  --bg-subtle: #1e293b;
-  --bg-hover: #334155;
+  --bg-app: #000000;
+  --bg-surface: rgba(10, 10, 10, 0.94);
+  --bg-surface-solid: #0a0a0a;
+  --bg-subtle: #141414;
+  --bg-hover: #222222;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --border: rgba(248, 250, 252, 0.12);
-  --border-strong: rgba(248, 250, 252, 0.22);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --danger: #f87171;
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.65);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
@@ -82,7 +82,6 @@ textarea {
   gap: 10px;
   background: var(--bg-surface-solid);
   border-bottom: 1px solid var(--border);
-  border-top: 2px solid var(--accent);
   box-shadow: var(--shadow-sm);
   z-index: 20;
   flex-shrink: 0;
@@ -2442,13 +2441,21 @@ textarea {
   border: 1px solid var(--border);
 }
 
-.mp-topbar {
-  border-top: 2px solid var(--accent);
-}
-
 .mp-topbar .mp-brand-logo {
   width: 30px;
   height: 30px;
+}
+
+/* Proportional UI Scale (keeps MapLibre canvas at 1:1 native coordinates) */
+.mp-topbar,
+.mp-sidebar,
+.mp-inspector,
+.mp-station-card,
+.mp-legend,
+.mp-modal,
+.mp-multiselect-bar,
+.mp-fs-toolbar {
+  zoom: var(--mp-ui-scale, 1);
 }
 
 .mp-clock-speed-row {

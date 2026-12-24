@@ -100,6 +100,7 @@ interface TransitState {
   userRole: string;
   distanceUnit: 'km' | 'mi';
   speedUnit: 'kmh' | 'mph';
+  uiScale: number;
   appearancePreset: AppearancePresetId;
   customPrimaryColor: string;
   customAccentColor: string;
@@ -126,6 +127,7 @@ interface TransitState {
   setUserProfile: (name: string, role: string) => void;
   setDistanceUnit: (unit: 'km' | 'mi') => void;
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
+  setUiScale: (scale: number) => void;
   setAppearancePreset: (preset: AppearancePresetId) => void;
   setCustomColors: (primary: string, accent: string) => void;
   addCustomSystem: (mode: TransitMode, name: string) => void;
@@ -360,6 +362,7 @@ export const useTransitStore = create<TransitState>()(
       userRole: 'Bangkok Sandbox',
       distanceUnit: 'km',
       speedUnit: 'kmh',
+      uiScale: 100,
       appearancePreset: 'ocean',
       customPrimaryColor: '#eef5ff',
       customAccentColor: '#2563eb',
@@ -414,6 +417,12 @@ export const useTransitStore = create<TransitState>()(
       setUserProfile: (userName, userRole) => set({ userName, userRole }),
       setDistanceUnit: (distanceUnit) => set({ distanceUnit }),
       setSpeedUnit: (speedUnit) => set({ speedUnit }),
+      setUiScale: (scale) =>
+        set((s) => {
+          const clamped = Math.max(85, Math.min(115, Math.round(scale)));
+          if (s.soundEnabled) sfx.click();
+          return { uiScale: clamped };
+        }),
       setAppearancePreset: (appearancePreset) =>
         set((s) => {
           if (s.soundEnabled) sfx.click();
@@ -1111,6 +1120,7 @@ export const useTransitStore = create<TransitState>()(
         userRole: state.userRole,
         distanceUnit: state.distanceUnit,
         speedUnit: state.speedUnit,
+        uiScale: state.uiScale,
         appearancePreset: state.appearancePreset,
         customPrimaryColor: state.customPrimaryColor,
         customAccentColor: state.customAccentColor,

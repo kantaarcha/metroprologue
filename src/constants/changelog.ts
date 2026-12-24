@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.11';
-export const CURRENT_PATCH = 'PATCH 6K';
+export const APP_VERSION = 'v0.6.12';
+export const CURRENT_PATCH = 'PATCH 6L';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6L',
+    version: 'v0.6.12',
+    titleTh: 'ลบขีดสีด้านบน, ปรับขนาดหน้าเว็บ (UI Scale) & ธีมมืด Legacy Black',
+    titleEn: 'Removed top accent stripe, proportional UI Scale & Legacy Black dark theme',
+    notesTh: [
+      'เอาเส้นสีด้านบนสุดของหน้าเว็บออกเพื่อไม่ให้ดูเหมือนแถบกำลังโหลด',
+      'เพิ่มตัวปรับขนาดหน้าเว็บในหน้า Settings (85% – 115%) โดยสัดส่วนฟอนต์คงที่ ไม่เคลื่อน และไม่ตัดเป็น ...',
+      'ปรับสีหลักของธีมมืดเป็นสีดำแท้ (#000000 / Legacy Black) ทุกพรีเซ็ต',
+    ],
+    notesEn: [
+      'Removed the top accent stripe on the navigation bar',
+      'Added proportional UI Scale setting (85%–115%) keeping MapLibre canvas 1:1 and text unbroken',
+      'Switched dark mode primary color to true Legacy Black (#000000)',
+    ],
+  },
   {
     patch: 'PATCH 6K',
     version: 'v0.6.11',

@@ -24,7 +24,7 @@ export const APPEARANCE_PRESETS: AppearancePreset[] = [
     labelTh: 'Ocean Blue (ค่าเริ่มต้น)',
     labelEn: 'Ocean Blue (Default)',
     primaryLight: '#eef5ff',
-    primaryDark: '#040b1a',
+    primaryDark: '#000000',
     accent: '#2563eb',
     accentHover: '#1d4ed8',
   },
@@ -33,7 +33,7 @@ export const APPEARANCE_PRESETS: AppearancePreset[] = [
     labelTh: 'Emerald Transit',
     labelEn: 'Emerald Transit',
     primaryLight: '#edfaf4',
-    primaryDark: '#031710',
+    primaryDark: '#000000',
     accent: '#059669',
     accentHover: '#047857',
   },
@@ -42,7 +42,7 @@ export const APPEARANCE_PRESETS: AppearancePreset[] = [
     labelTh: 'Bangkok Sunset',
     labelEn: 'Bangkok Sunset',
     primaryLight: '#fff4ec',
-    primaryDark: '#1a0c05',
+    primaryDark: '#000000',
     accent: '#ea580c',
     accentHover: '#c2410c',
   },
@@ -51,7 +51,7 @@ export const APPEARANCE_PRESETS: AppearancePreset[] = [
     labelTh: 'Royal Violet',
     labelEn: 'Royal Violet',
     primaryLight: '#f4f0ff',
-    primaryDark: '#100720',
+    primaryDark: '#000000',
     accent: '#7c3aed',
     accentHover: '#6d28d9',
   },
@@ -60,7 +60,7 @@ export const APPEARANCE_PRESETS: AppearancePreset[] = [
     labelTh: 'Pop Rose',
     labelEn: 'Pop Rose',
     primaryLight: '#fff0f5',
-    primaryDark: '#1b0710',
+    primaryDark: '#000000',
     accent: '#e11d48',
     accentHover: '#be123c',
   },
@@ -74,7 +74,7 @@ export function resolveAppearanceColors(
 ): { primary: string; accent: string; accentHover: string } {
   if (presetId === 'custom') {
     return {
-      primary: customPrimary || (theme === 'dark' ? '#040b1a' : '#eef5ff'),
+      primary: customPrimary || (theme === 'dark' ? '#000000' : '#eef5ff'),
       accent: customAccent || '#2563eb',
       accentHover: customAccent || '#1d4ed8',
     };
