@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.4';
-export const CURRENT_PATCH = 'PATCH 19E';
+export const APP_VERSION = 'v0.19.5';
+export const CURRENT_PATCH = 'PATCH 19F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19F',
+    version: 'v0.19.5',
+    titleTh: 'ใช้ป้ายซ้าย–ขวาเต็มความกว้างกับสถานีร่วมทุกจำนวนสาย (2, 3, 10, 100+ สาย)',
+    titleEn: 'Use spacious full-width left/right signboard strips for all multi-line stations',
+    notesTh: [
+      'ยกเลิกรูปแบบกล่องแคบในหน้าการ์ดสถานี เปลี่ยนให้สถานีที่มีหลายสายทุกจำนวน (ตั้งแต่ 2 สายไปจนถึง 10–100 สาย) ใช้แถบป้ายซ้าย ← | → ขวาเต็มความกว้างแบบเดียวกันหมด',
+      'คงแถบตัวกรองโหมด/สายไว้เมื่อมีมากกว่า 3 สาย เพื่อให้ค้นหาและไล่ดูสถานีใหญ่ ๆ ได้สะดวกเหมือนเดิม',
+    ],
+    notesEn: [
+      'Replaced cramped boxed line blocks with full-width left/right directional signboard strips for every multi-line station (2, 3, 10, 100+ lines)',
+      'Kept the compact mode/line filter bar when a station has more than 3 lines for easy navigation at major hubs',
+    ],
+  },
   {
     patch: 'PATCH 19E',
     version: 'v0.19.4',
