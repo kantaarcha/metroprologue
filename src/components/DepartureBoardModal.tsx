@@ -11,6 +11,7 @@ import {
   computeStationOffsetMin,
   formatClockHHMM,
   getActiveScheduledTrips,
+  isServiceOperating,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { lineDistanceKm } from '../utils/geometry';
@@ -50,7 +51,7 @@ interface BoardRow {
   destination: string;
   platform: string;
   statusText: string;
-  statusKind: 'ontime' | 'boarding' | 'delayed' | 'departed' | 'closed';
+  statusKind: 'ontime' | 'boarding' | 'delayed' | 'last' | 'departed' | 'closed';
   filterGroup: Exclude<BoardFilter, 'all'>;
 }
 
@@ -289,13 +290,21 @@ export function DepartureBoardModal({
           const rawDiff = m - normClock;
           const diff = rawDiff < -720 ? rawDiff + 1440 : rawDiff > 720 ? rawDiff - 1440 : rawDiff;
           const isSoon = diff <= 1;
-          const countdown = isSoon
+          const isLastTrain = !isServiceOperating(
+            profile,
+            parsedM + Math.max(1, dep.headwayMin)
+          );
+          const countdown = isLastTrain
             ? boardLang === 'th'
-              ? 'กำลังเข้า'
-              : 'DUE'
-            : boardLang === 'th'
-              ? `ใน ${diff} นาที`
-              : `${diff} min`;
+              ? 'ขบวนสุดท้าย'
+              : 'LAST'
+            : isSoon
+              ? boardLang === 'th'
+                ? 'กำลังเข้า'
+                : 'DUE'
+              : boardLang === 'th'
+                ? `ใน ${diff} นาที`
+                : `${diff} min`;
           out.push({
             key: `${line.id}_${dir}_${idx}_${tStr}`,
             lineId: line.id,
@@ -312,7 +321,7 @@ export function DepartureBoardModal({
             destination: destName,
             platform: getPlatform(dir),
             statusText: countdown,
-            statusKind: isSoon ? 'boarding' : 'ontime',
+            statusKind: isLastTrain ? 'last' : isSoon ? 'boarding' : 'ontime',
             filterGroup: group,
           });
         });

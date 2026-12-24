@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.6';
-export const CURRENT_PATCH = 'PATCH 19G';
+export const APP_VERSION = 'v0.19.7';
+export const CURRENT_PATCH = 'PATCH 19H';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19H',
+    version: 'v0.19.7',
+    titleTh: 'ไฮไลต์สีแดง “ขบวนสุดท้าย” (LAST) บนป้ายไฟ LED และ Tooltip ขบวนรถ',
+    titleEn: 'Red “Last Service” highlighting on the LED Departure Board and vehicle tooltips',
+    notesTh: [
+      'ตรวจจับขบวนสุดท้ายจริงก่อนปิดบริการของแต่ละสาย (รวมถึงหลังเที่ยงคืนที่ยังวิ่งอยู่) และแสดงเวลา + ป้ายสถานะ “ขบวนสุดท้าย” เป็นสีแดงเด่นชัดเจน',
+      'ขบวนรถที่กำลังวิ่งกลับปลายทางหลังหมดเวลาให้บริการ (draining) จะแสดงข้อความ “· ขบวนสุดท้าย” บน Tooltip เมื่อนำเมาส์ไปชี้',
+    ],
+    notesEn: [
+      'Detected the true final departure before each line closes (including after midnight) and highlighted both its time and “LAST” status pill in red',
+      'Vehicles draining back to the terminus after closing time now show “· Last service” in their hover tooltip',
+    ],
+  },
   {
     patch: 'PATCH 19G',
     version: 'v0.19.6',

@@ -4890,8 +4890,15 @@ button.mp-wf-pill:hover {
   letter-spacing: 0.03em;
 }
 
-.mp-pid-row.is-delayed .mp-pid-time strong {
+.mp-pid-row.is-delayed .mp-pid-time strong,
+.mp-pid-row.is-last .mp-pid-time strong {
   color: #fb7185;
+}
+
+.mp-pid-status.is-last {
+  color: #fecdd3;
+  background: rgba(225, 29, 72, 0.24);
+  border: 1px solid rgba(251, 113, 133, 0.55);
 }
 
 .mp-pid-row.is-closed .mp-pid-time strong {

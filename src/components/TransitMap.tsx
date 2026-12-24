@@ -1438,6 +1438,7 @@ export function TransitMap() {
           const spriteId = ensureVehicleSprite(map, line.mode, line.color, line.flagColor);
           const { coord, bearing } = samplePolylineAt(rt.lastPolyline, rt.u);
           const heading = rt.goingForward ? bearing : (bearing + 180) % 360;
+          const lastTag = state.language === 'th' ? ' · ขบวนสุดท้าย' : ' · Last service';
 
           features.push({
             type: 'Feature',
@@ -1447,7 +1448,7 @@ export function TransitMap() {
               spriteId,
               bearing: heading,
               draining: true,
-              label: rt.label,
+              label: rt.label.includes(lastTag) ? rt.label : `${rt.label}${lastTag}`,
             },
             geometry: {
               type: 'Point',
