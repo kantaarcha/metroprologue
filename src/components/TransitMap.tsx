@@ -24,6 +24,11 @@ import {
 } from '../utils/geometry';
 import { TRANSLATIONS } from '../i18n/translations';
 import { registerMapInstance } from '../utils/mapBridge';
+import {
+  formatPipeHtml,
+  splitPipeLines,
+  stripPipeBreaks,
+} from '../utils/textBreak';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -440,10 +445,15 @@ export function TransitMap() {
       if (zoom < 11.8 && !isSelected && !isInterchange && !isTerminus) return;
 
       const pt = map.project(station.coordinates);
+      const thLines = splitPipeLines(station.nameTh);
+      const enLines = splitPipeLines(station.nameEn);
+      const longestTh = Math.max(0, ...thLines.map((l) => l.length));
+      const longestEn = Math.max(0, ...enLines.map((l) => l.length));
+      const totalNameLines = thLines.length + (station.nameEn ? enLines.length : 0);
       const estW = showFullNames
-        ? Math.min(176, Math.max(66, Math.max(station.nameTh.length * 6.8, station.nameEn.length * 6.0) + 22))
+        ? Math.min(184, Math.max(66, Math.max(longestTh * 6.8, longestEn * 6.0) + 22))
         : Math.max(40, station.code.length * 7.2 + (isInterchange ? 26 : 14));
-      const estH = showFullNames ? 42 : 22;
+      const estH = showFullNames ? 18 + totalNameLines * 13 : 22;
 
       const box: LabelBox = {
         left: pt.x - estW / 2 - 4,
@@ -509,7 +519,7 @@ export function TransitMap() {
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
       el.style.borderColor = isInterchange ? '' : primaryColor;
-      el.title = `${station.code} · ${station.nameTh} (${station.nameEn})`;
+      el.title = `${station.code} · ${stripPipeBreaks(station.nameTh)} (${stripPipeBreaks(station.nameEn)})`;
 
       if (!showLabelIds.has(station.id)) {
         el.innerHTML = '';
@@ -530,8 +540,8 @@ export function TransitMap() {
         el.innerHTML = `
           <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
             <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span></span>
-            <span class="mp-name-th">${escapeHtml(station.nameTh)}</span>
-            ${showEn ? `<span class="mp-name-en">${escapeHtml(station.nameEn)}</span>` : ''}
+            <span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>
+            ${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}
           </span>
         `;
       } else {

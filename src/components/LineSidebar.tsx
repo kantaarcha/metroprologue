@@ -9,6 +9,7 @@ import {
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
+import { PipeText } from './PipeText';
 
 const MODES = ALL_TRANSIT_MODES;
 
@@ -261,7 +262,7 @@ export function LineSidebar() {
                 </span>
                 <div className="mp-line-info">
                   <div className="mp-line-name">
-                    {language === 'th' ? line.nameTh : line.nameEn}
+                    <PipeText text={language === 'th' ? line.nameTh : line.nameEn} />
                   </div>
                   <div className="mp-line-meta">
                     <ModeIcon mode={line.mode} size={12} />

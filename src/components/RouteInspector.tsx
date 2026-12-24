@@ -19,6 +19,7 @@ import {
 } from '../types/transit';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
+import { PipeText } from './PipeText';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
 
@@ -111,7 +112,7 @@ export function RouteInspector() {
               </span>
               <div className="mp-line-info">
                 <div className="mp-line-name">
-                  {language === 'th' ? activeLine.nameTh : activeLine.nameEn}
+                  <PipeText text={language === 'th' ? activeLine.nameTh : activeLine.nameEn} />
                 </div>
                 <div className="mp-line-meta">
                   <ModeIcon mode={activeLine.mode} size={12} />
@@ -349,7 +350,7 @@ export function RouteInspector() {
                     </span>
                     <div className="mp-line-info">
                       <div className="mp-line-name">
-                        {language === 'th' ? line.nameTh : line.nameEn}
+                        <PipeText text={language === 'th' ? line.nameTh : line.nameEn} />
                       </div>
                       <div className="mp-line-meta">
                         <ModeIcon mode={line.mode} size={12} />

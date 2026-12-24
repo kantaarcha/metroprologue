@@ -6,6 +6,7 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
+import { PipeText } from './PipeText';
 
 export function StationCard() {
   const language = useTransitStore((s) => s.language);
@@ -82,7 +83,10 @@ export function StationCard() {
             />
           </label>
           <label className="mp-field">
-            <span>{t.stationCard.nameTh}</span>
+            <span>
+              {t.stationCard.nameTh}{' '}
+              <small style={{ opacity: 0.65, fontWeight: 400 }}>( | = ↵ )</small>
+            </span>
             <input
               type="text"
               className="mp-input"
@@ -171,7 +175,9 @@ export function StationCard() {
               station.exits.map((ex) => (
                 <div key={ex.id} className="mp-exit-row">
                   <span className="mp-exit-badge">{ex.label}</span>
-                  <span className="mp-exit-desc">{ex.description || '—'}</span>
+                  <span className="mp-exit-desc">
+                    {ex.description ? <PipeText text={ex.description} /> : '—'}
+                  </span>
                   <button
                     type="button"
                     className="mp-mini-btn is-danger"
