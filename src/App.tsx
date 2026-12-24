@@ -228,6 +228,22 @@ export function App() {
         onClose={() => setCloudOpen(false)}
         onStatusChange={setCloudSyncStatus}
       />
+      <div className="mp-rotate-guard" role="dialog" aria-live="polite">
+        <div className="mp-rotate-card">
+          <div className="mp-rotate-icon" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2.5" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+          </div>
+          <h2>กรุณาหมุนหน้าจอเป็นแนวนอน</h2>
+          <p>
+            Metroprologue ออกแบบสำหรับการใช้งานในแนวนอนบนคอมพิวเตอร์และ iPad
+            เพื่อให้แผนที่และป้ายบอกทางแสดงผลได้ครบถ้วนโดยไม่ซ้อนทับ
+          </p>
+          <span className="mp-rotate-en">Please rotate your device to landscape mode</span>
+        </div>
+      </div>
     </div>
   );
 }

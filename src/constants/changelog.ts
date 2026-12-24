@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.20.2';
-export const CURRENT_PATCH = 'PATCH 20C';
+export const APP_VERSION = 'v0.20.3';
+export const CURRENT_PATCH = 'PATCH 20D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 20D',
+    version: 'v0.20.3',
+    titleTh: 'บังคับแนวนอนบน iPad & เพิ่มระยะขอบบนพ้นแถบเบลอ Safari',
+    titleEn: 'Landscape-only guard on iPad & increased top clearance below Safari blur',
+    notesTh: [
+      'เพิ่มหน้าจอแจ้งให้หมุนเป็นแนวนอนอัตโนมัติเมื่อเปิดบน iPad / อุปกรณ์สัมผัสในแนวตั้ง ป้องกันการซ้อนทับและบัคการจัดวาง',
+      'เพิ่มระยะขอบบนของ TopBar เป็น max(40px, env(safe-area-inset-top)) และขยับ Fullscreen Toolbar / Drawer ลงมาที่ calc(44px + env(safe-area-inset-top)) เพื่อให้พ้นแถบเบลอของ Safari บน iPadOS อย่างชัดเจน',
+    ],
+    notesEn: [
+      'Added a clean landscape-only rotate prompt on touch/iPad devices when held in portrait mode',
+      'Increased TopBar top clearance to max(40px, env(safe-area-inset-top)) and offset fullscreen toolbar/drawers to clear the iPadOS Safari top blur zone',
+    ],
+  },
   {
     patch: 'PATCH 20C',
     version: 'v0.20.2',

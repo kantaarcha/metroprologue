@@ -5508,16 +5508,20 @@ button.mp-wf-pill:hover {
   .mp-topbar {
     height: auto;
     min-height: 50px;
-    padding-top: max(14px, env(safe-area-inset-top));
-    padding-bottom: 6px;
-    padding-left: max(10px, env(safe-area-inset-left));
-    padding-right: max(10px, env(safe-area-inset-right));
+    padding-top: max(40px, env(safe-area-inset-top));
+    padding-bottom: 8px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
     gap: 6px;
     box-sizing: border-box;
   }
 
   .mp-fs-toolbar {
-    top: calc(14px + max(12px, env(safe-area-inset-top)));
+    top: calc(44px + env(safe-area-inset-top));
+  }
+
+  .mp-fs-drawer {
+    top: calc(44px + env(safe-area-inset-top));
   }
 
   .mp-panel-slot {
@@ -5549,43 +5553,10 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* iPad Portrait (<= 900px): Wayfinding Overlay Drawers so the Map Stays Heroic */
+/* iPad Portrait (<= 900px) fallback layout */
 @media (max-width: 900px) {
-  .mp-workspace {
-    position: relative;
-  }
-
-  .mp-panel-slot {
-    position: absolute;
-    top: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    z-index: 22;
-    width: min(296px, 84vw);
-    min-width: 0;
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32);
-    border: 1px solid var(--border);
-  }
-
-  .mp-workspace > .mp-panel-slot:first-child {
-    left: max(8px, env(safe-area-inset-left));
-  }
-
-  .mp-workspace > .mp-panel-slot:last-child {
-    right: max(8px, env(safe-area-inset-right));
-  }
-
   .mp-topbar-sync-label {
     display: none;
-  }
-
-  .mp-follow-train-strip {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .mp-follow-passed {
-    grid-column: 1 / -1;
   }
 }
 
@@ -5594,13 +5565,17 @@ button.mp-wf-pill:hover {
   .mp-topbar {
     height: auto;
     min-height: 50px;
-    padding-top: max(14px, env(safe-area-inset-top));
-    padding-bottom: 6px;
+    padding-top: max(40px, env(safe-area-inset-top));
+    padding-bottom: 8px;
     box-sizing: border-box;
   }
 
   .mp-fs-toolbar {
-    top: calc(14px + max(12px, env(safe-area-inset-top)));
+    top: calc(44px + env(safe-area-inset-top));
+  }
+
+  .mp-fs-drawer {
+    top: calc(44px + env(safe-area-inset-top));
   }
 
   button,
@@ -5627,6 +5602,80 @@ button.mp-wf-pill:hover {
   .mp-station-card-body,
   .mp-sidebar-scroll {
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Landscape-only Wayfinding Guard for iPad / Touch Devices */
+.mp-rotate-guard {
+  display: none;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .mp-rotate-guard {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: var(--bg-surface-solid);
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  .mp-rotate-card {
+    max-width: 340px;
+    padding: 28px 24px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mp-rotate-icon {
+    color: var(--accent, #2563eb);
+    margin-bottom: 4px;
+    animation: mp-rotate-hint 2.4s ease-in-out infinite;
+  }
+
+  @keyframes mp-rotate-hint {
+    0%, 20% {
+      transform: rotate(0deg);
+    }
+    55%, 80% {
+      transform: rotate(90deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  .mp-rotate-card h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .mp-rotate-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .mp-rotate-en {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    opacity: 0.85;
   }
 }
 
