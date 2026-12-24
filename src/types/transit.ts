@@ -1,4 +1,14 @@
-export type TransitMode = 'train' | 'metro' | 'tram' | 'bus' | 'ferry' | 'van';
+export type TransitMode =
+  | 'train'
+  | 'metro'
+  | 'tram'
+  | 'bus'
+  | 'ferry'
+  | 'van'
+  | 'songthaew'
+  | 'redtruck'
+  | 'subaru'
+  | 'popbus';
 
 export type TrackGrade = 'elevated' | 'at-grade' | 'underground';
 
@@ -97,6 +107,10 @@ export const MODE_META: Record<
   bus: { defaultColor: '#f59e0b', lineWidth: 3.2, defaultSpeedKmh: 22 },
   ferry: { defaultColor: '#ea580c', lineWidth: 3.5, defaultSpeedKmh: 18, dashArray: [1.5, 1.5] },
   van: { defaultColor: '#7c3aed', lineWidth: 2.8, defaultSpeedKmh: 30, dashArray: [0.8, 1.4] },
+  songthaew: { defaultColor: '#0d9488', lineWidth: 2.6, defaultSpeedKmh: 22, dashArray: [1.4, 1.2] },
+  redtruck: { defaultColor: '#dc2626', lineWidth: 2.8, defaultSpeedKmh: 24, dashArray: [1.4, 1.0] },
+  subaru: { defaultColor: '#1d4ed8', lineWidth: 2.4, defaultSpeedKmh: 20, dashArray: [0.9, 1.2] },
+  popbus: { defaultColor: '#ec4899', lineWidth: 2.8, defaultSpeedKmh: 18 },
 };
 
 export const BANGKOK_COLOR_PRESETS = [

@@ -1,17 +1,5 @@
 import { useState } from 'react';
-import {
-  Bus,
-  Eye,
-  EyeOff,
-  Flag,
-  Plus,
-  Ship,
-  TrainFront,
-  TrainTrack,
-  TramFront,
-  Trash2,
-  CarFront,
-} from 'lucide-react';
+import { Eye, EyeOff, Flag, Plus, Trash2 } from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
   MODE_META,
@@ -19,25 +7,9 @@ import {
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
+import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 
-const MODES: TransitMode[] = ['train', 'metro', 'tram', 'bus', 'ferry', 'van'];
-
-function ModeIcon({ mode, size = 15 }: { mode: TransitMode; size?: number }) {
-  switch (mode) {
-    case 'train':
-      return <TrainTrack size={size} />;
-    case 'metro':
-      return <TrainFront size={size} />;
-    case 'tram':
-      return <TramFront size={size} />;
-    case 'bus':
-      return <Bus size={size} />;
-    case 'ferry':
-      return <Ship size={size} />;
-    case 'van':
-      return <CarFront size={size} />;
-  }
-}
+const MODES = ALL_TRANSIT_MODES;
 
 export function LineSidebar() {
   const language = useTransitStore((s) => s.language);

@@ -280,7 +280,7 @@ textarea {
 
 .mp-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 5px;
 }
 
@@ -1195,6 +1195,25 @@ textarea {
   width: 13px;
   height: 13px;
   border-radius: 2px 999px 999px 2px;
+}
+
+.mp-vehicle-marker.is-songthaew,
+.mp-vehicle-marker.is-redtruck {
+  width: 12px;
+  height: 9px;
+  border-radius: 2px 5px 5px 2px;
+}
+
+.mp-vehicle-marker.is-subaru {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.mp-vehicle-marker.is-popbus {
+  width: 12px;
+  height: 10px;
+  border-radius: 999px;
 }
 
 .mp-vehicle-flag {

@@ -26,6 +26,10 @@ const DEFAULT_MODE_FILTERS: Record<TransitMode, boolean> = {
   bus: true,
   ferry: true,
   van: true,
+  songthaew: true,
+  redtruck: true,
+  subaru: true,
+  popbus: true,
 };
 
 const MAX_HISTORY = 40;

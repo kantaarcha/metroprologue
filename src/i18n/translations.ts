@@ -196,6 +196,10 @@ export const TRANSLATIONS: Record<
       bus: 'รถเมล์',
       ferry: 'เรือ',
       van: 'รถตู้',
+      songthaew: 'รถสองแถว',
+      redtruck: 'รถแดง',
+      subaru: 'รถกระป๋อง',
+      popbus: 'รถป๊อป',
     },
     grades: {
       elevated: 'ยกระดับ',
@@ -355,6 +359,10 @@ export const TRANSLATIONS: Record<
       bus: 'Bus',
       ferry: 'Ferry',
       van: 'Van',
+      songthaew: 'Songthaew',
+      redtruck: 'Red Truck',
+      subaru: 'Subaru',
+      popbus: 'Pop Bus',
     },
     grades: {
       elevated: 'Elevated',

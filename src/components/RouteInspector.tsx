@@ -1,14 +1,4 @@
-import {
-  ArrowLeft,
-  Bus,
-  CarFront,
-  Flag,
-  Layers,
-  Ship,
-  TrainFront,
-  TrainTrack,
-  TramFront,
-} from 'lucide-react';
+import { ArrowLeft, Flag, Layers } from 'lucide-react';
 import {
   getLineStationIds,
   useTransitStore,
@@ -24,28 +14,11 @@ import {
   MODE_META,
   type TrackGrade,
   type TransitLine,
-  type TransitMode,
 } from '../types/transit';
 import { AnimatedNumber } from './AnimatedNumber';
+import { ModeIcon } from './ModeIcon';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
-
-function ModeIcon({ mode, size = 14 }: { mode: TransitMode; size?: number }) {
-  switch (mode) {
-    case 'train':
-      return <TrainTrack size={size} />;
-    case 'metro':
-      return <TrainFront size={size} />;
-    case 'tram':
-      return <TramFront size={size} />;
-    case 'bus':
-      return <Bus size={size} />;
-    case 'ferry':
-      return <Ship size={size} />;
-    case 'van':
-      return <CarFront size={size} />;
-  }
-}
 
 export function RouteInspector() {
   const language = useTransitStore((s) => s.language);
