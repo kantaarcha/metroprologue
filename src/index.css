@@ -511,7 +511,7 @@ textarea {
   height: 100%;
 }
 
-/* Station & Waypoint Markers */
+/* Station & Waypoint Markers — NEVER put transform or transform-transition on the root marker element because MapLibre controls translate() every frame */
 .mp-station-marker {
   width: 16px;
   height: 16px;
@@ -520,17 +520,16 @@ textarea {
   border: 3.5px solid #2563eb;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
   cursor: grab;
-  position: relative;
-  transition: transform 0.12s ease;
+  transition: box-shadow 0.12s ease;
+  will-change: transform;
 }
 
-.mp-station-marker:hover,
-.mp-station-marker.is-selected {
-  transform: scale(1.22);
+.mp-station-marker:hover {
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.24), 0 2px 6px rgba(15, 23, 42, 0.4);
 }
 
 .mp-station-marker.is-selected {
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.32), 0 2px 6px rgba(15, 23, 42, 0.4);
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.36), 0 2px 8px rgba(15, 23, 42, 0.45);
 }
 
 .mp-station-marker:active {
@@ -555,13 +554,22 @@ textarea {
 }
 
 .mp-waypoint-marker {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  background: #ffffff;
-  border: 2.5px solid #2563eb;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
   cursor: grab;
+  will-change: transform;
+}
+
+.mp-waypoint-marker::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #ffffff;
+  border: 2.5px solid var(--wp-color, #2563eb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   transform: rotate(45deg);
 }
 
@@ -1177,62 +1185,84 @@ textarea {
   cursor: pointer;
 }
 
-/* Live Animated Vehicle & Ferry Markers */
+/* Live Animated Vehicle & Ferry Markers (pointing North/up = 0°, rotated by MapLibre bearing) */
 .mp-vehicle-marker {
-  width: 11px;
-  height: 11px;
-  border-radius: 999px;
-  border: 2px solid #ffffff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+  width: 9px;
+  height: 14px;
+  border-radius: 5px;
+  background: var(--v-color, #2563eb);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.48);
   pointer-events: auto;
   cursor: default;
-  position: relative;
+  will-change: transform;
+}
+
+.mp-vehicle-marker::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .mp-vehicle-marker.is-train {
-  width: 14px;
-  height: 10px;
-  border-radius: 3px;
+  width: 9px;
+  height: 26px;
+  border-radius: 4.5px;
 }
 
 .mp-vehicle-marker.is-metro {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.mp-vehicle-marker.is-tram {
+  width: 8px;
+  height: 16px;
   border-radius: 4px;
 }
 
-.mp-vehicle-marker.is-ferry {
-  width: 13px;
-  height: 13px;
-  border-radius: 2px 999px 999px 2px;
+.mp-vehicle-marker.is-bus,
+.mp-vehicle-marker.is-popbus {
+  width: 8px;
+  height: 14px;
+  border-radius: 3.5px;
 }
 
+.mp-vehicle-marker.is-ferry {
+  width: 10px;
+  height: 17px;
+  border-radius: 50% 50% 25% 25% / 70% 70% 20% 20%;
+}
+
+.mp-vehicle-marker.is-van,
 .mp-vehicle-marker.is-songthaew,
 .mp-vehicle-marker.is-redtruck {
-  width: 12px;
-  height: 9px;
-  border-radius: 2px 5px 5px 2px;
-}
-
-.mp-vehicle-marker.is-subaru {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 12px;
   border-radius: 3px;
 }
 
-.mp-vehicle-marker.is-popbus {
-  width: 12px;
+.mp-vehicle-marker.is-subaru {
+  width: 7px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: 3px;
 }
 
 .mp-vehicle-flag {
   position: absolute;
-  top: -7px;
-  right: -4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 5px;
+  border-radius: 1.5px;
   border: 1px solid #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }

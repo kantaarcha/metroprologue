@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.12';
-export const CURRENT_PATCH = 'PATCH 6L';
+export const APP_VERSION = 'v0.6.13';
+export const CURRENT_PATCH = 'PATCH 6M';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6M',
+    version: 'v0.6.13',
+    titleTh: 'แก้ปุ่มสถานี/หมุดดีดตามช้า & ปรับรูปทรงรถหันหัวตามเส้นทาง',
+    titleEn: 'Fixed marker pan lag & added directional bearing-rotated vehicles',
+    notesTh: [
+      'ถอด CSS transform transition ที่ชนกับ MapLibre ออกจากปุ่มสถานีและหมุด ทำให้ปุ่มเกาะติดเส้นทันทีเวลาเลื่อน/ซูม',
+      'เปลี่ยนตัวรถไฟฟ้า/รถไฟ/เรือ/รถเมล์/รถแดง เป็นทรงเรียวยาวพร้อมไฟหน้าและหัวเรือแหลม',
+      'หมุนหัวรถตามทิศทางโค้งเส้นทาง (bearing) แบบเรียลไทม์ทั้งขาไปและขากลับ',
+    ],
+    notesEn: [
+      'Removed conflicting CSS transform/transition from station & waypoint markers for instant lock during pan/zoom',
+      'Upgraded vehicle silhouettes (elongated railcars, pointed ferry hull with flag, buses & local feeders)',
+      'Rotated every vehicle dynamically along the track bearing on both outbound and return trips',
+    ],
+  },
   {
     patch: 'PATCH 6L',
     version: 'v0.6.12',

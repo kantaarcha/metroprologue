@@ -605,7 +605,7 @@ export function TransitMap() {
               }
             }
 
-            marker.getElement().style.borderColor = line.color;
+            marker.getElement().style.setProperty('--wp-color', line.color);
           });
         });
       });
@@ -656,8 +656,10 @@ export function TransitMap() {
             validKeys.add(key);
 
             const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
-            const u = phase <= 1 ? phase : 2 - phase;
-            const { coord } = samplePolylineAt(polyline, u);
+            const goingForward = phase <= 1;
+            const u = goingForward ? phase : 2 - phase;
+            const { coord, bearing } = samplePolylineAt(polyline, u);
+            const heading = goingForward ? bearing : (bearing + 180) % 360;
 
             let marker = existing.get(key);
             if (!marker) {
@@ -669,16 +671,19 @@ export function TransitMap() {
               marker = new maplibregl.Marker({
                 element: el,
                 anchor: 'center',
+                rotationAlignment: 'map',
               })
                 .setLngLat(coord)
+                .setRotation(heading)
                 .addTo(map);
               existing.set(key, marker);
             } else {
               marker.setLngLat(coord);
+              marker.setRotation(heading);
             }
 
             const el = marker.getElement();
-            el.style.backgroundColor = line.color;
+            el.style.setProperty('--v-color', line.color);
             el.title = `${line.code} · ${state.language === 'th' ? line.nameTh : line.nameEn}`;
             if (line.mode === 'ferry') {
               const flag = el.querySelector('.mp-vehicle-flag') as HTMLElement | null;
