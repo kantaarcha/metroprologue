@@ -12,6 +12,16 @@ import {
 } from '../constants/timetables';
 import { polylineDistanceKm } from './geometry';
 
+export const DAY_LABELS_SHORT: Record<'th' | 'en', readonly string[]> = {
+  th: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
+export function getDayTypeFromDayOfWeek(dayOfWeek: number): DayType {
+  const d = ((Math.floor(dayOfWeek) % 7) + 7) % 7;
+  return d === 0 || d === 6 ? 'weekend' : 'weekday';
+}
+
 export const DEFAULT_DWELL_MIN_BY_MODE: Record<TransitMode, number> = {
   train: 1.5,
   metro: 0.4,

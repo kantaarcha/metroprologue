@@ -9,8 +9,10 @@ import { useFollowStore } from '../store/useFollowStore';
 import {
   computeNextDepartures,
   computeStationOffsetMin,
+  DAY_LABELS_SHORT,
   formatClockHHMM,
   getActiveScheduledTrips,
+  getDayTypeFromDayOfWeek,
   isServiceOperating,
   parseHHMMToMinutes,
 } from '../utils/clock';
@@ -71,7 +73,9 @@ export function DepartureBoardModal({
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
 
   const [boardLang, setBoardLang] = useState<'th' | 'en'>(language);
   const [direction, setDirection] = useState<BoardDirection>('departures');
@@ -256,7 +260,7 @@ export function DepartureBoardModal({
 
       dirs.forEach(({ dir, target, ids }) => {
         const offsetMin = computeStationOffsetMin(line, stations, ids, station.id, profile);
-        const dep = computeNextDepartures(line, distKm, normClock, 2, 'weekday', offsetMin);
+        const dep = computeNextDepartures(line, distKm, normClock, 2, activeDayType, offsetMin);
         const destName =
           (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
           target?.code ||
@@ -393,7 +397,9 @@ export function DepartureBoardModal({
           <div className="mp-pid-header-right">
             <div className="mp-pid-clock">
               <Clock size={14} />
-              <span>{formatClockHHMM(clockMinutes)}</span>
+              <span>
+                {DAY_LABELS_SHORT[boardLang][dayOfWeek]} {formatClockHHMM(clockMinutes)}
+              </span>
             </div>
             <button
               type="button"

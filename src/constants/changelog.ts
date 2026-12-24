@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.21.1';
-export const CURRENT_PATCH = 'PATCH 21B';
+export const APP_VERSION = 'v0.21.2';
+export const CURRENT_PATCH = 'PATCH 21C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 21C',
+    version: 'v0.21.2',
+    titleTh: 'เพิ่มวันอาทิตย์–เสาร์รวมในปุ่มนาฬิกา (ไม่เพิ่มปุ่มล้นแท็บบน) & ซิงก์วันธรรมดา/วันหยุด',
+    titleEn: 'Compact Sun–Sat day-of-week selector inside Clock button & weekend schedule sync',
+    notesTh: [
+      'เพิ่มตัวเลือกวันอาทิตย์–เสาร์ (อา.–ส.) ไว้ในปุ่ม/หน้าต่างนาฬิกาเดิม ไม่ต้องเพิ่มวันเดือนปี และไม่ทำให้แท็บบนล้นหรือเกยกัน',
+      'เมื่อเวลาจำลองเดินข้าม 00:00 วันจะขยับไปวันถัดไปให้อัตโนมัติ',
+      'ซิงก์ตารางเดินรถบนป้ายไฟ LED ตามประเภทวัน (จ.–ศ. = วันธรรมดา, ส.–อา. = วันหยุด)',
+    ],
+    notesEn: [
+      'Integrated a compact Sun–Sat day-of-week selector directly inside the existing Clock button and popover without adding TopBar clutter',
+      'Automatically advances the day of week when simulation clock rolls past midnight',
+      'Synced LED Departure Board schedules to weekday (Mon–Fri) vs weekend (Sat–Sun)',
+    ],
+  },
   {
     patch: 'PATCH 21B',
     version: 'v0.21.1',

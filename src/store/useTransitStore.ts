@@ -96,6 +96,7 @@ interface TransitState {
   isPlaying: boolean;
   simSpeed: number;
   clockMinutes: number;
+  dayOfWeek: number; // 0 = Sun, 1 = Mon, ..., 6 = Sat
   timetableOpen: boolean;
   timetableLineId: string | null;
   changelogOpen: boolean;
@@ -148,6 +149,7 @@ interface TransitState {
   togglePlaying: () => void;
   setSimSpeed: (speed: number) => void;
   setClockMinutes: (minutes: number) => void;
+  setDayOfWeek: (day: number) => void;
   advanceClock: (deltaMinutes: number) => void;
   openTimetable: (lineId?: string) => void;
   closeTimetable: () => void;
@@ -526,6 +528,7 @@ export const useTransitStore = create<TransitState>()(
       isPlaying: true,
       simSpeed: 1,
       clockMinutes: 480,
+      dayOfWeek: 1,
       timetableOpen: false,
       timetableLineId: null,
       changelogOpen: false,
@@ -650,10 +653,20 @@ export const useTransitStore = create<TransitState>()(
       setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
       setClockMinutes: (minutes) =>
         set({ clockMinutes: ((minutes % 1440) + 1440) % 1440 }),
+      setDayOfWeek: (day) =>
+        set({ dayOfWeek: ((Math.floor(day) % 7) + 7) % 7 }),
       advanceClock: (deltaMinutes) =>
-        set((s) => ({
-          clockMinutes: ((s.clockMinutes + deltaMinutes) % 1440 + 1440) % 1440,
-        })),
+        set((s) => {
+          const raw = s.clockMinutes + deltaMinutes;
+          const dayShift = Math.floor(raw / 1440);
+          return {
+            clockMinutes: ((raw % 1440) + 1440) % 1440,
+            dayOfWeek:
+              dayShift !== 0
+                ? (((s.dayOfWeek + dayShift) % 7) + 7) % 7
+                : s.dayOfWeek,
+          };
+        }),
       openTimetable: (lineId) =>
         set((s) => {
           if (s.soundEnabled) sfx.click();

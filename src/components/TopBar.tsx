@@ -29,7 +29,7 @@ import { CITY_PRESETS } from '../constants/places';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
 import { flyToLocation, getMapInstance } from '../utils/mapBridge';
-import { formatClockHHMM } from '../utils/clock';
+import { DAY_LABELS_SHORT, formatClockHHMM } from '../utils/clock';
 import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
@@ -58,6 +58,7 @@ export function TopBar({
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
@@ -68,6 +69,7 @@ export function TopBar({
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
   const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
+  const setDayOfWeek = useTransitStore((s) => s.setDayOfWeek);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
@@ -235,13 +237,41 @@ export function TopBar({
             title={t.clock.title}
           >
             <Clock size={13} />
-            <span className="mp-clock-text">{formatClockHHMM(clockMinutes)}</span>
+            <span className="mp-clock-text">
+              {DAY_LABELS_SHORT[language][dayOfWeek]} {formatClockHHMM(clockMinutes)}
+            </span>
           </button>
           {clockOpen && (
             <div className="mp-dropdown-menu mp-clock-popover">
               <div className="mp-clock-pop-head">
-                <span>{t.clock.title}</span>
+                <span>
+                  {DAY_LABELS_SHORT[language][dayOfWeek]} ·{' '}
+                  {dayOfWeek === 0 || dayOfWeek === 6
+                    ? language === 'th'
+                      ? 'วันหยุด'
+                      : 'Weekend'
+                    : language === 'th'
+                      ? 'วันธรรมดา'
+                      : 'Weekday'}
+                </span>
                 <strong>{formatClockHHMM(clockMinutes)}</strong>
+              </div>
+              <div className="mp-clock-days" role="group" aria-label="Day of week">
+                {DAY_LABELS_SHORT[language].map((lbl, idx) => {
+                  const isWeekend = idx === 0 || idx === 6;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`mp-clock-day-btn ${dayOfWeek === idx ? 'is-active' : ''} ${
+                        isWeekend ? 'is-weekend' : ''
+                      }`}
+                      onClick={() => setDayOfWeek(idx)}
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
               </div>
               <input
                 type="range"

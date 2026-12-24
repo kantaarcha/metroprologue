@@ -5806,6 +5806,43 @@ button.mp-wf-pill:hover {
   }
 }
 
+/* PATCH 21C — Compact Sun–Sat Day-of-Week Selector inside Clock Popover */
+.mp-clock-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.mp-clock-day-btn {
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.mp-clock-day-btn.is-weekend {
+  color: #e11d48;
+}
+
+.mp-clock-day-btn.is-active {
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #ffffff;
+}
+
+.mp-clock-day-btn.is-active.is-weekend {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
 
 
 
