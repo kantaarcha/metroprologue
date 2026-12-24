@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "TransitNetwork": {
+      "title": "Transit Network Snapshot",
+      "description": "Private per-user Metroprologue transit network snapshot synced across devices (PC/Mac and iPad).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional display name for the network snapshot.",
+          "maxLength": 120
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Schema version integer (currently 1)."
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "JSON-serialized stations, lines, transfers, and custom systems snapshot.",
+          "maxLength": 900000
+        },
+        "stationCount": {
+          "type": "number",
+          "description": "Cached number of stations for quick UI summary."
+        },
+        "lineCount": {
+          "type": "number",
+          "description": "Cached number of lines for quick UI summary."
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "description": "Timestamp of the most recent cloud save."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Timestamp when the cloud network document was first created (immutable)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "schemaVersion",
+        "payloadJson",
+        "stationCount",
+        "lineCount",
+        "updatedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/networks/{networkId}": {
+      "schema": "TransitNetwork",
+      "description": "Private per-user transit network documents. Document ID is the owner UID for the user's primary synced network."
+    }
+  }
+}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.9';
-export const CURRENT_PATCH = 'PATCH 19J';
+export const APP_VERSION = 'v0.20.0';
+export const CURRENT_PATCH = 'PATCH 20A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 20A',
+    version: 'v0.20.0',
+    titleTh: 'Cloud Sync (PC/Mac ↔ iPad) ด้วย Firebase & มุมมอง iPad Wayfinding',
+    titleEn: 'Firebase Cloud Sync (PC/Mac ↔ iPad) & iPad Wayfinding responsive view',
+    notesTh: [
+      'เพิ่มระบบ Cloud Sync ส่วนตัวผ่าน Google Sign-In + Firestore Enterprise (region: asia-southeast1 Singapore) กดปุ่ม Cloud บนแถบด้านบนเพื่อบันทึก/โหลดโครงข่ายข้ามอุปกรณ์ PC/Mac และ iPad ได้ทันที',
+      'ติดตั้ง Firestore Security Rules แบบเจ้าของบัญชีเท่านั้น (ผ่านการตรวจสอบระดับ 4/5) ป้องกันบุคคลอื่นเข้าถึงข้อมูลของคุณ',
+      'ปรับมุมมองสำหรับ iPad ทั้งแนวนอน/แนวตั้ง (viewport-fit=cover, safe-area insets, พาเนลลอยในแนวตั้ง และปุ่มสัมผัสขนาดเหมาะมือสำหรับนิ้ว/Apple Pencil) โดยยังคงเอกลักษณ์งานออกแบบ wayfinding ครบถ้วน',
+    ],
+    notesEn: [
+      'Added private Cloud Sync via Google Sign-In + Firestore Enterprise (asia-southeast1 Singapore) — click Cloud in TopBar to save and load your entire network across PC/Mac and iPad',
+      'Deployed strict owner-only Firestore Security Rules (independently audited 4/5)',
+      'Added iPad Wayfinding responsive layout (viewport-fit=cover, safe-area insets, floating portrait drawers, and comfortable touch targets for finger/Apple Pencil)',
+    ],
+  },
   {
     patch: 'PATCH 19J',
     version: 'v0.19.9',

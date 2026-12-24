@@ -5339,6 +5339,276 @@ button.mp-wf-pill:hover {
   border-bottom: none;
 }
 
+/* =========================================================
+   PATCH 20A — iPad Wayfinding View & Cloud Sync Controls
+   ========================================================= */
+.mp-topbar-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mp-topbar-sync-btn:hover {
+  border-color: var(--accent, #2563eb);
+  background: var(--bg-hover, rgba(37, 99, 235, 0.08));
+}
+
+.mp-topbar-sync-btn.is-synced {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.mp-topbar-sync-btn.is-syncing {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.mp-topbar-sync-btn.is-error {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.mp-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.mp-cloud-card {
+  width: min(440px, 92vw);
+  background: var(--bg-panel, #ffffff);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+  font-family: 'Google Sans', 'Noto Sans Thai', system-ui, sans-serif;
+}
+
+.mp-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-cloud-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mp-cloud-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-cloud-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.mp-cloud-user-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.mp-cloud-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mp-cloud-user-meta strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-cloud-user-meta span {
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-cloud-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.mp-cloud-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mp-cloud-alert {
+  padding: 9px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: #dc2626;
+}
+
+.mp-cloud-alert a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.mp-cloud-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* iPad Landscape & Split-View Wayfinding Ergonomics */
+@media (max-width: 1180px) {
+  .mp-topbar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+
+  .mp-panel-slot {
+    width: 248px;
+    min-width: 248px;
+  }
+
+  .mp-app.is-fullscreen.has-fs-left-open .mp-legend {
+    left: calc(258px + env(safe-area-inset-left));
+  }
+
+  .mp-app.is-fullscreen.has-fs-right-open .mp-station-card {
+    right: calc(268px + env(safe-area-inset-right));
+  }
+
+  .mp-station-card {
+    width: min(320px, calc(100% - 24px));
+    max-height: calc(100% - 36px - env(safe-area-inset-bottom));
+  }
+
+  .mp-pid-board {
+    width: min(94vw, 860px);
+    max-height: 86vh;
+  }
+
+  .mp-follow-card.is-train {
+    width: min(560px, calc(100% - 28px));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+/* iPad Portrait (<= 900px): Wayfinding Overlay Drawers so the Map Stays Heroic */
+@media (max-width: 900px) {
+  .mp-workspace {
+    position: relative;
+  }
+
+  .mp-panel-slot {
+    position: absolute;
+    top: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 22;
+    width: min(296px, 84vw);
+    min-width: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--border);
+  }
+
+  .mp-workspace > .mp-panel-slot:first-child {
+    left: max(8px, env(safe-area-inset-left));
+  }
+
+  .mp-workspace > .mp-panel-slot:last-child {
+    right: max(8px, env(safe-area-inset-right));
+  }
+
+  .mp-topbar-sync-label {
+    display: none;
+  }
+
+  .mp-follow-train-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mp-follow-passed {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Touch Devices (iPad Finger / Apple Pencil) */
+@media (pointer: coarse) {
+  button,
+  select,
+  .mp-icon-btn,
+  .mp-mini-btn,
+  .mp-topbar-sync-btn {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mp-icon-btn,
+  .mp-pid-follow-btn,
+  .mp-follow-close,
+  .mp-pid-close {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .mp-st-dir-btn {
+    min-height: 36px;
+  }
+
+  .mp-pid-rows,
+  .mp-station-card-body,
+  .mp-sidebar-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 
 
 

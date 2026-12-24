@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Clock,
+  Cloud,
   Download,
   Eye,
   EyeOff,
@@ -29,14 +30,19 @@ import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
 import { flyToLocation, getMapInstance } from '../utils/mapBridge';
 import { formatClockHHMM } from '../utils/clock';
+import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
 export function TopBar({
   onEnterFullscreen,
   onOpenSearch,
+  onOpenCloudSync,
+  cloudSyncStatus = 'idle',
 }: {
   onEnterFullscreen?: () => void;
   onOpenSearch?: () => void;
+  onOpenCloudSync?: () => void;
+  cloudSyncStatus?: CloudSyncState;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -272,6 +278,40 @@ export function TopBar({
         </div>
 
         <div className="mp-tb-divider mp-hide-sm" />
+
+        {onOpenCloudSync && (
+          <button
+            type="button"
+            className={`mp-topbar-sync-btn ${
+              cloudSyncStatus === 'synced'
+                ? 'is-synced'
+                : cloudSyncStatus === 'syncing'
+                  ? 'is-syncing'
+                  : cloudSyncStatus === 'error'
+                    ? 'is-error'
+                    : ''
+            }`}
+            onClick={onOpenCloudSync}
+            title={
+              language === 'th'
+                ? 'ซิงก์โครงข่ายขึ้น Cloud (PC/Mac ↔ iPad)'
+                : 'Cloud Sync (PC/Mac ↔ iPad)'
+            }
+          >
+            <Cloud size={13} />
+            <span className="mp-topbar-sync-label">
+              {cloudSyncStatus === 'synced'
+                ? language === 'th'
+                  ? 'ซิงก์แล้ว'
+                  : 'Synced'
+                : cloudSyncStatus === 'syncing'
+                  ? language === 'th'
+                    ? 'กำลังซิงก์'
+                    : 'Syncing'
+                  : 'Cloud'}
+            </span>
+          </button>
+        )}
 
         {onOpenSearch && (
           <button

@@ -12,6 +12,7 @@ import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { SearchModal } from './components/SearchModal';
 import { VehicleFollowCard } from './components/VehicleFollowCard';
+import { CloudSyncModal, type CloudSyncState } from './components/CloudSyncModal';
 import { useFollowStore } from './store/useFollowStore';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
@@ -33,6 +34,8 @@ export function App() {
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [cloudOpen, setCloudOpen] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncState>('idle');
 
   const triggerMapResize = useCallback(() => {
     window.setTimeout(() => {
@@ -134,6 +137,10 @@ export function App() {
       }
 
       if (e.key === 'Escape') {
+        if (cloudOpen) {
+          setCloudOpen(false);
+          return;
+        }
         if (searchOpen) {
           setSearchOpen(false);
           return;
@@ -176,7 +183,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitFullscreen, searchOpen]);
+  }, [exitFullscreen, searchOpen, cloudOpen]);
 
   return (
     <div
@@ -188,6 +195,8 @@ export function App() {
         <TopBar
           onEnterFullscreen={enterFullscreen}
           onOpenSearch={() => setSearchOpen(true)}
+          onOpenCloudSync={() => setCloudOpen(true)}
+          cloudSyncStatus={cloudSyncStatus}
         />
       )}
       <main className="mp-workspace">
@@ -214,6 +223,11 @@ export function App() {
       <TimetableModal />
       <ChangelogModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <CloudSyncModal
+        open={cloudOpen}
+        onClose={() => setCloudOpen(false)}
+        onStatusChange={setCloudSyncStatus}
+      />
     </div>
   );
 }

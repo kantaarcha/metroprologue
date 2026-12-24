@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /networks/{networkId}
+//     - ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//     - title: string (required, size 1..120)
+//     - schemaVersion: number (required, 1..100)
+//     - payloadJson: string (required, size <= 900000)
+//     - stationCount: number (required, >= 0 && <= 50000)
+//     - lineCount: number (required, >= 0 && <= 5000)
+//     - createdAt: timestamp (required, immutable)
+//     - updatedAt: timestamp (required)
+//
+// Access Matrix:
+//   /networks/{networkId}
+//     - get, list: authenticated owner only (resource.data.ownerId == request.auth.uid)
+//     - create: authenticated owner only (request.resource.data.ownerId == request.auth.uid && networkId == request.auth.uid)
+//     - update: authenticated owner only (mutable: title, schemaVersion, payloadJson, stationCount, lineCount, updatedAt; immutable: ownerId, createdAt)
+//     - delete: authenticated owner only (resource.data.ownerId == request.auth.uid)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidNetwork(data) {
+      return hasRequiredFields([
+          'ownerId',
+          'title',
+          'schemaVersion',
+          'payloadJson',
+          'stationCount',
+          'lineCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId',
+          'title',
+          'schemaVersion',
+          'payloadJson',
+          'stationCount',
+          'lineCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.schemaVersion is number
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 100
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 900000
+        && data.stationCount is number
+        && data.stationCount >= 0
+        && data.stationCount <= 50000
+        && data.lineCount is number
+        && data.lineCount >= 0
+        && data.lineCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /networks/{networkId} {
+      allow get: if isOwner(networkId) || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(networkId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidNetwork(request.resource.data);
+      allow update: if isOwner(networkId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidNetwork(request.resource.data);
+      allow delete: if isOwner(networkId)
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
