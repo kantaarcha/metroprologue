@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.3';
-export const CURRENT_PATCH = 'PATCH 19D';
+export const APP_VERSION = 'v0.19.4';
+export const CURRENT_PATCH = 'PATCH 19E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19E',
+    version: 'v0.19.4',
+    titleTh: 'การ์ดสถานี 2 สายใช้ป้ายซ้าย–ขวาเต็มความกว้างแบบสายเดียว',
+    titleEn: 'Spacious left/right directional signboard strips for 2-line stations',
+    notesTh: [
+      'เมื่อสถานีมี 2 สายผ่าน จะแสดงป้ายสถานีซ้าย ← | → ขวา แบบเต็มความกว้างเหมือนโหมดสายเดียว (แยกคนละแถวพร้อมรหัสสาย ระดับทาง และเวลาออกถัดไป)',
+      'ลดความแออัดของกล่อง ทำให้ชื่อสถานีต้นทาง–ถัดไปอ่านง่ายขึ้นและมีพื้นที่หายใจมากขึ้น (สถานี 3 สายขึ้นไปยังคงใช้รูปแบบบล็อกพร้อมตัวกรองเช่นเดิม)',
+    ],
+    notesEn: [
+      'Stations with 2 passing lines now use full-width left/right directional signboard strips like the single-line layout, with inline badge, grade, and next departure',
+      'Keeps station names spacious and legible while preserving compact filterable line blocks for 3+ line interchange hubs',
+    ],
+  },
   {
     patch: 'PATCH 19D',
     version: 'v0.19.3',

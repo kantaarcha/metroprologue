@@ -5262,6 +5262,72 @@ button.mp-wf-pill:hover {
   text-overflow: ellipsis;
 }
 
+/* =========================================================
+   PATCH 19E — Spacious 2-line StationCard signboard strips
+   ========================================================= */
+.mp-st-two-line-strips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.mp-st-two-line-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mp-st-two-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.mp-st-two-line-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mp-st-two-line-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-st-two-line-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mp-st-two-line-meta strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-st-dir-strip.is-inline {
+  margin-top: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-st-two-line-item:last-child .mp-st-dir-strip.is-inline {
+  border-bottom: none;
+}
+
 
 
 
