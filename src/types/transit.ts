@@ -73,10 +73,21 @@ export interface TransitLine {
   visible: boolean;
 }
 
+export type TransferLinkType = 'separate-diff-name' | 'separate-same-name';
+
+export interface StationTransferLink {
+  id: string;
+  stationAId: string;
+  stationBId: string;
+  linkType: TransferLinkType;
+  label?: string;
+}
+
 export interface TransitProjectData {
   schemaVersion: 1;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
+  transfers?: StationTransferLink[];
 }
 
 export const MODE_META: Record<

@@ -1,26 +1,32 @@
+import { useState } from 'react';
 import {
   CalendarClock,
   Clock,
   Flag,
+  Link2,
   Trash2,
   X,
 } from 'lucide-react';
 import { type DoorSide } from '../types/transit';
 import {
+  getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { lineDistanceKm } from '../utils/geometry';
+import { haversineDistanceKm, lineDistanceKm } from '../utils/geometry';
 import { computeNextDepartures, computeStationOffsetMin } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
+
+type TransferChoice = 'same-station' | 'separate-diff-name' | 'separate-same-name';
 
 export function StationCard() {
   const language = useTransitStore((s) => s.language);
   const selectedStationId = useTransitStore((s) => s.selectedStationId);
   const stations = useTransitStore((s) => s.stations);
   const lines = useTransitStore((s) => s.lines);
+  const transfers = useTransitStore((s) => s.transfers);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
@@ -28,14 +34,46 @@ export function StationCard() {
   const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
   const deleteStation = useTransitStore((s) => s.deleteStation);
   const openTimetable = useTransitStore((s) => s.openTimetable);
+  const linkStationsTransfer = useTransitStore((s) => s.linkStationsTransfer);
+  const removeTransferLink = useTransitStore((s) => s.removeTransferLink);
+  const attachLineToStation = useTransitStore((s) => s.attachLineToStation);
+
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkChoice, setLinkChoice] = useState<TransferChoice>('separate-diff-name');
+  const [targetStationId, setTargetStationId] = useState('');
+  const [targetLineId, setTargetLineId] = useState('');
+  const [linkLabel, setLinkLabel] = useState('');
 
   const t = TRANSLATIONS[language];
   const station = selectedStationId ? stations[selectedStationId] : undefined;
   if (!station) return null;
 
   const passingLines = getLinesPassingStation(lines, station.id);
-  const isInterchange = passingLines.length >= 2;
+  const stationTransfers = transfers.filter(
+    (tr) => tr.stationAId === station.id || tr.stationBId === station.id
+  );
+  const isInterchange = passingLines.length >= 2 || stationTransfers.length > 0;
   const primaryColor = passingLines[0]?.color || '#2563eb';
+
+  // Other active stations sorted by distance from this station (nearest first!)
+  const otherStations = getActiveStationList(stations, lines)
+    .filter((st) => st.id !== station.id)
+    .map((st) => ({
+      station: st,
+      distKm: haversineDistanceKm(station.coordinates, st.coordinates),
+    }))
+    .sort((a, b) => a.distKm - b.distKm);
+
+  const attachableLines = Object.values(lines).filter(
+    (l) => !passingLines.some((pl) => pl.id === l.id)
+  );
+
+  const effTargetStationId = otherStations.some((o) => o.station.id === targetStationId)
+    ? targetStationId
+    : otherStations[0]?.station.id ?? '';
+  const effTargetLineId = attachableLines.some((l) => l.id === targetLineId)
+    ? targetLineId
+    : attachableLines[0]?.id ?? '';
 
   return (
     <div className="mp-station-card" role="dialog" aria-label={t.stationCard.title}>
@@ -326,6 +364,200 @@ export function StationCard() {
           <CalendarClock size={14} />
           <span>{t.stationCard.openTimetable}</span>
         </button>
+
+        {/* 3-Type Station Transfer Links */}
+        <div className="mp-card-section">
+          <div className="mp-transfer-head">
+            <span className="mp-section-label">
+              <Link2 size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+              {language === 'th' ? 'การเชื่อมสถานี (3 รูปแบบ)' : 'Station Transfers (3 Types)'}
+            </span>
+            <button
+              type="button"
+              className="mp-link-btn"
+              onClick={() => setLinkOpen((v) => !v)}
+            >
+              {linkOpen
+                ? language === 'th'
+                  ? 'ปิด'
+                  : 'Close'
+                : language === 'th'
+                  ? '+ เชื่อมสถานี'
+                  : '+ Link'}
+            </button>
+          </div>
+
+          {stationTransfers.length > 0 && (
+            <div className="mp-transfer-list">
+              {stationTransfers.map((tr) => {
+                const otherId =
+                  tr.stationAId === station.id ? tr.stationBId : tr.stationAId;
+                const other = stations[otherId];
+                if (!other) return null;
+                const distM = Math.round(
+                  haversineDistanceKm(station.coordinates, other.coordinates) * 1000
+                );
+                const walkMin = Math.max(1, Math.round(distM / 75));
+                const typeTag =
+                  tr.linkType === 'separate-same-name'
+                    ? language === 'th'
+                      ? 'คนละสถานี·ชื่อเดียวกัน'
+                      : 'Separate·Same name'
+                    : language === 'th'
+                      ? 'คนละสถานี·ชื่อคนละชื่อ'
+                      : 'Separate·Diff name';
+                return (
+                  <div key={tr.id} className="mp-transfer-item">
+                    <div className="mp-transfer-info">
+                      <span className="mp-transfer-name">
+                        ↔ {other.code} · {language === 'th' ? other.nameTh : other.nameEn}
+                      </span>
+                      <span className="mp-transfer-meta">
+                        {typeTag} · {distM} {language === 'th' ? 'ม.' : 'm'} (~{walkMin}{' '}
+                        {language === 'th' ? 'นาที' : 'min'})
+                        {tr.label ? ` · ${tr.label}` : ''}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="mp-mini-btn is-danger"
+                      onClick={() => removeTransferLink(tr.id)}
+                      title={language === 'th' ? 'ยกเลิกการเชื่อม' : 'Unlink'}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {linkOpen && (
+            <div className="mp-transfer-panel">
+              <div className="mp-transfer-types">
+                <button
+                  type="button"
+                  className={`mp-transfer-type-btn ${linkChoice === 'same-station' ? 'is-active' : ''}`}
+                  onClick={() => setLinkChoice('same-station')}
+                >
+                  {language === 'th'
+                    ? '1. ใช้สถานีเดียวกัน ชื่อเดียวกัน (เชื่อมสายเพิ่ม)'
+                    : '1. Same station, same name (attach line)'}
+                </button>
+                <button
+                  type="button"
+                  className={`mp-transfer-type-btn ${linkChoice === 'separate-diff-name' ? 'is-active' : ''}`}
+                  onClick={() => setLinkChoice('separate-diff-name')}
+                >
+                  {language === 'th'
+                    ? '2. คนละสถานี ชื่อคนละชื่อ (ทางเดินเชื่อม)'
+                    : '2. Separate stations, different names'}
+                </button>
+                <button
+                  type="button"
+                  className={`mp-transfer-type-btn ${linkChoice === 'separate-same-name' ? 'is-active' : ''}`}
+                  onClick={() => setLinkChoice('separate-same-name')}
+                >
+                  {language === 'th'
+                    ? '3. คนละสถานี ชื่อเดียวกัน (ซิงก์ชื่อ + ทางเดิน)'
+                    : '3. Separate stations, same name (sync name)'}
+                </button>
+              </div>
+
+              {linkChoice === 'same-station' ? (
+                attachableLines.length === 0 ? (
+                  <div className="mp-transfer-meta">
+                    {language === 'th'
+                      ? 'ไม่มีสายอื่นให้เชื่อมเพิ่ม (สร้างสายใหม่ทางซ้ายก่อน)'
+                      : 'No other lines available to attach.'}
+                  </div>
+                ) : (
+                  <select
+                    className="mp-select-input"
+                    value={effTargetLineId}
+                    onChange={(e) => setTargetLineId(e.target.value)}
+                  >
+                    {attachableLines.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.code} · {language === 'th' ? l.nameTh : l.nameEn}
+                      </option>
+                    ))}
+                  </select>
+                )
+              ) : otherStations.length === 0 ? (
+                <div className="mp-transfer-meta">
+                  {language === 'th'
+                    ? 'ยังไม่มีสถานีอื่นบนแผนที่'
+                    : 'No other stations available.'}
+                </div>
+              ) : (
+                <>
+                  <select
+                    className="mp-select-input"
+                    value={effTargetStationId}
+                    onChange={(e) => setTargetStationId(e.target.value)}
+                  >
+                    {otherStations.map(({ station: st, distKm }) => (
+                      <option key={st.id} value={st.id}>
+                        {st.code} · {language === 'th' ? st.nameTh : st.nameEn} (
+                        {Math.round(distKm * 1000)} {language === 'th' ? 'ม.' : 'm'})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    className="mp-input"
+                    placeholder={
+                      language === 'th'
+                        ? 'หมายเหตุ (เช่น Skywalk, อุโมงค์เชื่อม)'
+                        : 'Note (e.g. Skywalk, Subway tunnel)'
+                    }
+                    value={linkLabel}
+                    onChange={(e) => setLinkLabel(e.target.value)}
+                    maxLength={40}
+                  />
+                </>
+              )}
+
+              <div className="mp-transfer-actions">
+                <button
+                  type="button"
+                  className="mp-btn-ghost"
+                  onClick={() => setLinkOpen(false)}
+                >
+                  {t.sidebar.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="mp-btn-primary"
+                  disabled={
+                    linkChoice === 'same-station'
+                      ? !effTargetLineId
+                      : !effTargetStationId
+                  }
+                  onClick={() => {
+                    if (linkChoice === 'same-station') {
+                      if (effTargetLineId) {
+                        attachLineToStation(station.id, effTargetLineId);
+                      }
+                    } else if (effTargetStationId) {
+                      linkStationsTransfer(
+                        station.id,
+                        effTargetStationId,
+                        linkChoice,
+                        linkLabel
+                      );
+                    }
+                    setLinkLabel('');
+                    setLinkOpen(false);
+                  }}
+                >
+                  {language === 'th' ? 'ยืนยันการเชื่อม' : 'Confirm Link'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="mp-card-footer">
           <button

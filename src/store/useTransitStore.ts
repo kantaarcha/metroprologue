@@ -12,8 +12,10 @@ import {
   type PlatformDirection,
   type RouteSegment,
   type Station,
+  type StationTransferLink,
   type ToolMode,
   type TrackGrade,
+  type TransferLinkType,
   type TransitLine,
   type TransitMode,
 } from '../types/transit';
@@ -112,6 +114,7 @@ interface TransitState {
   customSystems: Partial<Record<TransitMode, string[]>>;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
+  transfers: StationTransferLink[];
 
   // History (ephemeral, not persisted)
   past: HistorySnapshot[];
@@ -186,6 +189,14 @@ interface TransitState {
   ) => void;
   deleteStation: (stationId: string) => void;
   deleteSelectedStations: () => void;
+  linkStationsTransfer: (
+    stationAId: string,
+    stationBId: string,
+    linkType: TransferLinkType,
+    label?: string
+  ) => void;
+  removeTransferLink: (transferId: string) => void;
+  attachLineToStation: (stationId: string, lineId: string) => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
   setSegmentGradeRange: (
     lineId: string,
@@ -408,6 +419,7 @@ export const useTransitStore = create<TransitState>()(
       customSystems: {},
       stations: {},
       lines: {},
+      transfers: [],
       past: [],
       future: [],
 
@@ -668,6 +680,9 @@ export const useTransitStore = create<TransitState>()(
             future: [],
             lines: nextLines,
             stations: nextStations,
+            transfers: s.transfers.filter(
+              (tr) => nextStations[tr.stationAId] && nextStations[tr.stationBId]
+            ),
             activeLineId:
               s.activeLineId === lineId ? Object.keys(nextLines)[0] ?? null : s.activeLineId,
             selectedStationId:
@@ -1015,6 +1030,9 @@ export const useTransitStore = create<TransitState>()(
             future: [],
             stations: nextStations,
             lines: nextLines,
+            transfers: s.transfers.filter(
+              (tr) => nextStations[tr.stationAId] && nextStations[tr.stationBId]
+            ),
             selectedStationId:
               s.selectedStationId === stationId ? null : s.selectedStationId,
             selectedStationIds: s.selectedStationIds.filter((id) => id !== stationId),
@@ -1036,8 +1054,98 @@ export const useTransitStore = create<TransitState>()(
             future: [],
             stations: nextStations,
             lines: nextLines,
+            transfers: s.transfers.filter(
+              (tr) => nextStations[tr.stationAId] && nextStations[tr.stationBId]
+            ),
             selectedStationId: null,
             selectedStationIds: [],
+          };
+        });
+      },
+
+      linkStationsTransfer: (stationAId, stationBId, linkType, label) => {
+        if (stationAId === stationBId) return;
+        set((s) => {
+          const stA = s.stations[stationAId];
+          const stB = s.stations[stationBId];
+          if (!stA || !stB) return s;
+          const already = s.transfers.some(
+            (tr) =>
+              (tr.stationAId === stationAId && tr.stationBId === stationBId) ||
+              (tr.stationAId === stationBId && tr.stationBId === stationAId)
+          );
+          if (s.soundEnabled) sfx.interchange();
+
+          const nextStations =
+            linkType === 'separate-same-name'
+              ? {
+                  ...s.stations,
+                  [stationBId]: {
+                    ...stB,
+                    nameTh: stA.nameTh,
+                    nameEn: stA.nameEn,
+                  },
+                }
+              : s.stations;
+
+          const nextTransfers = already
+            ? s.transfers.map((tr) =>
+                (tr.stationAId === stationAId && tr.stationBId === stationBId) ||
+                (tr.stationAId === stationBId && tr.stationBId === stationAId)
+                  ? { ...tr, linkType, label: label?.trim() || tr.label }
+                  : tr
+              )
+            : [
+                ...s.transfers,
+                {
+                  id: createId('tr'),
+                  stationAId,
+                  stationBId,
+                  linkType,
+                  label: label?.trim() || undefined,
+                },
+              ];
+
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: nextStations,
+            transfers: nextTransfers,
+          };
+        });
+      },
+
+      removeTransferLink: (transferId) => {
+        set((s) => {
+          if (s.soundEnabled) sfx.delete();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            transfers: s.transfers.filter((tr) => tr.id !== transferId),
+          };
+        });
+      },
+
+      attachLineToStation: (stationId, lineId) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          const line = s.lines[lineId];
+          if (!st || !line) return s;
+          const existingIds = getLineStationIds(line);
+          if (existingIds.includes(stationId)) return s;
+          const nextSegments = appendStationIdToSegments(
+            line,
+            stationId,
+            s.defaultGrade
+          );
+          if (s.soundEnabled) sfx.interchange();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: { ...line, segments: nextSegments },
+            },
           };
         });
       },
@@ -1187,11 +1295,18 @@ export const useTransitStore = create<TransitState>()(
         const rawStations = data.stations as Record<string, Station>;
         const lines = data.lines as Record<string, TransitLine>;
         const stations = pruneOrphanStations(rawStations, lines);
+        const rawTransfers = Array.isArray(data.transfers)
+          ? (data.transfers as StationTransferLink[])
+          : [];
+        const transfers = rawTransfers.filter(
+          (tr) => tr && stations[tr.stationAId] && stations[tr.stationBId]
+        );
         set((s) => ({
           past: pushPast(s.past, s.stations, s.lines),
           future: [],
           stations,
           lines,
+          transfers,
           activeLineId: Object.keys(lines)[0] ?? null,
           selectedStationId: null,
           selectedStationIds: [],
@@ -1205,6 +1320,7 @@ export const useTransitStore = create<TransitState>()(
           future: [],
           stations: {},
           lines: {},
+          transfers: [],
           activeLineId: null,
           selectedStationId: null,
           selectedStationIds: [],
@@ -1217,6 +1333,13 @@ export const useTransitStore = create<TransitState>()(
         const cleaned = pruneOrphanStations(state.stations, state.lines);
         if (Object.keys(cleaned).length !== Object.keys(state.stations).length) {
           state.stations = cleaned;
+        }
+        if (!Array.isArray(state.transfers)) {
+          state.transfers = [];
+        } else {
+          state.transfers = state.transfers.filter(
+            (tr) => tr && cleaned[tr.stationAId] && cleaned[tr.stationBId]
+          );
         }
         if (state.toolMode !== 'waypoint') {
           state.showWaypoints = false;
@@ -1244,6 +1367,7 @@ export const useTransitStore = create<TransitState>()(
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,
+        transfers: state.transfers,
       }),
     }
   )

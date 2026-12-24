@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.10.3';
-export const CURRENT_PATCH = 'PATCH 10D';
+export const APP_VERSION = 'v0.11.0';
+export const CURRENT_PATCH = 'PATCH 11A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 11A',
+    version: 'v0.11.0',
+    titleTh: 'ระบบเชื่อมสถานีครบทั้ง 3 รูปแบบ (Interchange Transfer Links)',
+    titleEn: '3-type station interchange transfer linking with map connectors',
+    notesTh: [
+      'เพิ่มเครื่องมือ “เชื่อมสถานี” ในการ์ดสถานี รองรับครบทั้ง 3 รูปแบบ:',
+      '  1) ใช้สถานีเดียวกัน ชื่อเดียวกัน (เชื่อมสายอื่นเข้าสถานีนี้โดยตรง)',
+      '  2) คนละสถานี ชื่อคนละชื่อ (เช่น อโศก ↔ สุขุมวิท) พร้อมเส้นทางเดินเชื่อมประบนแผนที่',
+      '  3) คนละสถานี ชื่อเดียวกัน (คัดลอกชื่อสถานีให้ตรงกันอัตโนมัติ + เส้นทางเดินเชื่อมประ)',
+      'คำนวณระยะเดินเชื่อม (เมตร) และเวลาเดินโดยประมาณอัตโนมัติ พร้อมบันทึกและส่งออก JSON ได้ครบ',
+    ],
+    notesEn: [
+      'Added a 3-type “Link Transfer” tool inside StationCard supporting:',
+      '  1) Same station, same name (attach another line directly to this station)',
+      '  2) Separate stations, different names (dashed walking-transfer connector on the map)',
+      '  3) Separate stations, same name (syncs Thai/English names + dashed walking-transfer connector)',
+      'Automatically displays walking distance (m), estimated walk time, and persists/exports links cleanly',
+    ],
+  },
   {
     patch: 'PATCH 10D',
     version: 'v0.10.3',

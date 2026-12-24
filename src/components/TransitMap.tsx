@@ -70,6 +70,9 @@ const AT_GRADE_LAYER_ID = 'transit-lines-at-grade';
 const ELEVATED_CASING_ID = 'transit-lines-elevated-casing';
 const ELEVATED_LAYER_ID = 'transit-lines-elevated';
 const LINES_HIT_LAYER_ID = 'transit-lines-hit-layer';
+const TRANSFERS_SOURCE_ID = 'transit-transfers-source';
+const TRANSFERS_CASING_ID = 'transit-transfers-casing';
+const TRANSFERS_LAYER_ID = 'transit-transfers-layer';
 
 function buildFullLinePolyline(
   line: TransitLine,
@@ -130,6 +133,36 @@ function buildLinesGeoJSON(
     });
   });
 
+  return { type: 'FeatureCollection', features };
+}
+
+function buildTransfersGeoJSON(
+  transfers: Array<{ id: string; stationAId: string; stationBId: string; linkType: string }>,
+  stations: Record<string, { coordinates: LngLat }>,
+  lines: Record<string, TransitLine>,
+  modeFilters: Record<TransitMode, boolean>
+): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  transfers.forEach((tr) => {
+    const a = stations[tr.stationAId];
+    const b = stations[tr.stationBId];
+    if (!a || !b) return;
+    const aShown = getLinesPassingStation(lines, tr.stationAId).some((l) =>
+      isLineShown(l, modeFilters)
+    );
+    const bShown = getLinesPassingStation(lines, tr.stationBId).some((l) =>
+      isLineShown(l, modeFilters)
+    );
+    if (!aShown && !bShown) return;
+    features.push({
+      type: 'Feature',
+      properties: { id: tr.id, linkType: tr.linkType },
+      geometry: {
+        type: 'LineString',
+        coordinates: [a.coordinates, b.coordinates],
+      },
+    });
+  });
   return { type: 'FeatureCollection', features };
 }
 
@@ -247,6 +280,53 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       },
     });
   }
+
+  if (!map.getSource(TRANSFERS_SOURCE_ID)) {
+    map.addSource(TRANSFERS_SOURCE_ID, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+  }
+
+  if (!map.getLayer(TRANSFERS_CASING_ID)) {
+    map.addLayer({
+      id: TRANSFERS_CASING_ID,
+      type: 'line',
+      source: TRANSFERS_SOURCE_ID,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': theme === 'dark' ? '#000000' : '#ffffff',
+        'line-width': 7,
+        'line-opacity': 0.9,
+      },
+    });
+  } else {
+    map.setPaintProperty(
+      TRANSFERS_CASING_ID,
+      'line-color',
+      theme === 'dark' ? '#000000' : '#ffffff'
+    );
+  }
+
+  if (!map.getLayer(TRANSFERS_LAYER_ID)) {
+    map.addLayer({
+      id: TRANSFERS_LAYER_ID,
+      type: 'line',
+      source: TRANSFERS_SOURCE_ID,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': theme === 'dark' ? '#f8fafc' : '#0f172a',
+        'line-width': 2.6,
+        'line-dasharray': [1.6, 1.4],
+      },
+    });
+  } else {
+    map.setPaintProperty(
+      TRANSFERS_LAYER_ID,
+      'line-color',
+      theme === 'dark' ? '#f8fafc' : '#0f172a'
+    );
+  }
 }
 
 interface LabelBox {
@@ -289,6 +369,7 @@ export function TransitMap() {
   const modeFilters = useTransitStore((s) => s.modeFilters);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
+  const transfers = useTransitStore((s) => s.transfers);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const selectedStationIds = useTransitStore((s) => s.selectedStationIds);
 
@@ -321,6 +402,17 @@ export function TransitMap() {
           buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
         );
       }
+      const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (trSource) {
+        trSource.setData(
+          buildTransfersGeoJSON(
+            state.transfers,
+            state.stations,
+            state.lines,
+            state.modeFilters
+          )
+        );
+      }
     };
 
     const ensureStyleIntact = () => {
@@ -329,7 +421,9 @@ export function TransitMap() {
         !map.getSource(LINES_SOURCE_ID) ||
         !map.getLayer(UNDERGROUND_LAYER_ID) ||
         !map.getLayer(AT_GRADE_LAYER_ID) ||
-        !map.getLayer(ELEVATED_LAYER_ID)
+        !map.getLayer(ELEVATED_LAYER_ID) ||
+        !map.getSource(TRANSFERS_SOURCE_ID) ||
+        !map.getLayer(TRANSFERS_LAYER_ID)
       ) {
         syncSourceData();
       }
@@ -438,6 +532,17 @@ export function TransitMap() {
           buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
         );
       }
+      const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (trSource) {
+        trSource.setData(
+          buildTransfersGeoJSON(
+            state.transfers,
+            state.stations,
+            state.lines,
+            state.modeFilters
+          )
+        );
+      }
     });
   }, [mapStyle]);
 
@@ -450,10 +555,14 @@ export function TransitMap() {
       if (source) {
         source.setData(buildLinesGeoJSON(lines, stations, modeFilters));
       }
+      const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (trSource) {
+        trSource.setData(buildTransfersGeoJSON(transfers, stations, lines, modeFilters));
+      }
     } catch {
       // Wait for upcoming style.load event to rebuild layers
     }
-  }, [lines, stations, modeFilters, theme]);
+  }, [lines, stations, transfers, modeFilters, theme]);
 
   // Station & Auto-Interchange markers with SMART bilingual label decluttering & zoom LOD
   useEffect(() => {
