@@ -120,12 +120,6 @@ export const TRANSLATIONS: Record<
       nameEn: string;
       passingLines: string;
       interchangeBadge: string;
-      exitsTitle: string;
-      exitLabelPlaceholder: string;
-      exitDescPlaceholder: string;
-      addExit: string;
-      quickAdd1234: string;
-      noExits: string;
       deleteStation: string;
       confirmDeleteStation: string;
       close: string;
@@ -313,12 +307,6 @@ export const TRANSLATIONS: Record<
       nameEn: 'ชื่อสถานี (อังกฤษ)',
       passingLines: 'สายที่ผ่าน',
       interchangeBadge: 'จุดเชื่อมต่อ (Interchange)',
-      exitsTitle: 'ทางออกสถานี',
-      exitLabelPlaceholder: 'เช่น 1, 2, A',
-      exitDescPlaceholder: 'รายละเอียด (ไม่บังคับ)',
-      addExit: 'เพิ่ม',
-      quickAdd1234: 'เติม 1–4',
-      noExits: 'ยังไม่ได้กำหนดทางออก',
       deleteStation: 'ลบสถานี',
       confirmDeleteStation: 'ยืนยันการลบสถานีนี้หรือไม่?',
       close: 'ปิด',
@@ -505,12 +493,6 @@ export const TRANSLATIONS: Record<
       nameEn: 'Name (English)',
       passingLines: 'Serving Lines',
       interchangeBadge: 'Interchange Hub',
-      exitsTitle: 'Station Exits',
-      exitLabelPlaceholder: 'e.g. 1, 2, A',
-      exitDescPlaceholder: 'Landmark (optional)',
-      addExit: 'Add',
-      quickAdd1234: 'Quick 1–4',
-      noExits: 'No exits configured yet',
       deleteStation: 'Delete station',
       confirmDeleteStation: 'Delete this station?',
       close: 'Close',

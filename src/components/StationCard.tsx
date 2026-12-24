@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import {
   CalendarClock,
   Clock,
-  DoorOpen,
   Flag,
-  Plus,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,7 +15,6 @@ import { lineDistanceKm } from '../utils/geometry';
 import { computeNextDepartures, computeStationOffsetMin } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
-import { PipeText } from './PipeText';
 
 export function StationCard() {
   const language = useTransitStore((s) => s.language);
@@ -30,14 +26,8 @@ export function StationCard() {
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const updateStation = useTransitStore((s) => s.updateStation);
   const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
-  const addStationExit = useTransitStore((s) => s.addStationExit);
-  const quickAddExits1234 = useTransitStore((s) => s.quickAddExits1234);
-  const removeStationExit = useTransitStore((s) => s.removeStationExit);
   const deleteStation = useTransitStore((s) => s.deleteStation);
   const openTimetable = useTransitStore((s) => s.openTimetable);
-
-  const [exitLabel, setExitLabel] = useState('');
-  const [exitDesc, setExitDesc] = useState('');
 
   const t = TRANSLATIONS[language];
   const station = selectedStationId ? stations[selectedStationId] : undefined;
@@ -46,14 +36,6 @@ export function StationCard() {
   const passingLines = getLinesPassingStation(lines, station.id);
   const isInterchange = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
-
-  const handleAddExit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!exitLabel.trim()) return;
-    addStationExit(station.id, exitLabel, exitDesc);
-    setExitLabel('');
-    setExitDesc('');
-  };
 
   return (
     <div className="mp-station-card" role="dialog" aria-label={t.stationCard.title}>
@@ -84,8 +66,7 @@ export function StationCard() {
       <div className="mp-station-card-body">
         <div className="mp-st-meta-strip">
           <span>
-            {passingLines.length} {t.legend.lines} · {station.exits.length}{' '}
-            {language === 'th' ? 'ทางออก' : 'exits'}
+            {passingLines.length} {t.legend.lines}
           </span>
           <span className="mp-st-gps">
             {station.coordinates[1].toFixed(4)}, {station.coordinates[0].toFixed(4)}
@@ -345,65 +326,6 @@ export function StationCard() {
           <CalendarClock size={14} />
           <span>{t.stationCard.openTimetable}</span>
         </button>
-
-        <div className="mp-card-section">
-          <div className="mp-exits-head">
-            <span className="mp-section-label">
-              <DoorOpen size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {t.stationCard.exitsTitle}
-            </span>
-            <button
-              type="button"
-              className="mp-link-btn"
-              onClick={() => quickAddExits1234(station.id)}
-            >
-              {t.stationCard.quickAdd1234}
-            </button>
-          </div>
-
-          <div className="mp-exits-list">
-            {station.exits.length === 0 ? (
-              <div className="mp-exits-empty">{t.stationCard.noExits}</div>
-            ) : (
-              station.exits.map((ex) => (
-                <div key={ex.id} className="mp-exit-row">
-                  <span className="mp-exit-badge">{ex.label}</span>
-                  <span className="mp-exit-desc">
-                    {ex.description ? <PipeText text={ex.description} /> : '—'}
-                  </span>
-                  <button
-                    type="button"
-                    className="mp-mini-btn is-danger"
-                    onClick={() => removeStationExit(station.id, ex.id)}
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-
-          <form className="mp-exit-form" onSubmit={handleAddExit}>
-            <input
-              type="text"
-              className="mp-input mp-exit-input-label"
-              placeholder={t.stationCard.exitLabelPlaceholder}
-              value={exitLabel}
-              onChange={(e) => setExitLabel(e.target.value)}
-              maxLength={10}
-            />
-            <input
-              type="text"
-              className="mp-input"
-              placeholder={t.stationCard.exitDescPlaceholder}
-              value={exitDesc}
-              onChange={(e) => setExitDesc(e.target.value)}
-            />
-            <button type="submit" className="mp-btn-primary mp-exit-add-btn">
-              <Plus size={14} />
-            </button>
-          </form>
-        </div>
 
         <div className="mp-card-footer">
           <button

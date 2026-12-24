@@ -7,8 +7,10 @@ import {
   ChevronUp,
   Flag,
   Layers,
+  Navigation,
 } from 'lucide-react';
 import {
+  getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
   useTransitStore,
@@ -26,6 +28,8 @@ import {
   type TransitLine,
   type TransitMode,
 } from '../types/transit';
+import { resolveTimetableProfile } from '../constants/timetables';
+import { isServiceOperating } from '../utils/clock';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -42,6 +46,7 @@ export function RouteInspector() {
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const speedUnit = useTransitStore((s) => s.speedUnit);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
 
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
@@ -60,6 +65,9 @@ export function RouteInspector() {
   const [rangeGrade, setRangeGrade] = useState<TrackGrade>('elevated');
   const [showPerSegment, setShowPerSegment] = useState(false);
   const [reverseDiagram, setReverseDiagram] = useState(false);
+  const [tripLineId, setTripLineId] = useState('');
+  const [tripFromId, setTripFromId] = useState('');
+  const [tripToId, setTripToId] = useState('');
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -281,7 +289,7 @@ export function RouteInspector() {
             <button
               key={g}
               type="button"
-              className={`mp-grade-pill ${defaultGrade === g ? 'is-active' : ''}`}
+              className={`mp-grade-pill is-${g} ${defaultGrade === g ? 'is-active' : ''}`}
               onClick={() => setDefaultGrade(g)}
             >
               {t.grades[g]}
@@ -583,7 +591,7 @@ export function RouteInspector() {
                       <button
                         key={g}
                         type="button"
-                        className={`mp-grade-pill is-sm ${rangeGrade === g ? 'is-active' : ''}`}
+                        className={`mp-grade-pill is-sm is-${g} ${rangeGrade === g ? 'is-active' : ''}`}
                         onClick={() => setRangeGrade(g)}
                       >
                         {t.grades[g]}
@@ -663,7 +671,7 @@ export function RouteInspector() {
                                 <button
                                   key={g}
                                   type="button"
-                                  className={`mp-grade-pill is-sm ${seg.grade === g ? 'is-active' : ''}`}
+                                  className={`mp-grade-pill is-sm is-${g} ${seg.grade === g ? 'is-active' : ''}`}
                                   onClick={() => setSegmentGrade(activeLine.id, seg.id, g)}
                                 >
                                   {t.grades[g]}
@@ -680,83 +688,275 @@ export function RouteInspector() {
             })()}
           </div>
         ) : (
-          <div className="mp-route-summary-list">
-            {lineList.map((line) => {
-              const stCount = new Set(getLineStationIds(line)).size;
-              const dist = computeLineDistance(line);
-              const realSegs = line.segments.filter(
-                (s) => s.fromStationId !== s.toStationId
+          (() => {
+            const activeStations = getActiveStationList(stations, lines);
+            const totalKm = lineList.reduce(
+              (sum, l) => sum + lineDistanceKm(l, stations),
+              0
+            );
+            const totalHubs = activeStations.filter(
+              (st) => getLinesPassingStation(lines, st.id).length >= 2
+            ).length;
+            const totalVehicles = lineList.reduce(
+              (sum, l) => sum + (l.vehicleCount ?? 2),
+              0
+            );
+            const runningVehicles = lineList.reduce((sum, l) => {
+              const operating = isServiceOperating(
+                resolveTimetableProfile(l),
+                clockMinutes
               );
-              const elevatedCount = realSegs.filter((s) => s.grade === 'elevated').length;
-              const atGradeCount = realSegs.filter((s) => s.grade === 'at-grade').length;
-              const undergroundCount = realSegs.filter((s) => s.grade === 'underground').length;
+              return sum + (operating ? (l.vehicleCount ?? 2) : 0);
+            }, 0);
 
-              return (
-                <button
-                  key={line.id}
-                  type="button"
-                  className="mp-summary-card"
-                  onClick={() => setActiveLineId(line.id)}
-                >
-                  <div className="mp-summary-top">
-                    <span
-                      className="mp-line-badge"
-                      style={{ backgroundColor: line.color }}
-                    >
-                      {line.code}
+            const allSegs = lineList.flatMap((l) =>
+              l.segments.filter((s) => s.fromStationId !== s.toStationId)
+            );
+            const elTotal = allSegs.filter((s) => s.grade === 'elevated').length;
+            const agTotal = allSegs.filter((s) => s.grade === 'at-grade').length;
+            const ugTotal = allSegs.filter((s) => s.grade === 'underground').length;
+            const segDenom = Math.max(1, allSegs.length);
+
+            const modeCounts = lineList.reduce<Partial<Record<TransitMode, number>>>(
+              (acc, l) => {
+                acc[l.mode] = (acc[l.mode] ?? 0) + 1;
+                return acc;
+              },
+              {}
+            );
+
+            // Trip Time Estimator state resolution
+            const tripLine =
+              (tripLineId && lines[tripLineId]) ||
+              lineList.find((l) => new Set(getLineStationIds(l)).size >= 2) ||
+              lineList[0];
+            const tripIds = tripLine ? getLineStationIds(tripLine) : [];
+            const effTripFrom = tripIds.includes(tripFromId)
+              ? tripFromId
+              : tripIds[0] ?? '';
+            const effTripTo = tripIds.includes(tripToId)
+              ? tripToId
+              : tripIds[tripIds.length - 1] ?? '';
+
+            let tripStops = 0;
+            let tripKm = 0;
+            let tripMin = 0;
+            if (tripLine && effTripFrom && effTripTo && effTripFrom !== effTripTo) {
+              const iA = tripIds.indexOf(effTripFrom);
+              const iB = tripIds.indexOf(effTripTo);
+              const startI = Math.min(iA, iB);
+              const endI = Math.max(iA, iB);
+              tripStops = endI - startI;
+              for (let i = startI; i < endI; i++) {
+                const aId = tripIds[i];
+                const bId = tripIds[i + 1];
+                const aSt = stations[aId];
+                const bSt = stations[bId];
+                if (!aSt || !bSt) continue;
+                const seg = tripLine.segments.find(
+                  (s) =>
+                    (s.fromStationId === aId && s.toStationId === bId) ||
+                    (s.fromStationId === bId && s.toStationId === aId)
+                );
+                const coords = seg
+                  ? [aSt.coordinates, ...seg.waypoints, bSt.coordinates]
+                  : [aSt.coordinates, bSt.coordinates];
+                tripKm += polylineDistanceKm(coords);
+              }
+              const speed = MODE_META[tripLine.mode].defaultSpeedKmh;
+              const dwellMin =
+                (Math.max(0, tripStops - 1) *
+                  resolveTimetableProfile(tripLine).dwellSec) /
+                60;
+              tripMin = Math.max(1, Math.round((tripKm / speed) * 60 + dwellMin));
+            }
+
+            return (
+              <div className="mp-overview-stack">
+                <div className="mp-overview-card">
+                  <div className="mp-overview-title">
+                    <span>
+                      {language === 'th' ? 'ภาพรวมโครงข่าย' : 'Network Overview'}
                     </span>
-                    <div className="mp-line-info">
-                      <div className="mp-line-name">
-                        <PipeText text={language === 'th' ? line.nameTh : line.nameEn} />
-                      </div>
-                      <div className="mp-line-meta">
-                        <ModeIcon mode={line.mode} size={12} />
-                        <span>{t.modes[line.mode]}</span>
-                        {line.system && (
-                          <span className="mp-system-tag">{line.system}</span>
-                        )}
-                        {line.mode === 'ferry' && line.flagColor && (
+                  </div>
+                  <div className="mp-analytics-grid">
+                    <div className="mp-stat-box">
+                      <span className="mp-stat-num">
+                        <AnimatedNumber value={activeStations.length} />
+                      </span>
+                      <span className="mp-stat-lbl">{t.sidebar.stationsCount}</span>
+                    </div>
+                    <div className="mp-stat-box">
+                      <span className="mp-stat-num">
+                        <AnimatedNumber value={totalHubs} />
+                      </span>
+                      <span className="mp-stat-lbl">{t.legend.hubs}</span>
+                    </div>
+                    <div className="mp-stat-box">
+                      <span className="mp-stat-num">
+                        <AnimatedNumber
+                          value={formatDistanceValue(totalKm, distanceUnit)}
+                          decimals={1}
+                        />
+                      </span>
+                      <span className="mp-stat-lbl">{distUnitLabel}</span>
+                    </div>
+                    <div className="mp-stat-box">
+                      <span className="mp-stat-num">
+                        {runningVehicles}/{totalVehicles}
+                      </span>
+                      <span className="mp-stat-lbl">
+                        {language === 'th' ? 'วิ่งอยู่ตอนนี้' : 'Active'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {allSegs.length > 0 && (
+                    <>
+                      <div className="mp-grade-bar-visual">
+                        {elTotal > 0 && (
                           <span
-                            className="mp-flag-pill"
-                            style={{ backgroundColor: line.flagColor }}
-                          >
-                            <Flag size={10} />
+                            className="mp-gb-el"
+                            style={{ width: `${(elTotal / segDenom) * 100}%` }}
+                          />
+                        )}
+                        {agTotal > 0 && (
+                          <span
+                            className="mp-gb-ag"
+                            style={{ width: `${(agTotal / segDenom) * 100}%` }}
+                          />
+                        )}
+                        {ugTotal > 0 && (
+                          <span
+                            className="mp-gb-ug"
+                            style={{ width: `${(ugTotal / segDenom) * 100}%` }}
+                          />
+                        )}
+                      </div>
+                      <div className="mp-summary-grades">
+                        {elTotal > 0 && (
+                          <span className="mp-grade-chip is-elevated">
+                            {t.grades.elevated} {elTotal}
+                          </span>
+                        )}
+                        {agTotal > 0 && (
+                          <span className="mp-grade-chip is-at-grade">
+                            {t.grades['at-grade']} {agTotal}
+                          </span>
+                        )}
+                        {ugTotal > 0 && (
+                          <span className="mp-grade-chip is-underground">
+                            {t.grades.underground} {ugTotal}
                           </span>
                         )}
                       </div>
-                    </div>
-                  </div>
-                  <div className="mp-summary-stats">
-                    <span>
-                      <AnimatedNumber value={stCount} /> {t.sidebar.stationsCount}
-                    </span>
-                    <span>
-                      <AnimatedNumber value={dist} decimals={2} /> {distUnitLabel}
-                    </span>
-                  </div>
-                  {realSegs.length > 0 && (
-                    <div className="mp-summary-grades">
-                      {elevatedCount > 0 && (
-                        <span className="mp-grade-chip is-elevated">
-                          {t.grades.elevated} {elevatedCount}
-                        </span>
-                      )}
-                      {atGradeCount > 0 && (
-                        <span className="mp-grade-chip is-at-grade">
-                          {t.grades['at-grade']} {atGradeCount}
-                        </span>
-                      )}
-                      {undergroundCount > 0 && (
-                        <span className="mp-grade-chip is-underground">
-                          {t.grades.underground} {undergroundCount}
-                        </span>
-                      )}
-                    </div>
+                    </>
                   )}
-                </button>
-              );
-            })}
-          </div>
+
+                  <div className="mp-mode-chip-row">
+                    {Object.entries(modeCounts).map(([m, cnt]) => (
+                      <span key={m} className="mp-mode-count-chip">
+                        <ModeIcon mode={m as TransitMode} size={11} />
+                        <span>{t.modes[m as TransitMode]}</span>
+                        <strong>{cnt}</strong>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Interactive Trip Time Estimator */}
+                {tripLine && tripIds.length >= 2 && (
+                  <div className="mp-overview-card">
+                    <div className="mp-overview-title">
+                      <Navigation size={13} />
+                      <span>
+                        {language === 'th'
+                          ? 'คำนวณเวลาเดินทาง'
+                          : 'Trip Time Estimator'}
+                      </span>
+                    </div>
+
+                    <select
+                      className="mp-select-input"
+                      value={tripLine.id}
+                      onChange={(e) => {
+                        setTripLineId(e.target.value);
+                        setTripFromId('');
+                        setTripToId('');
+                      }}
+                    >
+                      {lineList
+                        .filter((l) => new Set(getLineStationIds(l)).size >= 2)
+                        .map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.code} · {language === 'th' ? l.nameTh : l.nameEn}
+                          </option>
+                        ))}
+                    </select>
+
+                    <div className="mp-range-selects">
+                      <select
+                        className="mp-select-input"
+                        value={effTripFrom}
+                        onChange={(e) => setTripFromId(e.target.value)}
+                      >
+                        {tripIds.map((sid) => {
+                          const st = stations[sid];
+                          if (!st) return null;
+                          return (
+                            <option key={`tf-${sid}`} value={sid}>
+                              {st.code}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <span className="mp-range-arrow">→</span>
+                      <select
+                        className="mp-select-input"
+                        value={effTripTo}
+                        onChange={(e) => setTripToId(e.target.value)}
+                      >
+                        {tripIds.map((sid) => {
+                          const st = stations[sid];
+                          if (!st) return null;
+                          return (
+                            <option key={`tt-${sid}`} value={sid}>
+                              {st.code}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    {tripStops > 0 && (
+                      <div className="mp-trip-result">
+                        <div className="mp-trip-stat">
+                          <strong>{tripStops}</strong>
+                          <span>{language === 'th' ? 'สถานี' : 'stops'}</span>
+                        </div>
+                        <div className="mp-trip-stat">
+                          <strong>
+                            {formatDistanceValue(tripKm, distanceUnit).toFixed(1)}
+                          </strong>
+                          <span>{distUnitLabel}</span>
+                        </div>
+                        <div className="mp-trip-stat">
+                          <strong>{tripMin}m</strong>
+                          <span>{language === 'th' ? 'โดยประมาณ' : 'est. time'}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mp-list-empty" style={{ padding: '10px 8px' }}>
+                  {language === 'th'
+                    ? 'คลิกเลือกสายทางด้านซ้ายเพื่อแก้ไขข้อมูลสาย แผนผังแนวตั้ง และระดับทาง'
+                    : 'Select a line on the left to edit details, vertical schematic, and track grades.'}
+                </div>
+              </div>
+            );
+          })()
         )}
       </div>
     </aside>

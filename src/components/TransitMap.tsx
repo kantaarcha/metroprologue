@@ -169,6 +169,12 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
         'line-opacity': 0.9,
       },
     });
+  } else {
+    map.setPaintProperty(
+      AT_GRADE_OUTLINE_ID,
+      'line-color',
+      theme === 'dark' ? '#0f172a' : '#ffffff'
+    );
   }
 
   if (!map.getLayer(AT_GRADE_LAYER_ID)) {
@@ -199,6 +205,17 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
         'line-opacity': theme === 'dark' ? 0.55 : 0.45,
       },
     });
+  } else {
+    map.setPaintProperty(
+      ELEVATED_CASING_ID,
+      'line-color',
+      theme === 'dark' ? '#e2e8f0' : '#0f172a'
+    );
+    map.setPaintProperty(
+      ELEVATED_CASING_ID,
+      'line-opacity',
+      theme === 'dark' ? 0.55 : 0.45
+    );
   }
 
   if (!map.getLayer(ELEVATED_LAYER_ID)) {
@@ -292,6 +309,7 @@ export function TransitMap() {
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     const syncSourceData = () => {
+      if (!map.getStyle()) return;
       const state = useTransitStore.getState();
       ensureLineLayers(map, state.theme);
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -302,7 +320,20 @@ export function TransitMap() {
       }
     };
 
+    const ensureStyleIntact = () => {
+      if (!map.getStyle()) return;
+      if (
+        !map.getSource(LINES_SOURCE_ID) ||
+        !map.getLayer(UNDERGROUND_LAYER_ID) ||
+        !map.getLayer(AT_GRADE_LAYER_ID) ||
+        !map.getLayer(ELEVATED_LAYER_ID)
+      ) {
+        syncSourceData();
+      }
+    };
+
     map.on('style.load', syncSourceData);
+    map.on('styledata', ensureStyleIntact);
     map.on('moveend', () => setViewportTick((v) => v + 1));
     map.on('zoomend', () => setViewportTick((v) => v + 1));
 
@@ -390,16 +421,32 @@ export function TransitMap() {
     if (!map) return;
     if (loadedMapStyleRef.current === mapStyle) return;
     loadedMapStyleRef.current = mapStyle;
-    map.setStyle(MAP_STYLES[mapStyle]);
+
+    // diff: false guarantees MapLibre cleanly fires style.load & rebuilds all custom layers
+    map.setStyle(MAP_STYLES[mapStyle], { diff: false });
+    map.once('style.load', () => {
+      const state = useTransitStore.getState();
+      ensureLineLayers(map, state.theme);
+      const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (source) {
+        source.setData(
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
+        );
+      }
+    });
   }, [mapStyle]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
-    ensureLineLayers(map, theme);
-    const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-    if (source) {
-      source.setData(buildLinesGeoJSON(lines, stations, modeFilters));
+    if (!map || !map.getStyle()) return;
+    try {
+      ensureLineLayers(map, theme);
+      const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (source) {
+        source.setData(buildLinesGeoJSON(lines, stations, modeFilters));
+      }
+    } catch {
+      // Wait for upcoming style.load event to rebuild layers
     }
   }, [lines, stations, modeFilters, theme]);
 

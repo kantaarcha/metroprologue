@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.10.0';
-export const CURRENT_PATCH = 'PATCH 10A';
+export const APP_VERSION = 'v0.10.1';
+export const CURRENT_PATCH = 'PATCH 10B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 10B',
+    version: 'v0.10.1',
+    titleTh: 'แก้เส้นหายตอนเปลี่ยนธีม, ลบทางออก, สีปุ่มระดับทางตรงกราฟ & คำนวณเวลาเดินทาง',
+    titleEn: 'Theme-switch line fix, remove exits, chart-matched grade colors & Trip Estimator',
+    notesTh: [
+      'แก้บั๊กเส้นของทุกประเภทการโดยสารหายเวลาเปลี่ยนธีม/แผนที่ฐาน โดยใช้ setStyle(..., { diff: false }) และระบบกู้คืน layer อัตโนมัติ',
+      'ลบส่วนทางออกสถานีออกเพื่อให้การ์ดสถานีกะทัดรัดและโฟกัสกับข้อมูลที่ใช้งานจริง',
+      'ปรับสีปุ่ม ยกระดับ (น้ำเงิน), พื้นดิน (เขียว), ใต้ดิน (เทา) ให้ตรงกับกราฟแท่งและป้ายสรุป',
+      'เปลี่ยนหน้า “ภาพรวมทุกสาย” ฝั่งขวาที่ไม่ซ้ำกับรายการสายฝั่งซ้าย เป็นสรุปโครงข่ายรวม, จำนวนรถที่กำลังวิ่งจริงตอนนี้, กราฟระดับทางรวม และเครื่องมือ “คำนวณเวลาเดินทาง” (ต้นทาง → ปลายทาง)',
+    ],
+    notesEn: [
+      'Fixed transit lines disappearing on theme/basemap switch for all 10 modes using setStyle({ diff: false }) and styledata recovery',
+      'Removed Station Exits section to keep the Station Card clean and focused',
+      'Matched Elevated (blue), At-grade (green), and Underground (slate) button colors to the grade bar chart',
+      'Replaced the duplicate line list in RouteInspector overview with Network KPIs, live active vehicle count, mode breakdown, and an interactive Trip Time Estimator',
+    ],
+  },
   {
     patch: 'PATCH 10A',
     version: 'v0.10.0',

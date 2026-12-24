@@ -183,9 +183,6 @@ interface TransitState {
     doorSide: DoorSide,
     direction?: PlatformDirection
   ) => void;
-  addStationExit: (stationId: string, label: string, description?: string) => void;
-  quickAddExits1234: (stationId: string) => void;
-  removeStationExit: (stationId: string, exitId: string) => void;
   deleteStation: (stationId: string) => void;
   deleteSelectedStations: () => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
@@ -783,7 +780,6 @@ export const useTransitStore = create<TransitState>()(
           nameTh: `สถานี ${nextIndex}`,
           nameEn: `Station ${nextIndex}`,
           coordinates,
-          exits: [],
         };
 
         // Always lock strictly to activeLineId — never guess from nearby lines/colors
@@ -979,71 +975,6 @@ export const useTransitStore = create<TransitState>()(
             stations: {
               ...s.stations,
               [stationId]: { ...st, platforms: next },
-            },
-          };
-        });
-      },
-
-      addStationExit: (stationId, label, description) => {
-        const trimmed = label.trim();
-        if (!trimmed) return;
-        set((s) => {
-          const st = s.stations[stationId];
-          if (!st) return s;
-          return {
-            past: pushPast(s.past, s.stations, s.lines),
-            future: [],
-            stations: {
-              ...s.stations,
-              [stationId]: {
-                ...st,
-                exits: [
-                  ...st.exits,
-                  {
-                    id: createId('exit'),
-                    label: trimmed,
-                    description: description?.trim() || undefined,
-                  },
-                ],
-              },
-            },
-          };
-        });
-      },
-
-      quickAddExits1234: (stationId) => {
-        set((s) => {
-          const st = s.stations[stationId];
-          if (!st) return s;
-          const existingLabels = new Set(st.exits.map((e) => e.label));
-          const toAdd = ['1', '2', '3', '4']
-            .filter((lbl) => !existingLabels.has(lbl))
-            .map((lbl) => ({ id: createId('exit'), label: lbl }));
-          if (toAdd.length === 0) return s;
-          return {
-            past: pushPast(s.past, s.stations, s.lines),
-            future: [],
-            stations: {
-              ...s.stations,
-              [stationId]: { ...st, exits: [...st.exits, ...toAdd] },
-            },
-          };
-        });
-      },
-
-      removeStationExit: (stationId, exitId) => {
-        set((s) => {
-          const st = s.stations[stationId];
-          if (!st) return s;
-          return {
-            past: pushPast(s.past, s.stations, s.lines),
-            future: [],
-            stations: {
-              ...s.stations,
-              [stationId]: {
-                ...st,
-                exits: st.exits.filter((e) => e.id !== exitId),
-              },
             },
           };
         });

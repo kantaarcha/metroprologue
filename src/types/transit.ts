@@ -34,19 +34,12 @@ export interface StationPlatformInfo {
   doorSide: DoorSide;
 }
 
-export interface StationExit {
-  id: string;
-  label: string;
-  description?: string;
-}
-
 export interface Station {
   id: string;
   code: string;
   nameTh: string;
   nameEn: string;
   coordinates: LngLat;
-  exits: StationExit[];
   platforms?: StationPlatformInfo[];
 }
 
