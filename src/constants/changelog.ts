@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.17.1';
-export const CURRENT_PATCH = 'PATCH 17B';
+export const APP_VERSION = 'v0.17.2';
+export const CURRENT_PATCH = 'PATCH 17C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 17C',
+    version: 'v0.17.2',
+    titleTh: 'ค้นหาด่วน (Ctrl+K), Auto-backup/Restore JSON & ส่งออกสายเดี่ยว JSON',
+    titleEn: 'Quick Search (Ctrl+K), auto-backup/restore snapshot & single-line JSON export',
+    notesTh: [
+      'เพิ่มหน้าต่างค้นหาด่วน (กด Ctrl+K หรือ ⌘+K) ค้นหาสถานีและสายด้วยชื่อไทย/อังกฤษ รหัส หรือหมายเลขสาย พร้อมบินกล้องไปยังตำแหน่งนั้นทันที',
+      'เพิ่มระบบ Auto-backup อัตโนมัติ (localStorage) ทุกครั้งที่มีการแก้ไขโครงข่าย และปุ่มกู้คืนข้อมูลสำรองล่าสุดในหน้าตั้งค่า (Settings)',
+      'เพิ่มปุ่ม “ส่งออกสายนี้ (JSON)” ในแผงรายละเอียดสายด้านขวา เพื่อทยอยสำรองหรือแชร์เส้นทางทีละสายได้ง่าย',
+    ],
+    notesEn: [
+      'Added Quick Search modal (Ctrl+K / ⌘+K) to find any station or line by Thai/English name, code, or route number and fly straight to it',
+      'Added throttled localStorage auto-backup snapshots with a 1-click Restore button in SettingsModal',
+      'Added a single-line JSON export button in RouteInspector for modular sharing and backups',
+    ],
+  },
   {
     patch: 'PATCH 17B',
     version: 'v0.17.1',

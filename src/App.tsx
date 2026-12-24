@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { LineSidebar } from './components/LineSidebar';
 import { TransitMap } from './components/TransitMap';
@@ -10,9 +10,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { FullscreenToolbar } from './components/FullscreenToolbar';
 import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
+import { SearchModal } from './components/SearchModal';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
 import { resolveAppearanceColors } from './constants/appearance';
+import { saveAutoBackup } from './utils/backup';
 
 export function App() {
   const theme = useTransitStore((s) => s.theme);
@@ -23,7 +25,12 @@ export function App() {
   const isFullscreen = useTransitStore((s) => s.isFullscreen);
   const fullscreenLinesOpen = useTransitStore((s) => s.fullscreenLinesOpen);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
+  const lines = useTransitStore((s) => s.lines);
+  const stations = useTransitStore((s) => s.stations);
+  const transfers = useTransitStore((s) => s.transfers);
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
+
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const triggerMapResize = useCallback(() => {
     window.setTimeout(() => {
@@ -101,9 +108,34 @@ export function App() {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, [triggerMapResize]);
 
+  // Throttled localStorage auto-backup snapshot when user has network data
+  useEffect(() => {
+    if (Object.keys(lines).length === 0 && Object.keys(stations).length === 0) return;
+    const timer = window.setTimeout(() => {
+      saveAutoBackup({
+        schemaVersion: 1,
+        stations,
+        lines,
+        transfers,
+      });
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [lines, stations, transfers]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const isMod = e.ctrlKey || e.metaKey;
+      if (isMod && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+        return;
+      }
+
       if (e.key === 'Escape') {
+        if (searchOpen) {
+          setSearchOpen(false);
+          return;
+        }
         const s = useTransitStore.getState();
         if (s.changelogOpen) {
           s.setChangelogOpen(false);
@@ -123,7 +155,6 @@ export function App() {
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      const isMod = e.ctrlKey || e.metaKey;
       if (!isMod) return;
 
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
@@ -139,7 +170,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitFullscreen]);
+  }, [exitFullscreen, searchOpen]);
 
   return (
     <div
@@ -170,6 +201,7 @@ export function App() {
       <SettingsModal />
       <TimetableModal />
       <ChangelogModal />
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

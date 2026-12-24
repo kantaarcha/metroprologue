@@ -5,11 +5,13 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronUp,
+  Download,
   Flag,
   Layers,
   Navigation,
   Trash2,
 } from 'lucide-react';
+import { exportSingleLineJson } from '../utils/backup';
 import {
   getActiveStationList,
   getLineStationIds,
@@ -536,14 +538,29 @@ export function RouteInspector() {
 
             {renderActiveLineAnalytics(activeLine)}
 
-            <button
-              type="button"
-              className="mp-btn-ghost mp-tt-trigger"
-              onClick={() => openTimetable(activeLine.id)}
-            >
-              <CalendarClock size={14} />
-              <span>{t.stationCard.openTimetable}</span>
-            </button>
+            <div className="mp-line-action-pair">
+              <button
+                type="button"
+                className="mp-btn-ghost mp-tt-trigger"
+                onClick={() => openTimetable(activeLine.id)}
+              >
+                <CalendarClock size={14} />
+                <span>{t.stationCard.openTimetable}</span>
+              </button>
+              <button
+                type="button"
+                className="mp-btn-ghost"
+                title={
+                  language === 'th'
+                    ? 'ส่งออกเฉพาะสายนี้เป็นไฟล์ JSON'
+                    : 'Export this line as JSON'
+                }
+                onClick={() => exportSingleLineJson(activeLine, stations, transfers)}
+              >
+                <Download size={14} />
+                <span>JSON</span>
+              </button>
+            </div>
 
             {/* Full Editable Line Details */}
             <div className="mp-control-block">

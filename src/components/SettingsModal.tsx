@@ -1,4 +1,4 @@
-import { Globe, Palette, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
+import { Globe, Palette, RotateCcw, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getActiveStationList,
   getLinesPassingStation,
@@ -12,6 +12,7 @@ import {
   APPEARANCE_PRESETS,
   type AppearancePresetId,
 } from '../constants/appearance';
+import { getAutoBackupMeta, loadAutoBackup } from '../utils/backup';
 import { AnimatedNumber } from './AnimatedNumber';
 
 export function SettingsModal() {
@@ -323,6 +324,44 @@ export function SettingsModal() {
               </button>
             </div>
           </section>
+
+          {(() => {
+            const meta = getAutoBackupMeta();
+            if (!meta) return null;
+            const timeStr = new Date(meta.savedAt).toLocaleString(
+              language === 'th' ? 'th-TH' : 'en-US',
+              { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }
+            );
+            return (
+              <div className="mp-setting-row">
+                <span style={{ fontSize: 12 }}>
+                  {language === 'th'
+                    ? `สำรองอัตโนมัติ: ${timeStr} (${meta.lineCount} สาย)`
+                    : `Auto-backup: ${timeStr} (${meta.lineCount} lines)`}
+                </span>
+                <button
+                  type="button"
+                  className="mp-btn-ghost"
+                  style={{ height: 30, fontSize: 11.5, gap: 4 }}
+                  onClick={() => {
+                    const data = loadAutoBackup();
+                    if (!data) return;
+                    const msg =
+                      language === 'th'
+                        ? 'กู้คืนข้อมูลจากจุดสำรองอัตโนมัติล่าสุดหรือไม่?'
+                        : 'Restore network from the latest auto-backup snapshot?';
+                    if (window.confirm(msg)) {
+                      useTransitStore.getState().importProjectData(data);
+                      setSettingsOpen(false);
+                    }
+                  }}
+                >
+                  <RotateCcw size={13} />
+                  <span>{language === 'th' ? 'กู้คืน' : 'Restore'}</span>
+                </button>
+              </div>
+            );
+          })()}
 
           <button
             type="button"
