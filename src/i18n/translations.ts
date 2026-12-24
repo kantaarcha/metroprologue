@@ -17,6 +17,11 @@ export const TRANSLATIONS: Record<
       play: string;
       pause: string;
       speed: string;
+      exportPng: string;
+      exportJson: string;
+      importJson: string;
+      jumpCity: string;
+      importError: string;
     };
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
@@ -104,6 +109,11 @@ export const TRANSLATIONS: Record<
       play: 'เล่นรถวิ่ง',
       pause: 'หยุดชั่วคราว',
       speed: 'ความเร็ว',
+      exportPng: 'บันทึก PNG',
+      exportJson: 'ส่งออก JSON',
+      importJson: 'นำเข้า JSON',
+      jumpCity: 'ไปที่เมือง',
+      importError: 'ไฟล์ JSON ไม่ถูกต้อง หรือไม่ตรงรูปแบบ metroprologue (schemaVersion: 1)',
     },
     modes: {
       train: 'รถไฟ',
@@ -204,6 +214,11 @@ export const TRANSLATIONS: Record<
       play: 'Play vehicles',
       pause: 'Pause vehicles',
       speed: 'Speed',
+      exportPng: 'Export PNG',
+      exportJson: 'Export JSON',
+      importJson: 'Import JSON',
+      jumpCity: 'Jump to city',
+      importError: 'Invalid JSON file or unsupported metroprologue schema (expected schemaVersion: 1).',
     },
     modes: {
       train: 'Train',

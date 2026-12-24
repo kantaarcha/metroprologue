@@ -1214,4 +1214,33 @@ textarea {
   }
 }
 
+/* City Quick-Jump Selector */
+.mp-city-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  color: var(--text-secondary);
+}
+
+.mp-city-select {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.mp-city-select option {
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+}
+
+
 

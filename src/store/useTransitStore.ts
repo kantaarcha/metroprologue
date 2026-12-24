@@ -102,7 +102,8 @@ interface TransitState {
   ) => void;
   removeWaypoint: (lineId: string, segmentId: string, waypointIndex: number) => void;
 
-  // Reset
+  // Reset & Import
+  importProjectData: (raw: unknown) => boolean;
   clearAll: () => void;
 }
 
@@ -620,6 +621,29 @@ export const useTransitStore = create<TransitState>()(
             },
           };
         });
+      },
+
+      importProjectData: (raw) => {
+        if (!raw || typeof raw !== 'object') return false;
+        const data = raw as Record<string, unknown>;
+        if (
+          data.schemaVersion !== 1 ||
+          typeof data.stations !== 'object' ||
+          data.stations === null ||
+          typeof data.lines !== 'object' ||
+          data.lines === null
+        ) {
+          return false;
+        }
+        const stations = data.stations as Record<string, Station>;
+        const lines = data.lines as Record<string, TransitLine>;
+        set({
+          stations,
+          lines,
+          activeLineId: Object.keys(lines)[0] ?? null,
+          selectedStationId: null,
+        });
+        return true;
       },
 
       clearAll: () =>

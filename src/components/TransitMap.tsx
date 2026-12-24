@@ -21,6 +21,7 @@ import {
   smoothPolyline,
 } from '../utils/geometry';
 import { TRANSLATIONS } from '../i18n/translations';
+import { registerMapInstance } from '../utils/mapBridge';
 
 const STYLE_URLS: Record<MapTheme, string> = {
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
@@ -304,8 +305,10 @@ export function TransitMap() {
     });
 
     mapRef.current = map;
+    registerMapInstance(map);
 
     return () => {
+      registerMapInstance(null);
       stationMarkersRef.current.forEach((m) => m.remove());
       stationMarkersRef.current.clear();
       waypointMarkersRef.current.forEach((m) => m.remove());

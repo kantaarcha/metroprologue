@@ -1,8 +1,12 @@
+import { useRef } from 'react';
 import {
+  Download,
   Eye,
   EyeOff,
   GitBranch,
   Globe,
+  ImageDown,
+  MapPin,
   Moon,
   MousePointer2,
   PanelRight,
@@ -11,12 +15,18 @@ import {
   PlusCircle,
   Sun,
   TrainFront,
+  Upload,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { ToolMode } from '../types/transit';
+import { CITY_PRESETS } from '../constants/places';
+import { exportMapToPng } from '../utils/exportPng';
+import { flyToLocation, getMapInstance } from '../utils/mapBridge';
+import type { ToolMode, TransitProjectData } from '../types/transit';
 
 export function TopBar() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const language = useTransitStore((s) => s.language);
   const theme = useTransitStore((s) => s.theme);
   const toolMode = useTransitStore((s) => s.toolMode);
@@ -32,6 +42,7 @@ export function TopBar() {
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
+  const importProjectData = useTransitStore((s) => s.importProjectData);
 
   const t = TRANSLATIONS[language];
 
@@ -40,6 +51,61 @@ export function TopBar() {
     { id: 'draw', label: t.tools.draw, icon: <PlusCircle size={16} /> },
     { id: 'waypoint', label: t.tools.waypoint, icon: <GitBranch size={16} /> },
   ];
+
+  const handleExportPng = () => {
+    const map = getMapInstance();
+    if (!map) return;
+    const state = useTransitStore.getState();
+    exportMapToPng({
+      map,
+      lines: state.lines,
+      stations: state.stations,
+      modeFilters: state.modeFilters,
+      theme: state.theme,
+    });
+  };
+
+  const handleExportJson = () => {
+    const state = useTransitStore.getState();
+    const payload: TransitProjectData = {
+      schemaVersion: 1,
+      stations: state.stations,
+      lines: state.lines,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'metroprologue-network.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const ok = importProjectData(parsed);
+      if (!ok) {
+        window.alert(t.tools.importError);
+      }
+    } catch {
+      window.alert(t.tools.importError);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleJumpCity = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const city = CITY_PRESETS.find((c) => c.id === e.target.value);
+    if (city) {
+      flyToLocation(city.center, city.zoom);
+    }
+  };
 
   return (
     <header className="mp-topbar">
@@ -69,6 +135,22 @@ export function TopBar() {
       </div>
 
       <div className="mp-topbar-actions">
+        <div className="mp-city-select-wrap mp-hide-md" title={t.tools.jumpCity}>
+          <MapPin size={14} />
+          <select
+            className="mp-city-select"
+            defaultValue="bkk"
+            onChange={handleJumpCity}
+            aria-label={t.tools.jumpCity}
+          >
+            {CITY_PRESETS.map((city) => (
+              <option key={city.id} value={city.id}>
+                {language === 'th' ? city.nameTh : city.nameEn}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="mp-sim-control">
           <button
             type="button"
@@ -90,6 +172,40 @@ export function TopBar() {
           />
           <span className="mp-speed-label mp-hide-sm">{simSpeed}x</span>
         </div>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          onClick={handleExportPng}
+          title={t.tools.exportPng}
+        >
+          <ImageDown size={16} />
+        </button>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          onClick={handleExportJson}
+          title={t.tools.exportJson}
+        >
+          <Download size={16} />
+        </button>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          onClick={() => fileInputRef.current?.click()}
+          title={t.tools.importJson}
+        >
+          <Upload size={16} />
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          style={{ display: 'none' }}
+          onChange={handleImportJson}
+        />
 
         <button
           type="button"
