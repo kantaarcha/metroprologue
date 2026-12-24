@@ -17,6 +17,7 @@ import {
   Play,
   PlusCircle,
   Redo2,
+  Search,
   Settings,
   Undo2,
   Upload,
@@ -30,7 +31,13 @@ import { flyToLocation, getMapInstance } from '../utils/mapBridge';
 import { formatClockHHMM } from '../utils/clock';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
-export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }) {
+export function TopBar({
+  onEnterFullscreen,
+  onOpenSearch,
+}: {
+  onEnterFullscreen?: () => void;
+  onOpenSearch?: () => void;
+}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<HTMLDivElement | null>(null);
@@ -265,6 +272,21 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
         </div>
 
         <div className="mp-tb-divider mp-hide-sm" />
+
+        {onOpenSearch && (
+          <button
+            type="button"
+            className="mp-icon-btn"
+            onClick={onOpenSearch}
+            title={
+              language === 'th'
+                ? 'ค้นหาสถานีหรือสาย (Ctrl+K)'
+                : 'Quick search stations or lines (Ctrl+K)'
+            }
+          >
+            <Search size={14} />
+          </button>
+        )}
 
         <button
           type="button"

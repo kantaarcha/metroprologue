@@ -20,6 +20,8 @@ import {
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 
+import { flyToLocation } from '../utils/mapBridge';
+
 interface DepartureBoardModalProps {
   open: boolean;
   stationId: string;
@@ -31,6 +33,7 @@ type BoardDirection = 'departures' | 'arrivals';
 
 interface BoardRow {
   key: string;
+  lineId: string;
   sortMin: number;
   timeDisplay: string;
   delayedFrom?: string;
@@ -64,6 +67,7 @@ export function DepartureBoardModal({
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
 
   const [boardLang, setBoardLang] = useState<'th' | 'en'>(language);
   const [direction, setDirection] = useState<BoardDirection>('departures');
@@ -86,7 +90,7 @@ export function DepartureBoardModal({
     const normClock = ((Math.floor(clockMinutes) % 1440) + 1440) % 1440;
     const out: BoardRow[] = [];
 
-    passingLines.forEach((line) => {
+    passingLines.forEach((line, lineIdx) => {
       const group = getFilterGroup(line.mode);
       const orderedIds = getLineStationIds(line);
       const stIdx = orderedIds.indexOf(station.id);
@@ -98,13 +102,21 @@ export function DepartureBoardModal({
       const lineName =
         (boardLang === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
 
+      // Custom platforms (e.g., A1, B2, C) always win; fallback numbers avoid colliding across lines
       const getPlatform = (dir: 'outbound' | 'return') => {
         const found = station.platforms?.find(
           (p) => p.lineId === line.id && (p.direction ?? 'outbound') === dir
         );
         if (found?.platform) return found.platform;
-        return dir === 'outbound' ? '1' : '2';
+        const base = lineIdx * 2;
+        return dir === 'outbound' ? String(base + 1) : String(base + 2);
       };
+
+      const isTerminus = stIdx === 0 || stIdx === orderedIds.length - 1;
+      const dwellMin = isTerminus
+        ? 0
+        : Math.max(0, Math.round(station.dwellMinutes ?? (line.mode === 'train' ? 2 : 0)));
+      const dirAdjust = direction === 'arrivals' ? -dwellMin : 0;
 
       // Scheduled trips (Train or any line with customTrips)
       if (line.customTrips && line.customTrips.length > 0) {
@@ -140,7 +152,11 @@ export function DepartureBoardModal({
                 (orderedIds.length - 1)
               : 0;
           const schedMinHere =
-            (baseD + Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur)))) % 1440;
+            (baseD +
+              Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur))) +
+              dirAdjust +
+              1440) %
+            1440;
           const effMinHere = (schedMinHere + delay) % 1440;
 
           const rawDiff = effMinHere - normClock;
@@ -198,6 +214,7 @@ export function DepartureBoardModal({
 
           out.push({
             key: `${line.id}_${tr.id}_${direction}`,
+            lineId: line.id,
             sortMin: diff,
             timeDisplay: formatClockHHMM(effMinHere),
             delayedFrom: delay > 0 ? formatClockHHMM(schedMinHere) : undefined,
@@ -238,6 +255,7 @@ export function DepartureBoardModal({
         if (dep.status === 'closed') {
           out.push({
             key: `${line.id}_${dir}_closed`,
+            lineId: line.id,
             sortMin: 9999,
             timeDisplay: dep.firstDeparture,
             serviceBadge: line.routeNumber || line.code || '•',
@@ -256,8 +274,9 @@ export function DepartureBoardModal({
         }
 
         dep.times.slice(0, 2).forEach((tStr, idx) => {
-          const m = parseHHMMToMinutes(tStr);
-          if (m === null) return;
+          const parsedM = parseHHMMToMinutes(tStr);
+          if (parsedM === null) return;
+          const m = (parsedM + dirAdjust + 1440) % 1440;
           const rawDiff = m - normClock;
           const diff = rawDiff < -720 ? rawDiff + 1440 : rawDiff > 720 ? rawDiff - 1440 : rawDiff;
           const isSoon = diff <= 1;
@@ -270,8 +289,9 @@ export function DepartureBoardModal({
               : `${diff} min`;
           out.push({
             key: `${line.id}_${dir}_${idx}_${tStr}`,
+            lineId: line.id,
             sortMin: diff,
-            timeDisplay: tStr,
+            timeDisplay: formatClockHHMM(m),
             countdown,
             serviceBadge: line.routeNumber || line.code || '•',
             badgeColor: line.color,
@@ -431,7 +451,30 @@ export function DepartureBoardModal({
               </div>
             ) : (
               rows.map((r) => (
-                <div key={r.key} className={`mp-pid-row is-${r.statusKind}`}>
+                <div
+                  key={r.key}
+                  className={`mp-pid-row is-${r.statusKind} is-clickable`}
+                  role="button"
+                  tabIndex={0}
+                  title={
+                    boardLang === 'th'
+                      ? 'คลิกเพื่อเลือกสายนี้และโฟกัสบนแผนที่'
+                      : 'Click to select this line on the map'
+                  }
+                  onClick={() => {
+                    setActiveLineId(r.lineId);
+                    onClose();
+                    flyToLocation(station.coordinates, 13.5);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveLineId(r.lineId);
+                      onClose();
+                      flyToLocation(station.coordinates, 13.5);
+                    }
+                  }}
+                >
                   <div className="mp-pid-time">
                     <strong>{r.timeDisplay}</strong>
                     {r.delayedFrom && (

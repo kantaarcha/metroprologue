@@ -4967,6 +4967,28 @@ button.mp-wf-pill:hover {
   color: #fde047;
   background: rgba(250, 204, 21, 0.14);
   border: 1px solid rgba(250, 204, 21, 0.38);
+  animation: mp-pid-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes mp-pid-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.25);
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow: 0 0 8px 1px rgba(250, 204, 21, 0.38);
+  }
+}
+
+.mp-pid-row.is-clickable {
+  cursor: pointer;
+}
+
+.mp-tt-trip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .mp-pid-status.is-delayed {

@@ -178,7 +178,12 @@ export function App() {
         isFullscreen && fullscreenLinesOpen ? 'has-fs-left-open' : ''
       } ${isFullscreen && rightPanelOpen ? 'has-fs-right-open' : ''}`}
     >
-      {!isFullscreen && <TopBar onEnterFullscreen={enterFullscreen} />}
+      {!isFullscreen && (
+        <TopBar
+          onEnterFullscreen={enterFullscreen}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+      )}
       <main className="mp-workspace">
         {(!isFullscreen || fullscreenLinesOpen) && (
           <div className={isFullscreen ? 'mp-fs-drawer is-left' : 'mp-panel-slot'}>

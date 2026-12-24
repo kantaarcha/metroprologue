@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.18.2';
-export const CURRENT_PATCH = 'PATCH 18C';
+export const APP_VERSION = 'v0.19.0';
+export const CURRENT_PATCH = 'PATCH 19A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19A',
+    version: 'v0.19.0',
+    titleTh: 'เก็บงานป้ายไฟ LED (ชานชาลาอัตโนมัติ, ไฟกระพริบ, คลิกแถวได้) & คัดลอกเที่ยวรถไฟ',
+    titleEn: 'LED board polish (auto platforms, boarding pulse, clickable rows) & trip duplication',
+    notesTh: [
+      'รันเลขชานชาลาอัตโนมัติไม่ให้ชน 1/2 เมื่อยังไม่ได้ตั้งค่า (และยังคงเลข/ตัวอักษรที่ผู้ใช้ตั้งเอง เช่น A, B1, C2 ไว้เสมอ)',
+      'เพิ่มแอนิเมชันกระพริบเบา ๆ ที่สถานะ “กำลังเทียบ / กำลังเข้า” และแยกเวลาขาเข้า–ขาออกตาม dwellMinutes ของสถานี',
+      'คลิกแถวบนป้ายไฟ LED เพื่อเลือกสายและบินกล้องไปยังสถานีนั้นได้ทันที',
+      'เพิ่มปุ่มคัดลอกเที่ยว (Duplicate +1 ชม.) ใน TimetableModal เพื่อกรอกตารางรถไฟหลายขบวนเร็วขึ้น',
+      'เพิ่มปุ่มค้นหาด่วน (Ctrl+K) บน TopBar ให้หาง่ายขึ้น',
+    ],
+    notesEn: [
+      'Auto-assigned non-colliding fallback platforms (1–2, 3–4, 5–6) while always preserving custom platform labels like A, B1, or C2',
+      'Added gentle pulsing animation for Boarding/Arriving status and synced arrival vs departure times using station dwellMinutes',
+      'Clicking any row on the LED Departure Board selects that line and focuses the map on the station',
+      'Added 1-click Duplicate Trip (+1 hr) button in TimetableModal for faster multi-trip train scheduling',
+      'Added a compact Quick Search (Ctrl+K) button to TopBar for discoverability',
+    ],
+  },
   {
     patch: 'PATCH 18C',
     version: 'v0.18.2',

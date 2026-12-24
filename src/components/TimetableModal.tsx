@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, CalendarClock, Clock, Info, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, CalendarClock, Clock, Copy, Info, Plus, Trash2, X } from 'lucide-react';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import {
   computeStationOffsetMin,
@@ -94,6 +94,24 @@ export function TimetableModal() {
     if (!activeLine) return;
     updateLine(activeLine.id, {
       customTrips: (activeLine.customTrips ?? []).filter((tr) => tr.id !== tripId),
+    });
+  };
+
+  const handleDuplicateTrip = (tr: ScheduledTrip) => {
+    if (!activeLine) return;
+    const d = parseHHMMToMinutes(tr.departTime);
+    const a = parseHHMMToMinutes(tr.arriveTime);
+    const nextDepart = d !== null ? formatClockHHMM((d + 60) % 1440) : tr.departTime;
+    const nextArrive = a !== null ? formatClockHHMM((a + 60) % 1440) : tr.arriveTime;
+    const clone: ScheduledTrip = {
+      ...tr,
+      id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      departTime: nextDepart,
+      arriveTime: nextArrive,
+      delayMinutes: undefined,
+    };
+    updateLine(activeLine.id, {
+      customTrips: [...(activeLine.customTrips ?? []), clone],
     });
   };
 
@@ -601,14 +619,28 @@ export function TimetableModal() {
                           ) : (
                             <span className="mp-tt-trip-dur">{dur || '—'}</span>
                           )}
-                          <button
-                            type="button"
-                            className="mp-mini-btn mp-danger-btn"
-                            onClick={() => handleRemoveTrip(tr.id)}
-                            title={language === 'th' ? 'ลบเที่ยวนี้' : 'Delete trip'}
-                          >
-                            <Trash2 size={12} />
-                          </button>
+                          <div className="mp-tt-trip-actions">
+                            <button
+                              type="button"
+                              className="mp-mini-btn"
+                              onClick={() => handleDuplicateTrip(tr)}
+                              title={
+                                language === 'th'
+                                  ? 'คัดลอกเที่ยวนี้ (+1 ชม.)'
+                                  : 'Duplicate trip (+1 hr)'
+                              }
+                            >
+                              <Copy size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              className="mp-mini-btn mp-danger-btn"
+                              onClick={() => handleRemoveTrip(tr.id)}
+                              title={language === 'th' ? 'ลบเที่ยวนี้' : 'Delete trip'}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
                         </div>
                       );
                     })}
