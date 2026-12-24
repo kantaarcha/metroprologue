@@ -153,7 +153,7 @@ export function StationCard() {
           </div>
         </div>
 
-        {/* Platforms, Door Side & Simulated Next Departures */}
+        {/* Platforms (Outbound & Return), Door Side & Live Timetable Departures */}
         <div className="mp-card-section">
           <div className="mp-section-label">
             <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
@@ -161,13 +161,29 @@ export function StationCard() {
           </div>
           <div className="mp-platform-list">
             {passingLines.map((line) => {
-              const info = station.platforms?.find((p) => p.lineId === line.id) ?? {
+              const distKm = lineDistanceKm(line, stations);
+              const dirIds = getLineStationIds(line);
+              const originSt = dirIds[0] ? stations[dirIds[0]] : undefined;
+              const destSt =
+                dirIds.length > 1 ? stations[dirIds[dirIds.length - 1]] : undefined;
+
+              const outInfo = station.platforms?.find(
+                (p) => p.lineId === line.id && (p.direction ?? 'outbound') === 'outbound'
+              ) ?? {
                 lineId: line.id,
+                direction: 'outbound' as const,
                 platform: '1',
                 doorSide: 'left' as DoorSide,
               };
-              const distKm = lineDistanceKm(line, stations);
-              const dirIds = getLineStationIds(line);
+              const retInfo = station.platforms?.find(
+                (p) => p.lineId === line.id && p.direction === 'return'
+              ) ?? {
+                lineId: line.id,
+                direction: 'return' as const,
+                platform: '2',
+                doorSide: 'left' as DoorSide,
+              };
+
               const offsetMin = computeStationOffsetMin(
                 line,
                 stations,
@@ -184,47 +200,117 @@ export function StationCard() {
                 offsetMin
               );
 
+              const destName = destSt
+                ? `${destSt.code} ${language === 'th' ? destSt.nameTh : destSt.nameEn}`
+                : '';
+              const origName = originSt
+                ? `${originSt.code} ${language === 'th' ? originSt.nameTh : originSt.nameEn}`
+                : '';
+
               return (
                 <div key={line.id} className="mp-platform-item">
-                  <div className="mp-platform-row">
+                  <div className="mp-pf-line-head">
                     <span
                       className="mp-passing-chip"
                       style={{ backgroundColor: line.color }}
                     >
                       {line.code}
                     </span>
-                    <input
-                      type="text"
-                      className="mp-input mp-pf-input"
-                      value={info.platform}
-                      placeholder={t.stationCard.platformLabel}
-                      onChange={(e) =>
-                        upsertStationPlatform(
-                          station.id,
-                          line.id,
-                          e.target.value,
-                          info.doorSide
-                        )
-                      }
-                      maxLength={6}
-                    />
-                    <select
-                      className="mp-select-input mp-door-select"
-                      value={info.doorSide}
-                      onChange={(e) =>
-                        upsertStationPlatform(
-                          station.id,
-                          line.id,
-                          info.platform,
-                          e.target.value as DoorSide
-                        )
-                      }
-                    >
-                      <option value="left">{t.stationCard.doorLeft}</option>
-                      <option value="right">{t.stationCard.doorRight}</option>
-                      <option value="both">{t.stationCard.doorBoth}</option>
-                    </select>
+                    {originSt && destSt && (
+                      <span className="mp-pf-terminus">
+                        {originSt.code} ↔ {destSt.code}
+                      </span>
+                    )}
                   </div>
+
+                  {/* Outbound direction (→ Destination) */}
+                  <div className="mp-pf-dir-block">
+                    <span className="mp-pf-dir-label">
+                      {language === 'th' ? 'ขาไป' : 'Outbound'}
+                      {destName ? ` → ${destName}` : ''}
+                    </span>
+                    <div className="mp-platform-row">
+                      <input
+                        type="text"
+                        className="mp-input mp-pf-input"
+                        value={outInfo.platform}
+                        placeholder={t.stationCard.platformLabel}
+                        onChange={(e) =>
+                          upsertStationPlatform(
+                            station.id,
+                            line.id,
+                            e.target.value,
+                            outInfo.doorSide,
+                            'outbound'
+                          )
+                        }
+                        maxLength={6}
+                      />
+                      <select
+                        className="mp-select-input mp-door-select"
+                        value={outInfo.doorSide}
+                        onChange={(e) =>
+                          upsertStationPlatform(
+                            station.id,
+                            line.id,
+                            outInfo.platform,
+                            e.target.value as DoorSide,
+                            'outbound'
+                          )
+                        }
+                      >
+                        <option value="left">{t.stationCard.doorLeft}</option>
+                        <option value="right">{t.stationCard.doorRight}</option>
+                        <option value="both">{t.stationCard.doorBoth}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Return direction (→ Origin) */}
+                  {dirIds.length >= 2 && (
+                    <div className="mp-pf-dir-block">
+                      <span className="mp-pf-dir-label">
+                        {language === 'th' ? 'ขากลับ' : 'Return'}
+                        {origName ? ` → ${origName}` : ''}
+                      </span>
+                      <div className="mp-platform-row">
+                        <input
+                          type="text"
+                          className="mp-input mp-pf-input"
+                          value={retInfo.platform}
+                          placeholder={t.stationCard.platformLabel}
+                          onChange={(e) =>
+                            upsertStationPlatform(
+                              station.id,
+                              line.id,
+                              e.target.value,
+                              retInfo.doorSide,
+                              'return'
+                            )
+                          }
+                          maxLength={6}
+                        />
+                        <select
+                          className="mp-select-input mp-door-select"
+                          value={retInfo.doorSide}
+                          onChange={(e) =>
+                            upsertStationPlatform(
+                              station.id,
+                              line.id,
+                              retInfo.platform,
+                              e.target.value as DoorSide,
+                              'return'
+                            )
+                          }
+                        >
+                          <option value="left">{t.stationCard.doorLeft}</option>
+                          <option value="right">{t.stationCard.doorRight}</option>
+                          <option value="both">{t.stationCard.doorBoth}</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mp-departures-row">
                     {depInfo.status === 'closed' ? (
                       <span className="mp-dep-closed">

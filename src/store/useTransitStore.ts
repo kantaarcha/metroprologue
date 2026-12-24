@@ -9,6 +9,7 @@ import {
   type LngLat,
   type MapStyle,
   type MapTheme,
+  type PlatformDirection,
   type RouteSegment,
   type Station,
   type ToolMode,
@@ -179,7 +180,8 @@ interface TransitState {
     stationId: string,
     lineId: string,
     platform: string,
-    doorSide: DoorSide
+    doorSide: DoorSide,
+    direction?: PlatformDirection
   ) => void;
   addStationExit: (stationId: string, label: string, description?: string) => void;
   quickAddExits1234: (stationId: string) => void;
@@ -959,17 +961,19 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
-      upsertStationPlatform: (stationId, lineId, platform, doorSide) => {
+      upsertStationPlatform: (stationId, lineId, platform, doorSide, direction = 'outbound') => {
         set((s) => {
           const st = s.stations[stationId];
           if (!st) return s;
           const existing = st.platforms ?? [];
-          const idx = existing.findIndex((p) => p.lineId === lineId);
+          const idx = existing.findIndex(
+            (p) => p.lineId === lineId && (p.direction ?? 'outbound') === direction
+          );
           const next = [...existing];
           if (idx >= 0) {
-            next[idx] = { lineId, platform, doorSide };
+            next[idx] = { lineId, direction, platform, doorSide };
           } else {
-            next.push({ lineId, platform, doorSide });
+            next.push({ lineId, direction, platform, doorSide });
           }
           return {
             stations: {

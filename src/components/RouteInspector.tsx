@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   CalendarClock,
   ChevronDown,
   ChevronUp,
@@ -58,6 +59,7 @@ export function RouteInspector() {
   const [rangeToId, setRangeToId] = useState('');
   const [rangeGrade, setRangeGrade] = useState<TrackGrade>('elevated');
   const [showPerSegment, setShowPerSegment] = useState(false);
+  const [reverseDiagram, setReverseDiagram] = useState(false);
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -94,14 +96,22 @@ export function RouteInspector() {
     formatDistanceValue(lineDistanceKm(line, stations), distanceUnit);
 
   const renderActiveLineAnalytics = (line: TransitLine) => {
-    const stationIds = getLineStationIds(line);
+    const rawStationIds = getLineStationIds(line);
+    const uniqueCount = new Set(rawStationIds).size;
+    const orderedIds = reverseDiagram ? [...rawStationIds].reverse() : rawStationIds;
+    const originSt = orderedIds[0] ? stations[orderedIds[0]] : undefined;
+    const destSt =
+      orderedIds.length > 1
+        ? stations[orderedIds[orderedIds.length - 1]]
+        : undefined;
+
     const totalKm = lineDistanceKm(line, stations);
     const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
     const travelMin = totalKm > 0 ? Math.max(1, Math.round((totalKm / speedKmh) * 60)) : 0;
     const vehicles = line.vehicleCount ?? 2;
     const roundTripMin = Math.max(6, ((Math.max(1, totalKm) * 2) / speedKmh) * 60);
     const headwayMin = vehicles > 0 ? Math.max(2, Math.round(roundTripMin / vehicles)) : 0;
-    const hubsOnLine = stationIds.filter(
+    const hubsOnLine = Array.from(new Set(rawStationIds)).filter(
       (id) => getLinesPassingStation(lines, id).length >= 2
     ).length;
     const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
@@ -115,7 +125,7 @@ export function RouteInspector() {
       <div className="mp-control-block mp-analytics-card">
         <div className="mp-analytics-grid">
           <div className="mp-stat-box">
-            <span className="mp-stat-num">{stationIds.length}</span>
+            <span className="mp-stat-num">{uniqueCount}</span>
             <span className="mp-stat-lbl">{t.sidebar.stationsCount}</span>
           </div>
           <div className="mp-stat-box">
@@ -131,8 +141,12 @@ export function RouteInspector() {
             <span className="mp-stat-lbl">{language === 'th' ? 'ความถี่' : 'Headway'}</span>
           </div>
         </div>
+
         {realSegs.length > 0 && (
-          <div className="mp-grade-bar-visual" title={`Elevated ${elCount} · At-grade ${agCount} · Underground ${ugCount}`}>
+          <div
+            className="mp-grade-bar-visual"
+            title={`Elevated ${elCount} · At-grade ${agCount} · Underground ${ugCount}`}
+          >
             {elCount > 0 && (
               <span className="mp-gb-el" style={{ width: `${(elCount / segTotal) * 100}%` }} />
             )}
@@ -144,30 +158,99 @@ export function RouteInspector() {
             )}
           </div>
         )}
-        <div className="mp-analytics-foot">
+
+        <div className="mp-analytics-meta-row">
           <span>
             {totalWaypoints} {t.inspector.waypointsCount}
           </span>
-          {stationIds.length > 0 && (
-            <div className="mp-st-seq">
-              {stationIds.map((sid) => {
+          {originSt && destSt && (
+            <button
+              type="button"
+              className="mp-link-btn mp-dir-swap-btn"
+              onClick={() => setReverseDiagram((v) => !v)}
+              title={language === 'th' ? 'สลับทิศทาง ขาไป / ขากลับ' : 'Reverse direction'}
+            >
+              <ArrowLeftRight size={12} />
+              <span>{reverseDiagram ? (language === 'th' ? 'ขากลับ' : 'Return') : (language === 'th' ? 'ขาไป' : 'Outbound')}</span>
+            </button>
+          )}
+        </div>
+
+        {orderedIds.length > 0 && (
+          <div className="mp-vline-wrap">
+            {originSt && destSt && (
+              <div className="mp-vline-terminus-bar">
+                <span>
+                  {originSt.code} ({language === 'th' ? originSt.nameTh : originSt.nameEn})
+                </span>
+                <strong>→</strong>
+                <span>
+                  {destSt.code} ({language === 'th' ? destSt.nameTh : destSt.nameEn})
+                </span>
+              </div>
+            )}
+
+            <div className="mp-vline-list">
+              {orderedIds.map((sid, idx) => {
                 const st = stations[sid];
                 if (!st) return null;
+                const isFirst = idx === 0;
+                const isLast = idx === orderedIds.length - 1;
+                const passing = getLinesPassingStation(lines, sid);
+                const isHub = passing.length >= 2;
+
                 return (
                   <button
-                    key={sid}
+                    key={`${sid}-${idx}`}
                     type="button"
-                    className="mp-seq-chip"
+                    className="mp-vline-row"
                     onClick={() => setSelectedStationId(sid)}
-                    title={`${st.code} · ${st.nameTh}`}
                   >
-                    {st.code}
+                    <span className="mp-vline-track">
+                      {!isFirst && (
+                        <i
+                          className="mp-vline-seg is-top"
+                          style={{ backgroundColor: line.color }}
+                        />
+                      )}
+                      {!isLast && (
+                        <i
+                          className="mp-vline-seg is-bottom"
+                          style={{ backgroundColor: line.color }}
+                        />
+                      )}
+                      <span
+                        className={`mp-vline-dot ${isHub ? 'is-hub' : ''} ${isFirst || isLast ? 'is-end' : ''}`}
+                        style={{
+                          borderColor: line.color,
+                          backgroundColor: isFirst || isLast ? line.color : undefined,
+                        }}
+                      />
+                    </span>
+
+                    <span className="mp-vline-content">
+                      <span className="mp-vline-code">{st.code}</span>
+                      <span className="mp-vline-name">
+                        {language === 'th' ? st.nameTh : st.nameEn}
+                      </span>
+                      {(isFirst || isLast) && orderedIds.length >= 2 && (
+                        <span className="mp-vline-tag">
+                          {isFirst
+                            ? language === 'th'
+                              ? 'ต้นทาง'
+                              : 'Origin'
+                            : language === 'th'
+                              ? 'ปลายทาง'
+                              : 'Dest.'}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   };

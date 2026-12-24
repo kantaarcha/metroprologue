@@ -29,6 +29,8 @@ import {
   splitPipeLines,
   stripPipeBreaks,
 } from '../utils/textBreak';
+import { resolveTimetableProfile } from '../constants/timetables';
+import { isServiceOperating } from '../utils/clock';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -666,6 +668,8 @@ export function TransitMap() {
 
         Object.values(state.lines).forEach((line) => {
           if (!isLineShown(line, state.modeFilters)) return;
+          const profile = resolveTimetableProfile(line);
+          if (!isServiceOperating(profile, state.clockMinutes)) return;
           const count = line.vehicleCount ?? 2;
           if (count <= 0) return;
 

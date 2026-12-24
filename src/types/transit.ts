@@ -25,9 +25,11 @@ export type MapStyle = 'light' | 'dark' | 'satellite';
 export type LngLat = [number, number];
 
 export type DoorSide = 'left' | 'right' | 'both';
+export type PlatformDirection = 'outbound' | 'return';
 
 export interface StationPlatformInfo {
   lineId: string;
+  direction?: PlatformDirection;
   platform: string;
   doorSide: DoorSide;
 }

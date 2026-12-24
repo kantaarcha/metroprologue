@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.9.1';
-export const CURRENT_PATCH = 'PATCH 9B';
+export const APP_VERSION = 'v0.10.0';
+export const CURRENT_PATCH = 'PATCH 10A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 10A',
+    version: 'v0.10.0',
+    titleTh: 'แผนผังสายแนวตั้ง ต้นทาง–ปลายทาง, ชานชาลาไป–กลับ & ซิงก์รถวิ่งกับเวลาจริง',
+    titleEn: 'Vertical line schematic, outbound/return platforms & timetable-synced vehicles',
+    notesTh: [
+      'เปลี่ยนรายการปุ่มรหัสสถานี (E8, E9, N3...) ในหน้าต่างรายละเอียดสายเป็น “แผนผังสายรถไฟฟ้าแนวตั้ง” แสดงเรียงตามลำดับจริง พร้อมชื่อสถานี จุดเชื่อมต่อ และปุ่มสลับทิศทาง ขาไป / ขากลับ',
+      'แยกชานชาลาและฝั่งประตูเปิดในการ์ดสถานีเป็นทั้ง “ขาไป (→ ปลายทาง)” และ “ขากลับ (→ ต้นทาง)” เพื่อป้องกันความสับสน',
+      'ซิงก์การวิ่งของขบวนรถ/เรือบนแผนที่ให้ตรงกับเวลาเปิด–ปิดให้บริการจริง (เช่น ตี 2 รถไฟฟ้า/รถไฟจะหยุดวิ่งและหายจากแผนที่อัตโนมัติ)',
+      'ตรวจสอบและปรับตัวนับสถานีในหน้ารายละเอียดสายให้ตัดรหัสซ้ำทั้งหมด',
+    ],
+    notesEn: [
+      'Replaced horizontal station-code pills with a vertical transit-line schematic showing full station names, interchange rings, termini, and a direction toggle',
+      'Split Station Card platforms and door-side selectors into separate Outbound and Return directions with explicit destination names',
+      'Synced live animated vehicles on the map with real timetable operating hours so vehicles stop running during closed hours (e.g. 02:00 AM)',
+      'Deduplicated station and hub counters in RouteInspector analytics',
+    ],
+  },
   {
     patch: 'PATCH 9B',
     version: 'v0.9.1',
