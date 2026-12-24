@@ -238,6 +238,35 @@ export function isLineShown(
   return line.visible && (modeFilters[line.mode] ?? true);
 }
 
+/**
+ * Removes any station records not referenced by any line segment so phantom
+ * orphaned stations from older sessions or edits never inflate counts.
+ */
+export function pruneOrphanStations(
+  stations: Record<string, Station>,
+  lines: Record<string, TransitLine>
+): Record<string, Station> {
+  const usedIds = new Set<string>();
+  Object.values(lines).forEach((line) => {
+    line.segments.forEach((seg) => {
+      usedIds.add(seg.fromStationId);
+      usedIds.add(seg.toStationId);
+    });
+  });
+  const cleaned: Record<string, Station> = {};
+  Object.entries(stations).forEach(([id, st]) => {
+    if (usedIds.has(id)) cleaned[id] = st;
+  });
+  return cleaned;
+}
+
+export function getActiveStationList(
+  stations: Record<string, Station>,
+  lines: Record<string, TransitLine>
+): Station[] {
+  return Object.values(pruneOrphanStations(stations, lines));
+}
+
 function removeStationsFromState(
   stations: Record<string, Station>,
   lines: Record<string, TransitLine>,
@@ -341,7 +370,7 @@ export const useTransitStore = create<TransitState>()(
       mapStyle: 'light',
       toolMode: 'draw',
       defaultGrade: 'at-grade',
-      showWaypoints: true,
+      showWaypoints: false,
       rightPanelOpen: true,
       isPlaying: true,
       simSpeed: 1,
@@ -392,7 +421,10 @@ export const useTransitStore = create<TransitState>()(
       setToolMode: (toolMode) =>
         set((s) => {
           if (s.soundEnabled) sfx.click();
-          return { toolMode };
+          return {
+            toolMode,
+            showWaypoints: toolMode === 'waypoint',
+          };
         }),
       setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
@@ -719,8 +751,9 @@ export const useTransitStore = create<TransitState>()(
         const activeLine = state.lines[state.activeLineId];
         if (!activeLine) return null;
 
-        const nextIndex = Object.keys(state.stations).length + 1;
-        const stationNumber = getLineStationIds(activeLine).length + 1;
+        const cleanStations = pruneOrphanStations(state.stations, state.lines);
+        const nextIndex = Object.keys(cleanStations).length + 1;
+        const stationNumber = new Set(getLineStationIds(activeLine)).size + 1;
         const stationId = createId('st');
         const newStation: Station = {
           id: stationId,
@@ -742,7 +775,7 @@ export const useTransitStore = create<TransitState>()(
           return {
             past: pushPast(s.past, s.stations, s.lines),
             future: [],
-            stations: { ...s.stations, [stationId]: newStation },
+            stations: { ...pruneOrphanStations(s.stations, s.lines), [stationId]: newStation },
             lines: {
               ...s.lines,
               [activeLine.id]: {
@@ -1047,8 +1080,9 @@ export const useTransitStore = create<TransitState>()(
         ) {
           return false;
         }
-        const stations = data.stations as Record<string, Station>;
+        const rawStations = data.stations as Record<string, Station>;
         const lines = data.lines as Record<string, TransitLine>;
+        const stations = pruneOrphanStations(rawStations, lines);
         set((s) => ({
           past: pushPast(s.past, s.stations, s.lines),
           future: [],
@@ -1074,6 +1108,16 @@ export const useTransitStore = create<TransitState>()(
     }),
     {
       name: 'metroprologue_state_v1',
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const cleaned = pruneOrphanStations(state.stations, state.lines);
+        if (Object.keys(cleaned).length !== Object.keys(state.stations).length) {
+          state.stations = cleaned;
+        }
+        if (state.toolMode !== 'waypoint') {
+          state.showWaypoints = false;
+        }
+      },
       partialize: (state) => ({
         schemaVersion: state.schemaVersion,
         language: state.language,

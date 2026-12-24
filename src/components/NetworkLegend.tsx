@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Flag, Map } from 'lucide-react';
 import {
+  getActiveStationList,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -19,7 +20,7 @@ export function NetworkLegend() {
   const t = TRANSLATIONS[language];
 
   const lineList = Object.values(lines);
-  const stationList = Object.values(stations);
+  const stationList = getActiveStationList(stations, lines);
   const totalKm = lineList.reduce((sum, line) => sum + lineDistanceKm(line, stations), 0);
   const distVal = formatDistanceValue(totalKm, distanceUnit);
   const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);

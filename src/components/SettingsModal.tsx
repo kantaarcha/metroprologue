@@ -1,5 +1,6 @@
 import { Globe, Palette, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
+  getActiveStationList,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -45,7 +46,7 @@ export function SettingsModal() {
 
   const t = TRANSLATIONS[language];
   const lineList = Object.values(lines);
-  const stationList = Object.values(stations);
+  const stationList = getActiveStationList(stations, lines);
   const hubCount = stationList.filter(
     (st) => getLinesPassingStation(lines, st.id).length >= 2
   ).length;

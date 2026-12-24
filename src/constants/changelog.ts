@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.7.0';
-export const CURRENT_PATCH = 'PATCH 7A';
+export const APP_VERSION = 'v0.8.0';
+export const CURRENT_PATCH = 'PATCH 8A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 8A',
+    version: 'v0.8.0',
+    titleTh: 'แก้บั๊กจำนวนสถานีเกิน (+2) & ซ่อนหมุดอัตโนมัติเมื่อออกจากโหมดหมุด',
+    titleEn: 'Fixed phantom station count bug & auto-hide waypoints when leaving waypoint mode',
+    notesTh: [
+      'เพิ่มระบบล้างสถานีตกค้าง (Orphan Station Cleanup) อัตโนมัติตอนโหลดข้อมูลและตอนสร้าง/นำเข้าสถานี ทำให้ยอดสถานีใน Legend, หน้าตั้งค่า และเลขสถานีใหม่ตรงกับที่วางจริงบนแผนที่เสมอ',
+      'เปลี่ยนค่าเริ่มต้นของหมุดเป็นซ่อน และซ่อนหมุดอัตโนมัติทันทีเมื่อสลับออกจากเครื่องมือ “หมุด” ไปเป็น “เลือก” หรือ “วาดสาย”',
+    ],
+    notesEn: [
+      'Added automatic orphan-station pruning on hydration, station creation, and import so station counts always match visible stations on the map',
+      'Auto-hides curve waypoints immediately when switching away from the Waypoint tool (and defaults waypoints to hidden)',
+    ],
+  },
   {
     patch: 'PATCH 7A',
     version: 'v0.7.0',
