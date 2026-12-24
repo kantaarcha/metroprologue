@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.13.0';
-export const CURRENT_PATCH = 'PATCH 13A';
+export const APP_VERSION = 'v0.13.1';
+export const CURRENT_PATCH = 'PATCH 13B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 13B',
+    version: 'v0.13.1',
+    titleTh: 'ปรับช่องชานชาลา & ประตูเปิดให้เหมาะกับชนิดรถจริง',
+    titleEn: 'Mode-appropriate platform & door-side controls',
+    notesTh: [
+      'รถไฟ / รถไฟฟ้า / รถราง: แสดงชานชาลา + ฝั่งประตูเปิด (ซ้าย / ขวา / ทั้งสองฝั่ง) ครบทั้งขาไปและขากลับ',
+      'เรือ: แสดงเฉพาะ “ท่า / โป๊ะ” (ไม่มีฝั่งประตูซ้าย/ขวา)',
+      'รถเมล์: แสดงเฉพาะ “ป้าย / ช่องจอด” (ไม่มีฝั่งประตูซ้าย/ขวา)',
+      'รถตู้ / รถสองแถว / รถแดง / รถกระป๋อง / รถป๊อป: ซ่อนช่องชานชาลาและประตูซ้าย–ขวา แสดงเป็นจุดจอด/วินตามจริง',
+    ],
+    notesEn: [
+      'Rail modes (Train/Metro/Tram): full Platform + Door side (left/right/both) for both directions',
+      'Ferry: Pier / Dock only (no door-side dropdown)',
+      'Bus: Stop / Bay only (no door-side dropdown)',
+      'Local road modes (Van, Songthaew, Red Truck, Subaru, Pop Bus): clean curbside stop / stand note with no fake platform or door controls',
+    ],
+  },
   {
     patch: 'PATCH 13A',
     version: 'v0.13.0',
