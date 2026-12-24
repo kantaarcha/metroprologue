@@ -1426,11 +1426,42 @@ export function TransitMap() {
             }
 
             if (pendingNearest && pendingNearest.lineId === line.id) {
-              const dLng = laneCoord[0] - pendingNearest.stationCoord[0];
-              const dLat = laneCoord[1] - pendingNearest.stationCoord[1];
-              const distSq = dLng * dLng + dLat * dLat;
-              // Strongly prefer vehicles moving in the clicked direction
-              const score = goingForward === pendingNearest.goingForward ? distSq : distSq + 100;
+              const spanIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
+              const targetIdx = pendingNearest.stationId
+                ? spanIds.indexOf(pendingNearest.stationId)
+                : -1;
+              const stationU =
+                targetIdx >= 0 && targetIdx < stationFracs.length
+                  ? stationFracs[targetIdx]
+                  : null;
+
+              let score: number;
+              if (stationU !== null) {
+                const sameDir = goingForward === pendingNearest.goingForward;
+                if (sameDir) {
+                  // Approaching check along the exact track polyline:
+                  // outbound approaches from u <= stationU; return approaches from u >= stationU
+                  const gapToArrival = pendingNearest.goingForward
+                    ? stationU - u
+                    : u - stationU;
+                  if (gapToArrival >= -0.025) {
+                    // Best possible tier: genuinely approaching this station!
+                    score = Math.max(0, gapToArrival);
+                  } else {
+                    // Already passed this station heading away — rank behind approaching trains
+                    score = 10 + Math.abs(gapToArrival);
+                  }
+                } else {
+                  // Opposite direction — last-resort fallback only
+                  score = 100 + Math.abs(stationU - u);
+                }
+              } else {
+                const dLng = laneCoord[0] - pendingNearest.stationCoord[0];
+                const dLat = laneCoord[1] - pendingNearest.stationCoord[1];
+                const distSq = dLng * dLng + dLat * dLat;
+                score = goingForward === pendingNearest.goingForward ? distSq : distSq + 100;
+              }
+
               if (score < bestNearestScore) {
                 bestNearestScore = score;
                 bestNearestSnap = {

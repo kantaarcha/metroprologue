@@ -22,6 +22,7 @@ export interface PendingNearestFollow {
   lineId: string;
   stationCoord: [number, number];
   goingForward: boolean;
+  stationId?: string;
 }
 
 interface FollowState {
@@ -29,7 +30,12 @@ interface FollowState {
   pendingNearest: PendingNearestFollow | null;
   snapshot: FollowedVehicleSnapshot | null;
   followVehicle: (key: string) => void;
-  followNearestVehicle: (lineId: string, stationCoord: [number, number], goingForward: boolean) => void;
+  followNearestVehicle: (
+    lineId: string,
+    stationCoord: [number, number],
+    goingForward: boolean,
+    stationId?: string
+  ) => void;
   clearPendingNearest: () => void;
   updateSnapshot: (snap: FollowedVehicleSnapshot | null) => void;
   stopFollowing: () => void;
@@ -40,11 +46,11 @@ export const useFollowStore = create<FollowState>((set) => ({
   pendingNearest: null,
   snapshot: null,
   followVehicle: (key) => set({ followedVehicleKey: key, pendingNearest: null }),
-  followNearestVehicle: (lineId, stationCoord, goingForward) =>
+  followNearestVehicle: (lineId, stationCoord, goingForward, stationId) =>
     set({
       followedVehicleKey: null,
       snapshot: null,
-      pendingNearest: { lineId, stationCoord, goingForward },
+      pendingNearest: { lineId, stationCoord, goingForward, stationId },
     }),
   clearPendingNearest: () => set({ pendingNearest: null }),
   updateSnapshot: (snap) => set({ snapshot: snap }),

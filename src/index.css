@@ -5806,7 +5806,7 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* PATCH 21C — Compact Sun–Sat Day-of-Week Selector inside Clock Popover */
+/* PATCH 21C / 22A — Compact Sun–Sat Day-of-Week Selector inside Clock Popover */
 .mp-clock-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -5814,33 +5814,277 @@ button.mp-wf-pill:hover {
   margin-bottom: 8px;
 }
 
-.mp-clock-day-btn {
-  height: 26px;
+.mp-dropdown-menu .mp-clock-day-btn {
+  width: 100%;
+  height: 28px;
+  min-width: 0;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.mp-clock-day-btn.is-weekend {
+.mp-dropdown-menu .mp-clock-day-btn:hover {
+  border-color: var(--accent, #2563eb);
+  color: var(--text-primary);
+}
+
+.mp-dropdown-menu .mp-clock-day-btn.is-weekend {
   color: #e11d48;
 }
 
-.mp-clock-day-btn.is-active {
+.mp-dropdown-menu .mp-clock-day-btn.is-active {
   background: var(--accent, #2563eb);
   border-color: var(--accent, #2563eb);
   color: #ffffff;
 }
 
-.mp-clock-day-btn.is-active.is-weekend {
+.mp-dropdown-menu .mp-clock-day-btn.is-active.is-weekend {
   background: #e11d48;
   border-color: #e11d48;
   color: #ffffff;
+}
+
+/* =========================================================
+   PATCH 22A — Alignment, Uniform TopBar & Wayfinding Overview
+   ========================================================= */
+/* Flush left/right alignment on StationCard prev/next buttons (including wrapped multi-line text) */
+.mp-st-dir-side.is-left .mp-st-dir-btn {
+  justify-content: flex-start;
+  text-align: left;
+  max-width: 100%;
+}
+
+.mp-st-dir-side.is-right .mp-st-dir-btn {
+  justify-content: flex-end;
+  text-align: right;
+  max-width: 100%;
+}
+
+.mp-st-dir-side.is-left .mp-st-dir-name {
+  text-align: left;
+}
+
+.mp-st-dir-side.is-right .mp-st-dir-name {
+  text-align: right;
+}
+
+/* Uniform 32px height & crisp square icon buttons across the entire TopBar */
+.mp-topbar .mp-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.mp-topbar .mp-icon-btn,
+.mp-topbar .mp-topbar-sync-btn,
+.mp-topbar .mp-city-select-wrap,
+.mp-topbar .mp-tool-btn {
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.mp-topbar .mp-icon-btn:not(.mp-clock-btn) {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mp-topbar .mp-dropdown-wrap > .mp-icon-btn:not(.mp-clock-btn) {
+  width: auto;
+  min-width: 32px;
+  padding: 0 7px;
+  gap: 3px;
+}
+
+.mp-topbar .mp-clock-btn {
+  padding: 0 9px;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.mp-topbar .mp-topbar-sync-btn {
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* Fit EVERY critical button (including Fullscreen & Settings) cleanly on iPad landscape */
+@media (max-width: 1180px) {
+  .mp-topbar {
+    gap: 6px;
+  }
+
+  .mp-topbar .mp-brand-title {
+    font-size: 13.5px;
+  }
+
+  .mp-topbar .mp-ver-pill {
+    display: none;
+  }
+
+  .mp-topbar .mp-tool-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .mp-topbar .mp-topbar-sync-label {
+    display: none;
+  }
+
+  .mp-topbar .mp-topbar-sync-btn {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mp-topbar .mp-topbar-actions {
+    gap: 4px;
+  }
+
+  .mp-topbar .mp-tb-divider {
+    display: none;
+  }
+}
+
+/* Clean Editorial / Wayfinding RouteInspector Overview (no generic AI card soup) */
+.mp-overview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-overview-card {
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: none;
+}
+
+.mp-overview-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-overview-card .mp-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+  column-gap: 1px;
+  row-gap: 1px;
+}
+
+.mp-overview-card .mp-stat-box {
+  background: var(--bg-surface-solid);
+  border: none;
+  border-radius: 0;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.mp-overview-card .mp-stat-num {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.mp-overview-card .mp-stat-lbl {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.mp-overview-card .mp-grade-bar-visual {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  display: flex;
+  gap: 1px;
+}
+
+.mp-overview-card .mp-summary-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mp-overview-card .mp-grade-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+}
+
+.mp-overview-card .mp-mode-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.mp-overview-card .mp-mode-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.mp-overview-card .mp-mode-count-chip strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 

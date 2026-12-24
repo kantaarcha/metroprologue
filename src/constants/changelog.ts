@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.21.3';
-export const CURRENT_PATCH = 'PATCH 21D';
+export const APP_VERSION = 'v0.22.0';
+export const CURRENT_PATCH = 'PATCH 22A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 22A',
+    version: 'v0.22.0',
+    titleTh: 'แก้ Follow จาก LED ให้ตรงคันที่กำลังเข้าจริง, ปรับ TopBar พอดี iPad, แก้ปุ่มวัน & ขัดเกลาแท็บขวา',
+    titleEn: 'Accurate approaching-train LED follow, iPad TopBar fit, day-picker fix & refined overview UI',
+    notesTh: [
+      'สำคัญ: แก้ระบบ Follow จากป้ายไฟ LED ให้คำนวณตำแหน่งสถานีจริง (stationU) ตามเส้นทาง แล้วเลือกเฉพาะขบวนที่ “กำลังวิ่งเข้าหาสถานีในทิศทางนั้นจริง” (ไม่เลือกขบวนที่เพิ่งผ่านไปหรืออยู่อีกฝั่ง)',
+      'ย้ายตัวเลือกเมือง (กรุงเทพฯ ฯลฯ) จาก TopBar เข้าไปไว้ในหน้าตั้งค่า (Settings) เพื่อให้ปุ่มสำคัญ (ขยายเต็มจอ และตั้งค่า) กลับมาแสดงครบกดได้บน iPad และปรับทุกปุ่มบน TopBar สูงเท่ากันเป๊ะ 32px',
+      'แก้บัคปุ่มเลือกวัน (อา.–ส.) ที่โดนสไตล์ .mp-dropdown-menu button ทับซ้อนจนกดเพี้ยน',
+      'จัดข้อความสถานีทางซ้ายให้ชิดซ้าย และสถานีทางขวาให้ชิดขวาอย่างเป็นระเบียบ (รวมกรณีชื่อตัดบรรทัด)',
+      'ปรับหน้าตาการ์ด “ภาพรวมโครงข่าย” และ “คำนวณเวลาเดินทาง” ในแท็บขวาให้เรียบคมสไตล์เอกสารวิศวกรรม/wayfinding',
+    ],
+    notesEn: [
+      'Fixed LED board following by scoring vehicles along exact track progress (stationU) so it selects the genuinely approaching vehicle in the clicked direction rather than passed or faraway trains',
+      'Moved the city jump dropdown from TopBar into Settings so Fullscreen and Settings fit cleanly on iPad, and standardized TopBar controls to a uniform 32px height',
+      'Fixed CSS specificity bug where .mp-dropdown-menu button overrode the Sun–Sat day-picker buttons',
+      'Enforced crisp flush-left and flush-right text alignment on StationCard prev/next directional buttons',
+      'Refined RouteInspector Network Overview and Trip Estimator cards into a clean hairline Swiss/wayfinding spec layout',
+    ],
+  },
   {
     patch: 'PATCH 21D',
     version: 'v0.21.3',

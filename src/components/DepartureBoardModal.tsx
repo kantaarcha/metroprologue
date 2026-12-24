@@ -501,7 +501,8 @@ export function DepartureBoardModal({
                         .followNearestVehicle(
                           r.lineId,
                           station.coordinates,
-                          r.followDirection === 'outbound'
+                          r.followDirection === 'outbound',
+                          station.id
                         );
                     } else {
                       panToKeepingZoom(station.coordinates, 13.5);
@@ -520,7 +521,8 @@ export function DepartureBoardModal({
                           .followNearestVehicle(
                             r.lineId,
                             station.coordinates,
-                            r.followDirection === 'outbound'
+                            r.followDirection === 'outbound',
+                            station.id
                           );
                       } else {
                         panToKeepingZoom(station.coordinates, 13.5);

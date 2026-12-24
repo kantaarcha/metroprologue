@@ -1,4 +1,4 @@
-import { Globe, Palette, RotateCcw, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
+import { Globe, MapPin, Palette, RotateCcw, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getActiveStationList,
   getLinesPassingStation,
@@ -8,6 +8,8 @@ import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
+import { CITY_PRESETS } from '../constants/places';
+import { flyToLocation } from '../utils/mapBridge';
 import {
   APPEARANCE_PRESETS,
   type AppearancePresetId,
@@ -189,6 +191,30 @@ export function SettingsModal() {
             <div className="mp-section-head">
               <Globe size={14} />
               <span>{t.settings.appearanceTitle}</span>
+            </div>
+            <div className="mp-setting-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <MapPin size={13} />
+                {t.tools.jumpCity}
+              </span>
+              <select
+                className="mp-select-input"
+                defaultValue="bkk"
+                style={{ width: 'auto', minWidth: 140 }}
+                onChange={(e) => {
+                  const city = CITY_PRESETS.find((c) => c.id === e.target.value);
+                  if (city) {
+                    flyToLocation(city.center, city.zoom);
+                    setSettingsOpen(false);
+                  }
+                }}
+              >
+                {CITY_PRESETS.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {language === 'th' ? city.nameTh : city.nameEn}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="mp-setting-row">
               <span>TH / EN</span>

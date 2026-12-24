@@ -10,7 +10,6 @@ import {
   GitBranch,
   ImageDown,
   Layers,
-  MapPin,
   Maximize2,
   MousePointer2,
   PanelRight,
@@ -25,10 +24,9 @@ import {
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
-import { CITY_PRESETS } from '../constants/places';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
-import { flyToLocation, getMapInstance } from '../utils/mapBridge';
+import { getMapInstance } from '../utils/mapBridge';
 import { DAY_LABELS_SHORT, formatClockHHMM } from '../utils/clock';
 import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
@@ -147,11 +145,6 @@ export function TopBar({
     }
   };
 
-  const handleJumpCity = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const city = CITY_PRESETS.find((c) => c.id === e.target.value);
-    if (city) flyToLocation(city.center, city.zoom);
-  };
-
   return (
     <header className="mp-topbar">
       {/* Left: Brand + Version pill */}
@@ -186,24 +179,8 @@ export function TopBar({
         ))}
       </div>
 
-      {/* Right: Streamlined Controls */}
+      {/* Right: Streamlined Uniform Controls */}
       <div className="mp-topbar-actions">
-        <div className="mp-city-select-wrap mp-hide-md" title={t.tools.jumpCity}>
-          <MapPin size={13} />
-          <select
-            className="mp-city-select"
-            defaultValue="bkk"
-            onChange={handleJumpCity}
-            aria-label={t.tools.jumpCity}
-          >
-            {CITY_PRESETS.map((city) => (
-              <option key={city.id} value={city.id}>
-                {language === 'th' ? city.nameTh : city.nameEn}
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div className="mp-city-select-wrap" title={t.tools.mapStyleLabel}>
           <Layers size={13} />
           <select
