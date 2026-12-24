@@ -36,6 +36,7 @@ import {
   isStationOpenAt,
 } from '../utils/clock';
 import { sfx } from '../utils/sound';
+import { ensureVehicleSprite } from '../utils/vehicleSprites';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -78,6 +79,8 @@ const TRANSFERS_SOURCE_ID = 'transit-transfers-source';
 const TRANSFERS_CASING_ID = 'transit-transfers-casing';
 const TRANSFERS_LAYER_ID = 'transit-transfers-layer';
 const TRANSFERS_HIT_LAYER_ID = 'transit-transfers-hit-layer';
+const VEHICLES_SOURCE_ID = 'transit-vehicles-source';
+const VEHICLES_LAYER_ID = 'transit-vehicles-layer';
 
 function buildFullLinePolyline(
   line: TransitLine,
@@ -380,6 +383,46 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       },
     });
   }
+
+  if (!map.getSource(VEHICLES_SOURCE_ID)) {
+    map.addSource(VEHICLES_SOURCE_ID, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+  }
+
+  if (!map.getLayer(VEHICLES_LAYER_ID)) {
+    map.addLayer({
+      id: VEHICLES_LAYER_ID,
+      type: 'symbol',
+      source: VEHICLES_SOURCE_ID,
+      layout: {
+        'icon-image': ['get', 'spriteId'],
+        'icon-rotate': ['get', 'bearing'],
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-size': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          5,
+          0.36,
+          8,
+          0.5,
+          11,
+          0.72,
+          14,
+          0.92,
+          17,
+          1.08,
+        ],
+      },
+      paint: {
+        'icon-opacity': ['case', ['boolean', ['get', 'draining'], false], 0.62, 1],
+      },
+    });
+  }
 }
 
 interface LabelBox {
@@ -410,16 +453,18 @@ export function TransitMap() {
     Map<
       string,
       {
-        marker: maplibregl.Marker;
         lineId: string;
         goingForward: boolean;
         u: number;
         oneWayDuration: number;
         draining: boolean;
         lastPolyline: LngLat[];
+        spriteId: string;
+        label: string;
       }
     >
   >(new Map());
+  const vehiclePopupRef = useRef<maplibregl.Popup | null>(null);
   const loadedMapStyleRef = useRef<MapStyle | null>(null);
   const simTimeRef = useRef<number>(0);
 
@@ -582,14 +627,27 @@ export function TransitMap() {
         return;
       }
 
+      if (state.toolMode === 'select' && map.getLayer(VEHICLES_LAYER_ID)) {
+        const vehHits = map.queryRenderedFeatures(e.point, { layers: [VEHICLES_LAYER_ID] });
+        if (vehHits.length > 0) {
+          const lineId = vehHits[0].properties?.lineId;
+          if (typeof lineId === 'string' && state.lines[lineId]) {
+            state.setActiveLineId(lineId);
+            return;
+          }
+        }
+      }
+
       state.clearSelectedStations();
     });
 
     map.on('mousemove', (e) => {
       const state = useTransitStore.getState();
       if (state.toolMode === 'draw') {
+        vehiclePopupRef.current?.remove();
         map.getCanvas().style.cursor = 'crosshair';
       } else if (state.toolMode === 'waypoint') {
+        vehiclePopupRef.current?.remove();
         const layersToHit: string[] = [];
         if (map.getLayer(LINES_HIT_LAYER_ID)) layersToHit.push(LINES_HIT_LAYER_ID);
         if (map.getLayer(TRANSFERS_HIT_LAYER_ID)) layersToHit.push(TRANSFERS_HIT_LAYER_ID);
@@ -598,7 +656,30 @@ export function TransitMap() {
             ? map.queryRenderedFeatures(e.point, { layers: layersToHit })
             : [];
         map.getCanvas().style.cursor = hits.length > 0 ? 'copy' : 'default';
+      } else if (map.getLayer(VEHICLES_LAYER_ID)) {
+        const vehHits = map.queryRenderedFeatures(e.point, { layers: [VEHICLES_LAYER_ID] });
+        if (vehHits.length > 0) {
+          const label = String(vehHits[0].properties?.label ?? '');
+          const coords = (vehHits[0].geometry as GeoJSON.Point).coordinates as [number, number];
+          map.getCanvas().style.cursor = 'pointer';
+          if (!vehiclePopupRef.current) {
+            vehiclePopupRef.current = new maplibregl.Popup({
+              closeButton: false,
+              closeOnClick: false,
+              offset: 12,
+              className: 'mp-vehicle-popup',
+            });
+          }
+          vehiclePopupRef.current
+            .setLngLat(coords)
+            .setText(label)
+            .addTo(map);
+        } else {
+          vehiclePopupRef.current?.remove();
+          map.getCanvas().style.cursor = '';
+        }
       } else {
+        vehiclePopupRef.current?.remove();
         map.getCanvas().style.cursor = '';
       }
     });
@@ -612,7 +693,8 @@ export function TransitMap() {
       stationMarkersRef.current.clear();
       waypointMarkersRef.current.forEach((m) => m.remove());
       waypointMarkersRef.current.clear();
-      vehicleMarkersRef.current.forEach((rt) => rt.marker.remove());
+      vehiclePopupRef.current?.remove();
+      vehiclePopupRef.current = null;
       vehicleMarkersRef.current.clear();
       map.remove();
       mapRef.current = null;
@@ -1017,9 +1099,10 @@ export function TransitMap() {
         simTimeRef.current += dt * state.simSpeed;
       }
 
-      if (map) {
+      if (map && map.getStyle()) {
         const existing = vehicleMarkersRef.current;
         const validKeys = new Set<string>();
+        const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
 
         Object.values(state.lines).forEach((line) => {
           if (!isLineShown(line, state.modeFilters)) return;
@@ -1038,9 +1121,17 @@ export function TransitMap() {
           );
           if (polyline.length < 2) return;
 
+          const spriteId = ensureVehicleSprite(map, line.mode, line.color, line.flagColor);
           const lengthKm = Math.max(0.2, polylineDistanceKm(polyline));
           const speedKmPerSec = (MODE_META[line.mode].defaultSpeedKmh / 60) * 0.45;
           const oneWayDuration = Math.max(4, lengthKm / speedKmPerSec);
+          const lineName = state.language === 'th' ? line.nameTh : line.nameEn;
+          const prefix = line.routeNumber
+            ? `[${line.routeNumber}]`
+            : line.code
+              ? `${line.code}`
+              : '';
+          const label = prefix ? `${prefix} · ${lineName}` : lineName;
 
           for (let i = 0; i < count; i++) {
             const key = `${line.id}__v_${i}`;
@@ -1054,27 +1145,15 @@ export function TransitMap() {
 
             let rt = existing.get(key);
             if (!rt) {
-              const el = document.createElement('div');
-              el.className = `mp-vehicle-marker is-${line.mode}`;
-              if (line.mode === 'ferry') {
-                el.innerHTML = `<span class="mp-vehicle-flag" style="background:${line.flagColor || line.color}"></span>`;
-              }
-              const marker = new maplibregl.Marker({
-                element: el,
-                anchor: 'center',
-                rotationAlignment: 'map',
-              })
-                .setLngLat(coord)
-                .setRotation(heading)
-                .addTo(map);
               rt = {
-                marker,
                 lineId: line.id,
                 goingForward,
                 u,
                 oneWayDuration,
                 draining: false,
                 lastPolyline: polyline,
+                spriteId,
+                label,
               };
               existing.set(key, rt);
             } else {
@@ -1083,20 +1162,24 @@ export function TransitMap() {
               rt.oneWayDuration = oneWayDuration;
               rt.draining = false;
               rt.lastPolyline = polyline;
-              rt.marker.setLngLat(coord);
-              rt.marker.setRotation(heading);
+              rt.spriteId = spriteId;
+              rt.label = label;
             }
 
-            const el = rt.marker.getElement();
-            el.style.setProperty('--v-color', line.color);
-            el.classList.remove('is-draining');
-            el.title = `${line.code} · ${state.language === 'th' ? line.nameTh : line.nameEn}`;
-            if (line.mode === 'ferry') {
-              const flag = el.querySelector('.mp-vehicle-flag') as HTMLElement | null;
-              if (flag) {
-                flag.style.backgroundColor = line.flagColor || line.color;
-              }
-            }
+            features.push({
+              type: 'Feature',
+              properties: {
+                lineId: line.id,
+                spriteId,
+                bearing: heading,
+                draining: false,
+                label,
+              },
+              geometry: {
+                type: 'Point',
+                coordinates: coord,
+              },
+            });
           }
         });
 
@@ -1106,30 +1189,46 @@ export function TransitMap() {
           const line = state.lines[rt.lineId];
           // If the line itself was deleted or hidden via filter/visibility, remove immediately
           if (!line || !isLineShown(line, state.modeFilters) || rt.lastPolyline.length < 2) {
-            rt.marker.remove();
             existing.delete(key);
             return;
           }
 
           // Graceful drain: continue traveling to the terminus before disappearing
           rt.draining = true;
-          const el = rt.marker.getElement();
-          el.classList.add('is-draining');
-
           const stepU = (dt * Math.max(1, state.simSpeed)) / Math.max(4, rt.oneWayDuration);
           rt.u += rt.goingForward ? stepU : -stepU;
 
           if (rt.u <= 0 || rt.u >= 1) {
-            rt.marker.remove();
             existing.delete(key);
             return;
           }
 
+          const spriteId = ensureVehicleSprite(map, line.mode, line.color, line.flagColor);
           const { coord, bearing } = samplePolylineAt(rt.lastPolyline, rt.u);
           const heading = rt.goingForward ? bearing : (bearing + 180) % 360;
-          rt.marker.setLngLat(coord);
-          rt.marker.setRotation(heading);
+
+          features.push({
+            type: 'Feature',
+            properties: {
+              lineId: rt.lineId,
+              spriteId,
+              bearing: heading,
+              draining: true,
+              label: rt.label,
+            },
+            geometry: {
+              type: 'Point',
+              coordinates: coord,
+            },
+          });
         });
+
+        const vehSource = map.getSource(VEHICLES_SOURCE_ID) as
+          | maplibregl.GeoJSONSource
+          | undefined;
+        if (vehSource) {
+          vehSource.setData({ type: 'FeatureCollection', features });
+        }
       }
 
       rafId = requestAnimationFrame(step);

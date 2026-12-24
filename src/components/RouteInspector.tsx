@@ -25,6 +25,8 @@ import {
 import { TRANSLATIONS } from '../i18n/translations';
 import {
   formatSystemLabel,
+  MAX_TOTAL_VEHICLES,
+  MAX_VEHICLES_PER_LINE,
   MODE_META,
   type TrackGrade,
   type TransitLine,
@@ -651,14 +653,14 @@ export function RouteInspector() {
                       (sum, l) => sum + (l.vehicleCount ?? 2),
                       0
                     )}
-                    /120)
+                    /{MAX_TOTAL_VEHICLES})
                   </small>
                 </strong>
               </div>
               <input
                 type="range"
                 min={0}
-                max={30}
+                max={MAX_VEHICLES_PER_LINE}
                 step={1}
                 value={activeLine.vehicleCount ?? 2}
                 onChange={(e) =>

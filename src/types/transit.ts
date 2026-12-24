@@ -51,8 +51,8 @@ export interface Station {
   closeTime?: string; // "HH:MM"
 }
 
-export const MAX_VEHICLES_PER_LINE = 30;
-export const MAX_TOTAL_VEHICLES = 120;
+export const MAX_VEHICLES_PER_LINE = 60;
+export const MAX_TOTAL_VEHICLES = 500;
 
 export interface RouteSegment {
   id: string;

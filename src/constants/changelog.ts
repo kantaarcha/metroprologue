@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.16.4';
-export const CURRENT_PATCH = 'PATCH 16C';
+export const APP_VERSION = 'v0.17.0';
+export const CURRENT_PATCH = 'PATCH 17A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 17A',
+    version: 'v0.17.0',
+    titleTh: 'ย้ายตัวเรนเดอร์รถเป็น WebGL Symbol Layer & ปลดลิมิตเป็น 500 ขบวน (สูงสุด 60/สาย)',
+    titleEn: 'WebGL Symbol Layer vehicles, 500 total / 60 per line cap, zoom LOD & hover tooltip',
+    notesTh: [
+      'ย้ายการวาดขบวนรถ/เรือทั้งหมดจาก HTML DOM Marker เป็น MapLibre GeoJSON Symbol Layer (WebGL) เพื่อความลื่น 60fps แม้มีหลายร้อยขบวน',
+      'ปลดลิมิตรวมทั้งแผนที่จาก 120 → 500 ขบวน และสูงสุดต่อสายจาก 30 → 60 ขบวน พร้อมแสดงเพดานใหม่ในแผงตั้งค่าสาย',
+      'สร้าง Canvas sprite แยกตามโหมดการเดินทาง (รถไฟ, รถไฟฟ้า, รถราง, รถเมล์/สองแถว/รถแดง/รถกระป๋อง และเรือพร้อมสีธง) และย่อ–ขยายขนาดอัตโนมัติตามระดับซูม (Zoom LOD)',
+      'เพิ่ม Hover Tooltip แสดงรหัส/เลขสาย/ชื่อสาย และคลิกที่ตัวรถเพื่อเลือกสายนั้นได้ทันที พร้อมคงพฤติกรรมวิ่งถึงปลายทางก่อนหาย (draining)',
+    ],
+    notesEn: [
+      'Migrated live vehicle rendering from HTML DOM markers to a GPU-accelerated MapLibre GeoJSON Symbol Layer (WebGL)',
+      'Raised MAX_TOTAL_VEHICLES from 120 to 500 and MAX_VEHICLES_PER_LINE from 30 to 60',
+      'Added high-DPI mode-specific canvas sprites (including ferry flag colors) with smooth zoom-based icon scaling (LOD)',
+      'Added hover tooltip and click-to-select line interaction while preserving graceful terminus draining when service ends',
+    ],
+  },
   {
     patch: 'PATCH 16C',
     version: 'v0.16.4',
