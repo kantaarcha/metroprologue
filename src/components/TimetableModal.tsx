@@ -270,6 +270,14 @@ export function TimetableModal() {
               style={{ borderLeftColor: activeLine.color }}
             >
               <div className="mp-tt-banner-main">
+                {activeLine.routeNumber && (
+                  <span
+                    className="mp-line-num-circle"
+                    style={getLineBadgeStyle(activeLine.color)}
+                  >
+                    {activeLine.routeNumber}
+                  </span>
+                )}
                 <span
                   className="mp-line-badge"
                   style={getLineBadgeStyle(activeLine.color)}

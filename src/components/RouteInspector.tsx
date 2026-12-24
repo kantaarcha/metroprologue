@@ -346,30 +346,89 @@ export function RouteInspector() {
                       </span>
 
                       {(otherLines.length > 0 || linkedTransfers.length > 0) && (
-                        <span className="mp-vline-links">
-                          {otherLines.map((ol) => (
-                            <span
-                              key={ol.id}
-                              className="mp-vline-link-badge"
-                              style={getLineBadgeStyle(ol.color)}
-                            >
-                              {ol.code}
-                            </span>
-                          ))}
-                          {linkedTransfers.map((tr) => {
+                        <span className="mp-wf-list">
+                          {otherLines.map((ol) => {
+                            const olName =
+                              (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code;
+                            const sameStName =
+                              (language === 'th' ? st.nameTh : st.nameEn) || st.code;
+                            return (
+                              <span
+                                key={ol.id}
+                                className="mp-wf-pill"
+                                style={{ borderLeftColor: ol.color }}
+                              >
+                                <span
+                                  className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                                  style={getLineBadgeStyle(ol.color)}
+                                >
+                                  {ol.routeNumber || ol.code || '•'}
+                                </span>
+                                <span className="mp-wf-text">
+                                  <strong className="mp-wf-line">{olName}</strong>
+                                  <span className="mp-wf-station">
+                                    {language === 'th' ? 'สถานี' : 'St.'}{' '}
+                                    {st.code ? `${st.code} ` : ''}
+                                    {sameStName}
+                                  </span>
+                                </span>
+                              </span>
+                            );
+                          })}
+                          {linkedTransfers.flatMap((tr) => {
                             const otherId =
                               tr.stationAId === sid ? tr.stationBId : tr.stationAId;
                             const otherSt = stations[otherId];
-                            if (!otherSt) return null;
+                            if (!otherSt) return [];
                             const otherName =
                               (language === 'th' ? otherSt.nameTh : otherSt.nameEn) ||
                               otherSt.code;
-                            return (
-                              <span key={tr.id} className="mp-vline-transfer-badge">
-                                ↔ {otherSt.code}
-                                {otherName !== otherSt.code ? ` ${otherName}` : ''}
-                              </span>
-                            );
+                            const otherStLines = getLinesPassingStation(lines, otherId);
+                            if (otherStLines.length === 0) {
+                              return [
+                                <span
+                                  key={tr.id}
+                                  className="mp-wf-pill"
+                                  style={{ borderLeftColor: '#0f172a' }}
+                                >
+                                  <span className="mp-wf-text">
+                                    <strong className="mp-wf-line">
+                                      {language === 'th' ? 'เปลี่ยนสถานี' : 'Transfer'}
+                                    </strong>
+                                    <span className="mp-wf-station">
+                                      {otherSt.code ? `${otherSt.code} ` : ''}
+                                      {otherName}
+                                    </span>
+                                  </span>
+                                </span>,
+                              ];
+                            }
+                            return otherStLines.map((ol) => {
+                              const olName =
+                                (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code;
+                              return (
+                                <span
+                                  key={`${tr.id}-${ol.id}`}
+                                  className="mp-wf-pill"
+                                  style={{ borderLeftColor: ol.color }}
+                                >
+                                  <span
+                                    className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                                    style={getLineBadgeStyle(ol.color)}
+                                  >
+                                    {ol.routeNumber || ol.code || '•'}
+                                  </span>
+                                  <span className="mp-wf-text">
+                                    <strong className="mp-wf-line">{olName}</strong>
+                                    <span className="mp-wf-station">
+                                      {language === 'th' ? 'เชื่อม' : 'Transfer:'}{' '}
+                                      {otherSt.code ? `${otherSt.code} ` : ''}
+                                      {otherName}
+                                    </span>
+                                  </span>
+                                </span>
+                              );
+                            });
                           })}
                         </span>
                       )}
@@ -426,6 +485,14 @@ export function RouteInspector() {
         ) : activeLine ? (
           <div className="mp-detail-view">
             <div className="mp-detail-head">
+              {activeLine.routeNumber && (
+                <span
+                  className="mp-line-num-circle"
+                  style={getLineBadgeStyle(activeLine.color)}
+                >
+                  {activeLine.routeNumber}
+                </span>
+              )}
               <span
                 className="mp-line-badge"
                 style={getLineBadgeStyle(activeLine.color)}
@@ -471,16 +538,30 @@ export function RouteInspector() {
             {/* Full Editable Line Details */}
             <div className="mp-control-block">
               <span className="mp-label">{t.inspector.editLineTitle}</span>
-              <input
-                type="text"
-                className="mp-input"
-                placeholder={t.sidebar.lineCode}
-                value={activeLine.code}
-                onChange={(e) =>
-                  updateLine(activeLine.id, { code: e.target.value.toUpperCase() })
-                }
-                maxLength={8}
-              />
+              <div className="mp-field-grid">
+                <input
+                  type="text"
+                  className="mp-input"
+                  placeholder={language === 'th' ? 'หมายเลขสาย (เช่น 4A, 7ก)' : 'Route no. (e.g. 4A)'}
+                  value={activeLine.routeNumber ?? ''}
+                  onChange={(e) =>
+                    updateLine(activeLine.id, {
+                      routeNumber: e.target.value.slice(0, 4),
+                    })
+                  }
+                  maxLength={4}
+                />
+                <input
+                  type="text"
+                  className="mp-input"
+                  placeholder={t.sidebar.lineCode}
+                  value={activeLine.code}
+                  onChange={(e) =>
+                    updateLine(activeLine.id, { code: e.target.value.toUpperCase() })
+                  }
+                  maxLength={8}
+                />
+              </div>
               <input
                 type="text"
                 className="mp-input"

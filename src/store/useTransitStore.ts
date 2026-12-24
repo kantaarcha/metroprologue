@@ -71,6 +71,7 @@ function pushPast(
 
 interface CreateLineInput {
   code: string;
+  routeNumber?: string;
   nameTh: string;
   nameEn: string;
   mode: TransitMode;
@@ -163,7 +164,10 @@ interface TransitState {
   updateLine: (
     lineId: string,
     patch: Partial<
-      Pick<TransitLine, 'code' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips'>
+      Pick<
+        TransitLine,
+        'code' | 'routeNumber' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips'
+      >
     >
   ) => void;
   deleteLine: (lineId: string) => void;
@@ -631,6 +635,7 @@ export const useTransitStore = create<TransitState>()(
         const newLine: TransitLine = {
           id,
           code: input.code.trim(),
+          routeNumber: input.routeNumber?.trim() || undefined,
           nameTh: input.nameTh.trim() || input.nameEn.trim() || input.code.trim() || 'สายใหม่',
           nameEn: input.nameEn.trim() || input.nameTh.trim() || input.code.trim() || 'New Line',
           mode: input.mode,

@@ -51,6 +51,7 @@ export function LineSidebar() {
   const [mode, setMode] = useState<TransitMode>('metro');
   const [system, setSystem] = useState('');
   const [code, setCode] = useState('');
+  const [routeNumber, setRouteNumber] = useState('');
   const [nameTh, setNameTh] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [color, setColor] = useState(MODE_META.metro.defaultColor);
@@ -75,12 +76,14 @@ export function LineSidebar() {
       mode,
       system: system.trim() || undefined,
       code: code.trim(),
+      routeNumber: routeNumber.trim() || undefined,
       nameTh: nameTh || nameEn || `${system.trim() || t.modes[mode]} ${lineList.length + 1}`,
       nameEn: nameEn || nameTh || `${system.trim() || TRANSLATIONS.en.modes[mode]} ${lineList.length + 1}`,
       color,
       flagColor: mode === 'ferry' ? flagColor : undefined,
     });
     setCode('');
+    setRouteNumber('');
     setNameTh('');
     setNameEn('');
     setSystem('');
@@ -144,14 +147,24 @@ export function LineSidebar() {
             placeholder={t.sidebar.systemPlaceholder}
           />
 
-          <input
-            type="text"
-            className="mp-input"
-            placeholder={t.sidebar.lineCode}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            maxLength={8}
-          />
+          <div className="mp-field-grid">
+            <input
+              type="text"
+              className="mp-input"
+              placeholder={language === 'th' ? 'หมายเลขสาย (เช่น 4A, 7ก)' : 'Route no. (e.g. 4A)'}
+              value={routeNumber}
+              onChange={(e) => setRouteNumber(e.target.value.slice(0, 4))}
+              maxLength={4}
+            />
+            <input
+              type="text"
+              className="mp-input"
+              placeholder={t.sidebar.lineCode}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              maxLength={8}
+            />
+          </div>
           <input
             type="text"
             className="mp-input"
@@ -388,6 +401,14 @@ export function LineSidebar() {
                               >
                                 <GripVertical size={13} />
                               </span>
+                              {line.routeNumber && (
+                                <span
+                                  className="mp-line-num-circle"
+                                  style={getLineBadgeStyle(line.color)}
+                                >
+                                  {line.routeNumber}
+                                </span>
+                              )}
                               <span
                                 className="mp-line-badge"
                                 style={getLineBadgeStyle(line.color)}

@@ -141,7 +141,10 @@ export function StationCard() {
                   className="mp-passing-chip"
                   style={getLineBadgeStyle(line.color)}
                 >
-                  {line.code || line.nameTh.slice(0, 4)}
+                  {line.routeNumber && (
+                    <span className="mp-chip-num">{line.routeNumber}</span>
+                  )}
+                  {line.code || (!line.routeNumber ? line.nameTh.slice(0, 4) : '')}
                 </span>
               ))}
             </div>

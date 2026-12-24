@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.15.0';
-export const CURRENT_PATCH = 'PATCH 15A';
+export const APP_VERSION = 'v0.15.1';
+export const CURRENT_PATCH = 'PATCH 15B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15B',
+    version: 'v0.15.1',
+    titleTh: 'หมายเลขสายแบบวงกลม (สูงสุด 4 ตัวอักษร ไทย/อังกฤษ/เลข) & แผนภาพแนวตั้งสไตล์ Wayfinding',
+    titleEn: 'Circular line number badge (up to 4 TH/EN/digit chars) & wayfinding transfer pills',
+    notesTh: [
+      'เพิ่มช่อง “หมายเลขสาย” (routeNumber) รองรับสูงสุด 4 ตัวอักษร ทั้งตัวเลข ไทย และอังกฤษ เช่น 4A, 7ก, 511, 1234 ใช้ได้กับทุกโหมดการเดินทาง',
+      'แสดงหมายเลขสายเป็นป้ายวงกลมสีประจำสาย (ตัดสีตัวอักษรอัตโนมัติ) ในแถบสายด้านซ้าย, หน้ารายละเอียดสาย, การ์ดสถานี และตารางเดินรถ',
+      'ปรับจุดเชื่อมในแผนภาพแนวตั้งเป็นป้ายสไตล์ Wayfinding คมชัด (เลิกใช้ลูกศรซ้ายขวาเทาจาง) บอกชัดเจนว่าเชื่อมกับสายอะไรและสถานีไหนของสายนั้น',
+    ],
+    notesEn: [
+      'Added optional line/route number (up to 4 characters supporting digits, Thai, and English e.g. 4A, 7ก, 511) across all transit modes',
+      'Displayed as a circular color badge with auto-contrast text in LineSidebar, RouteInspector, StationCard, and TimetableModal',
+      'Upgraded vertical line schematic transfers into bold, high-contrast wayfinding pills showing both the connected line and exact station name/code (replacing faint gray arrows)',
+    ],
+  },
   {
     patch: 'PATCH 15A',
     version: 'v0.15.0',

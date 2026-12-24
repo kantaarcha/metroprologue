@@ -3657,3 +3657,100 @@ textarea {
   justify-content: flex-start;
   padding: 0 2px;
 }
+
+/* PATCH 15B: Circular line/route number badge (supports up to 4 chars: digits, TH, EN) */
+.mp-line-num-circle {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  letter-spacing: -0.01em;
+}
+
+.mp-line-num-circle.is-xs {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  font-size: 9.5px;
+}
+
+.mp-chip-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* PATCH 15B: High-contrast Wayfinding transfer pills in vertical line schematic */
+.mp-wf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.mp-wf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  border-left-width: 4px;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mp-wf-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mp-wf-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mp-wf-line {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.mp-wf-station {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  opacity: 0.9;
+  line-height: 1.22;
+}
+

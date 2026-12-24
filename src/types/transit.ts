@@ -74,6 +74,8 @@ export interface ScheduledTrip {
 export interface TransitLine {
   id: string;
   code: string;
+  /** Optional circular line/route number (up to 4 chars: digits, Thai, or English e.g. 4A, 7ก, 511) */
+  routeNumber?: string;
   nameTh: string;
   nameEn: string;
   mode: TransitMode;
