@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.15.1';
-export const CURRENT_PATCH = 'PATCH 15B';
+export const APP_VERSION = 'v0.15.2';
+export const CURRENT_PATCH = 'PATCH 15C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15C',
+    version: 'v0.15.2',
+    titleTh: 'ออกแบบการ์ดป้ายสถานีใหม่ให้มีมิติ จัดชื่อสถานีตรงกลาง & เพิ่มข้อมูล Wayfinding',
+    titleEn: 'Redesigned dimensional centered station signboard card with live info & directions',
+    notesTh: [
+      'ปรับการ์ดป้ายสถานี (ก่อนกดเช็ครายละเอียด) ให้มีหัวแถบสีไล่เฉดพร้อมลวดลายบาง ๆ, ป้ายสถานะเปิด/ปิดแบบจุดเรืองแสง และไอคอนโหมดการเดินทาง',
+      'จัดรหัส/หมายเลขสถานีแบบวงกลมมีเงา และชื่อสถานีภาษาไทย–อังกฤษไว้ตรงกลางการ์ดให้เด่นเหมือนป้ายสถานีจริง',
+      'เพิ่มแถบชี้ทิศทางสถานีข้างเคียง (← ก่อนหน้า | ถัดไป →), แถบสรุป 3 ช่อง (รถออกถัดไป, ระดับทาง ยกระดับ/พื้นดิน/ใต้ดิน, จำนวนสาย/จุดเชื่อม) และรายการสายที่ผ่าน',
+    ],
+    notesEn: [
+      'Redesigned the station signpost preview card with a textured gradient header band, live glowing open/closed dot, and transit mode/system indicator',
+      'Centered the elevated circular station/route badge and bold Thai/English station name like a real transit signboard',
+      'Added a Prev ← | → Next wayfinding direction strip, 3-tile live info strip (next departure, track grade, connections), and crisp line/transfer chips',
+    ],
+  },
   {
     patch: 'PATCH 15B',
     version: 'v0.15.1',

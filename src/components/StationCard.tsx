@@ -10,7 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import { PipeText } from './PipeText';
-import { type DoorSide, type StationServiceStatus } from '../types/transit';
+import { ModeIcon } from './ModeIcon';
+import {
+  formatSystemLabel,
+  type DoorSide,
+  type StationServiceStatus,
+} from '../types/transit';
 import {
   getActiveStationList,
   getLineStationIds,
@@ -74,6 +79,8 @@ export function StationCard() {
   const stationOpen = isStationOpenAt(station, clockMinutes);
 
   if (!showDetails) {
+    const primaryLine = passingLines[0];
+    const headerTextColor = getContrastTextColor(primaryColor);
     const primaryName =
       (language === 'th' ? station.nameTh : station.nameEn) ||
       station.nameTh ||
@@ -89,16 +96,155 @@ export function StationCard() {
           ? station.nameTh
           : '';
 
-    return (
-      <div className="mp-station-card is-preview" role="dialog" aria-label={t.stationCard.title}>
-        <div className="mp-station-card-accent" style={{ backgroundColor: primaryColor }} />
+    // Prev / Next station along primary line for real wayfinding sign
+    let prevStName = '';
+    let nextStName = '';
+    let trackGradeLabel = '';
+    let trackGradeColor = '#64748b';
+    let nextDepText = '—';
+    let isTerminus = false;
 
-        <div className="mp-station-card-head">
-          <div className="mp-station-card-badges">
-            <span className="mp-line-badge" style={getLineBadgeStyle(primaryColor)}>
-              {station.code || '—'}
+    if (primaryLine) {
+      const orderedIds = getLineStationIds(primaryLine);
+      const stIdx = orderedIds.indexOf(station.id);
+      if (stIdx >= 0) {
+        isTerminus = orderedIds.length >= 2 && (stIdx === 0 || stIdx === orderedIds.length - 1);
+        const prevSt = stIdx > 0 ? stations[orderedIds[stIdx - 1]] : undefined;
+        const nextSt =
+          stIdx < orderedIds.length - 1 ? stations[orderedIds[stIdx + 1]] : undefined;
+        if (prevSt) {
+          prevStName =
+            (language === 'th' ? prevSt.nameTh : prevSt.nameEn) || prevSt.code || '—';
+        }
+        if (nextSt) {
+          nextStName =
+            (language === 'th' ? nextSt.nameTh : nextSt.nameEn) || nextSt.code || '—';
+        }
+      }
+
+      // Track grade at this station from adjacent segment
+      const adjSeg = primaryLine.segments.find(
+        (seg) =>
+          seg.fromStationId !== seg.toStationId &&
+          (seg.fromStationId === station.id || seg.toStationId === station.id)
+      );
+      if (adjSeg) {
+        if (adjSeg.grade === 'elevated') {
+          trackGradeLabel = language === 'th' ? 'ยกระดับ' : 'Elevated';
+          trackGradeColor = '#2563eb';
+        } else if (adjSeg.grade === 'underground') {
+          trackGradeLabel = language === 'th' ? 'ใต้ดิน' : 'Underground';
+          trackGradeColor = '#64748b';
+        } else {
+          trackGradeLabel = language === 'th' ? 'พื้นดิน' : 'At-grade';
+          trackGradeColor = '#16a34a';
+        }
+      }
+
+      // Next departure time at this station
+      if (!stationOpen) {
+        nextDepText = language === 'th' ? 'ปิด' : 'Closed';
+      } else {
+        const profile = resolveTimetableProfile(primaryLine);
+        const offsetMin = computeStationOffsetMin(
+          primaryLine,
+          stations,
+          orderedIds,
+          station.id,
+          profile
+        );
+        const distKm = lineDistanceKm(primaryLine, stations);
+        const dep = computeNextDepartures(
+          primaryLine,
+          distKm,
+          clockMinutes,
+          1,
+          'weekday',
+          offsetMin
+        );
+        nextDepText =
+          dep.status === 'closed'
+            ? language === 'th'
+              ? 'นอกเวลา'
+              : 'Off hrs'
+            : dep.times[0] || dep.firstDeparture;
+      }
+    } else if (!stationOpen) {
+      nextDepText = language === 'th' ? 'ปิด' : 'Closed';
+    }
+
+    const heroBadgeText =
+      station.code || primaryLine?.routeNumber || primaryLine?.code || '•';
+    const connectionCount = passingLines.length + stationTransfers.length;
+
+    return (
+      <div
+        className="mp-station-card is-preview is-dimensional"
+        role="dialog"
+        aria-label={t.stationCard.title}
+      >
+        {/* Dimensional textured gradient header band */}
+        <div
+          className="mp-st-sign-banner"
+          style={{
+            background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
+            color: headerTextColor,
+          }}
+        >
+          <div className="mp-st-sign-banner-left">
+            {primaryLine && <ModeIcon mode={primaryLine.mode} size={13} />}
+            <span className="mp-st-sign-banner-label">
+              {primaryLine
+                ? primaryLine.system
+                  ? formatSystemLabel(primaryLine.system, language)
+                  : t.modes[primaryLine.mode]
+                : language === 'th'
+                  ? 'สถานีอิสระ'
+                  : 'Standalone'}
             </span>
-            <span className={`mp-tt-status ${stationOpen ? 'is-off-peak' : 'is-closed'}`}>
+            {isTerminus && (
+              <span className="mp-st-sign-pill-light">
+                {language === 'th' ? 'สถานีปลายทาง' : 'Terminus'}
+              </span>
+            )}
+            {isInterchange && (
+              <span className="mp-st-sign-pill-light">
+                {language === 'th' ? 'จุดเชื่อมต่อ' : 'Interchange'}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="mp-st-sign-close"
+            style={{ color: headerTextColor }}
+            onClick={() => setSelectedStationId(null)}
+            title={t.stationCard.close}
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        {/* Centered hero signboard */}
+        <div className="mp-st-sign-hero">
+          <div
+            className="mp-st-hero-circle"
+            style={getLineBadgeStyle(primaryColor)}
+          >
+            {heroBadgeText}
+          </div>
+
+          <div className="mp-st-sign-title is-centered">
+            <PipeText text={primaryName} />
+          </div>
+          {secondaryName && (
+            <div className="mp-st-sign-sub is-centered">
+              <PipeText text={secondaryName} />
+            </div>
+          )}
+
+          <div className="mp-st-live-row">
+            <span className={`mp-st-live-pill ${stationOpen ? 'is-open' : 'is-closed'}`}>
+              <i className="mp-st-live-dot" />
               {stationOpen
                 ? language === 'th'
                   ? 'เปิดให้บริการ'
@@ -107,34 +253,82 @@ export function StationCard() {
                   ? 'ปิดให้บริการ'
                   : 'Closed'}
             </span>
-            {isInterchange && (
-              <span className="mp-interchange-tag">{t.stationCard.interchangeBadge}</span>
-            )}
           </div>
-          <button
-            type="button"
-            className="mp-mini-btn"
-            onClick={() => setSelectedStationId(null)}
-            title={t.stationCard.close}
-          >
-            <X size={16} />
-          </button>
+
+          <div
+            className="mp-st-sign-rule"
+            style={{ backgroundColor: primaryColor }}
+          />
         </div>
 
-        <div className="mp-st-sign-body">
-          <div className="mp-st-sign-names">
-            <div className="mp-st-sign-title">
-              <PipeText text={primaryName} />
+        {/* Real Wayfinding Direction Strip: <- Prev | Next -> */}
+        {(prevStName || nextStName) && (
+          <div className="mp-st-dir-strip">
+            <div className={`mp-st-dir-side is-left ${!prevStName ? 'is-empty' : ''}`}>
+              {prevStName ? (
+                <>
+                  <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>←</span>
+                  <span className="mp-st-dir-name">{prevStName}</span>
+                </>
+              ) : (
+                <span className="mp-st-dir-name is-end">
+                  {language === 'th' ? 'ต้นทาง' : 'Origin'}
+                </span>
+              )}
             </div>
-            {secondaryName && (
-              <div className="mp-st-sign-sub">
-                <PipeText text={secondaryName} />
-              </div>
-            )}
+            <span className="mp-st-dir-sep" style={{ backgroundColor: primaryColor }} />
+            <div className={`mp-st-dir-side is-right ${!nextStName ? 'is-empty' : ''}`}>
+              {nextStName ? (
+                <>
+                  <span className="mp-st-dir-name">{nextStName}</span>
+                  <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>→</span>
+                </>
+              ) : (
+                <span className="mp-st-dir-name is-end">
+                  {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+                </span>
+              )}
+            </div>
           </div>
+        )}
 
+        {/* 3-tile Live Info Strip */}
+        <div className="mp-st-kpi-strip">
+          <div className="mp-st-kpi-tile">
+            <span className="mp-st-kpi-label">
+              {language === 'th' ? 'ออกถัดไป' : 'Next'}
+            </span>
+            <strong className="mp-st-kpi-value">{nextDepText}</strong>
+          </div>
+          <div className="mp-st-kpi-tile">
+            <span className="mp-st-kpi-label">
+              {language === 'th' ? 'ระดับทาง' : 'Grade'}
+            </span>
+            <strong className="mp-st-kpi-value mp-st-grade-val">
+              {trackGradeLabel ? (
+                <>
+                  <i
+                    className="mp-st-grade-dot"
+                    style={{ backgroundColor: trackGradeColor }}
+                  />
+                  {trackGradeLabel}
+                </>
+              ) : (
+                '—'
+              )}
+            </strong>
+          </div>
+          <div className="mp-st-kpi-tile">
+            <span className="mp-st-kpi-label">
+              {language === 'th' ? 'สาย/เชื่อม' : 'Links'}
+            </span>
+            <strong className="mp-st-kpi-value">{connectionCount}</strong>
+          </div>
+        </div>
+
+        <div className="mp-st-sign-body is-compact">
           {passingLines.length > 0 && (
-            <div className="mp-passing-list">
+            <div className="mp-passing-list is-centered">
               {passingLines.map((line) => (
                 <span
                   key={line.id}
@@ -153,6 +347,11 @@ export function StationCard() {
           <button
             type="button"
             className="mp-btn-primary mp-st-check-btn"
+            style={{
+              backgroundColor: primaryColor,
+              color: headerTextColor,
+              borderColor: 'rgba(15, 23, 42, 0.14)',
+            }}
             onClick={() => setShowDetails(true)}
           >
             <span>{language === 'th' ? 'เช็ครายละเอียด' : 'Check Details'}</span>
