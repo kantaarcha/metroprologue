@@ -1,5 +1,9 @@
 import { Plus, X } from 'lucide-react';
-import { SYSTEM_PRESETS, type TransitMode } from '../types/transit';
+import {
+  formatSystemLabel,
+  SYSTEM_PRESETS,
+  type TransitMode,
+} from '../types/transit';
 import { useTransitStore } from '../store/useTransitStore';
 
 interface SystemPickerProps {
@@ -44,7 +48,7 @@ export function SystemPicker({
             className={`mp-system-chip ${value === p ? 'is-active' : ''}`}
             onClick={() => onChange(value === p ? '' : p)}
           >
-            {p}
+            {formatSystemLabel(p, language)}
           </button>
         ))}
         {custom.map((c) => (

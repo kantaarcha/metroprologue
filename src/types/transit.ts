@@ -126,6 +126,25 @@ export const SYSTEM_PRESETS: Record<TransitMode, string[]> = {
   popbus: ['สายในมหาลัย', 'Shuttle', 'EV Loop'],
 };
 
+export const SYSTEM_LABEL_EN: Record<string, string> = {
+  'BMTA (ขสมก.)': 'BMTA',
+  สายประจำทาง: 'Main Route',
+  สายย่อย: 'Branch Route',
+  สี่ล้อแดง: 'Red Truck',
+  รอบเมือง: 'City Loop',
+  ขึ้นดอย: 'Hill Route',
+  ซอย: 'Soi (Alley)',
+  ตลาด: 'Market',
+  เชื่อมสถานี: 'Station Feeder',
+  สายในมหาลัย: 'Campus Loop',
+};
+
+export function formatSystemLabel(system: string, language: Language): string {
+  const trimmed = system.trim();
+  if (language === 'th') return trimmed;
+  return SYSTEM_LABEL_EN[trimmed] ?? trimmed;
+}
+
 export const BANGKOK_COLOR_PRESETS = [
   '#76b82a', // BTS Light Green
   '#00807b', // BTS Dark Green

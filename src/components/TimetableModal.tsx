@@ -10,6 +10,7 @@ import {
 } from '../utils/clock';
 import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
+import { formatSystemLabel } from '../types/transit';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 
@@ -223,7 +224,9 @@ export function TimetableModal() {
                     <ModeIcon mode={activeLine.mode} size={12} />
                     <span>{t.modes[activeLine.mode]}</span>
                     {activeLine.system && (
-                      <span className="mp-system-tag">{activeLine.system}</span>
+                      <span className="mp-system-tag">
+                        {formatSystemLabel(activeLine.system, language)}
+                      </span>
                     )}
                     <span className={`mp-tt-status is-${livePeriod}`}>
                       {periodLabel[livePeriod]}

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
+  formatSystemLabel,
   MODE_META,
   type TransitLine,
   type TransitMode,
@@ -250,8 +251,11 @@ export function LineSidebar() {
               lineList.forEach((line) => {
                 const sys = line.system?.trim() || '';
                 const key = sys || UNCATEGORIZED_KEY;
-                const label =
-                  sys || (language === 'th' ? 'ไม่มีหมวดหมู่' : 'Uncategorized');
+                const label = sys
+                  ? formatSystemLabel(sys, language)
+                  : language === 'th'
+                    ? 'ไม่มีหมวดหมู่'
+                    : 'Uncategorized';
                 let grp = groupMap.get(key);
                 if (!grp) {
                   grp = { key, label, items: [] };

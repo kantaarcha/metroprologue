@@ -23,6 +23,7 @@ import {
 } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
 import {
+  formatSystemLabel,
   MODE_META,
   type TrackGrade,
   type TransitLine,
@@ -318,7 +319,9 @@ export function RouteInspector() {
                   <ModeIcon mode={activeLine.mode} size={12} />
                   <span>{t.modes[activeLine.mode]}</span>
                   {activeLine.system && (
-                    <span className="mp-system-tag">{activeLine.system}</span>
+                    <span className="mp-system-tag">
+                      {formatSystemLabel(activeLine.system, language)}
+                    </span>
                   )}
                   <span>·</span>
                   <span>

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.12.1';
-export const CURRENT_PATCH = 'PATCH 12B';
+export const APP_VERSION = 'v0.12.2';
+export const CURRENT_PATCH = 'PATCH 12C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 12C',
+    version: 'v0.12.2',
+    titleTh: 'แปลชื่อประเภทย่อย / ระบบที่เป็นภาษาไทยเป็นอังกฤษครบทั้งหมด',
+    titleEn: 'Full English localization for Thai system/sub-type presets',
+    notesTh: [
+      'เพิ่มพจนานุกรมแปลภาษาอังกฤษสำหรับประเภทย่อย/ระบบภาษาไทยทั้งหมด เช่น ซอย (Soi (Alley)), ตลาด (Market), เชื่อมสถานี (Station Feeder), สี่ล้อแดง (Red Truck), รอบเมือง (City Loop), ขึ้นดอย (Hill Route), สายประจำทาง (Main Route), สายย่อย (Branch Route), สายในมหาลัย (Campus Loop), BMTA (ขสมก.)',
+      'ซิงก์การแปลอัตโนมัติทั้งในปุ่มเลือกประเภทย่อย, หัวข้อหมวดหมู่ทางซ้าย, หน้ารายละเอียดสาย และหน้าต่างตารางการเดินรถ โดยไม่กระทบข้อมูลที่บันทึกไว้',
+    ],
+    notesEn: [
+      'Added English translations for all built-in Thai system presets (Soi (Alley), Market, Station Feeder, Red Truck, City Loop, Hill Route, Main Route, Branch Route, Campus Loop, BMTA)',
+      'Applied seamlessly across SystemPicker, LineSidebar category headers, RouteInspector badges, and TimetableModal without altering stored line keys',
+    ],
+  },
   {
     patch: 'PATCH 12B',
     version: 'v0.12.1',
