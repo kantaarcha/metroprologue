@@ -63,6 +63,7 @@ interface CreateLineInput {
   nameTh: string;
   nameEn: string;
   mode: TransitMode;
+  system?: string;
   color: string;
   flagColor?: string;
 }
@@ -126,6 +127,10 @@ interface TransitState {
 
   // Line Actions
   createLine: (input: CreateLineInput) => string;
+  updateLine: (
+    lineId: string,
+    patch: Partial<Pick<TransitLine, 'code' | 'nameTh' | 'nameEn' | 'mode' | 'system'>>
+  ) => void;
   deleteLine: (lineId: string) => void;
   toggleLineVisibility: (lineId: string) => void;
   updateLineColor: (lineId: string, color: string) => void;
@@ -445,6 +450,7 @@ export const useTransitStore = create<TransitState>()(
           nameTh: input.nameTh.trim() || input.nameEn.trim() || input.code.trim() || 'สายใหม่',
           nameEn: input.nameEn.trim() || input.nameTh.trim() || input.code.trim() || 'New Line',
           mode: input.mode,
+          system: input.system?.trim() || undefined,
           color: input.color,
           flagColor: input.mode === 'ferry' ? input.flagColor || input.color : undefined,
           vehicleCount: 2,
@@ -460,6 +466,26 @@ export const useTransitStore = create<TransitState>()(
           toolMode: 'draw',
         }));
         return id;
+      },
+
+      updateLine: (lineId, patch) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          return {
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                ...patch,
+                system:
+                  'system' in patch
+                    ? patch.system?.trim() || undefined
+                    : line.system,
+              },
+            },
+          };
+        });
       },
 
       deleteLine: (lineId) => {

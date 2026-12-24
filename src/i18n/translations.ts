@@ -69,6 +69,8 @@ export const TRANSLATIONS: Record<
       lineNameEn: string;
       lineCode: string;
       modeLabel: string;
+      systemLabel: string;
+      systemPlaceholder: string;
       colorLabel: string;
       flagColorLabel: string;
       stationsCount: string;
@@ -86,6 +88,7 @@ export const TRANSLATIONS: Record<
       segmentsTitle: string;
       noSegments: string;
       defaultGrade: string;
+      editLineTitle: string;
       editColor: string;
       ferryFlag: string;
       interchangeCount: string;
@@ -235,7 +238,9 @@ export const TRANSLATIONS: Record<
       lineNameTh: 'ชื่อสาย (ไทย)',
       lineNameEn: 'ชื่อสาย (อังกฤษ)',
       lineCode: 'รหัสสาย (เช่น BTS, BL)',
-      modeLabel: 'ประเภท',
+      modeLabel: 'ประเภทหลัก',
+      systemLabel: 'ประเภทย่อย / ระบบ',
+      systemPlaceholder: 'เช่น BTS, MRT, ARL, BRT หรือพิมพ์เอง',
       colorLabel: 'สีเส้นทาง',
       flagColorLabel: 'สีธงเรือ',
       stationsCount: 'สถานี',
@@ -253,6 +258,7 @@ export const TRANSLATIONS: Record<
       segmentsTitle: 'ช่วงเส้นทาง & ระดับทาง',
       noSegments: 'วางอย่างน้อย 2 สถานีเพื่อตั้งค่าระดับทาง',
       defaultGrade: 'ระดับเริ่มต้นตอนวาด',
+      editLineTitle: 'แก้ไขข้อมูลสาย',
       editColor: 'สีสาย',
       ferryFlag: 'สีธงเรือ',
       interchangeCount: 'จุดเชื่อมต่อ',
@@ -402,6 +408,8 @@ export const TRANSLATIONS: Record<
       lineNameEn: 'Name (English)',
       lineCode: 'Line Code (e.g. BTS, BL)',
       modeLabel: 'Mode',
+      systemLabel: 'Sub-type / System',
+      systemPlaceholder: 'e.g. BTS, MRT, ARL, BRT or custom',
       colorLabel: 'Line Color',
       flagColorLabel: 'Ferry Flag Color',
       stationsCount: 'stations',
@@ -419,6 +427,7 @@ export const TRANSLATIONS: Record<
       segmentsTitle: 'Segments & Track Grade',
       noSegments: 'Add at least 2 stations to configure segment grades.',
       defaultGrade: 'Default drawing grade',
+      editLineTitle: 'Edit Line Details',
       editColor: 'Color',
       ferryFlag: 'Flag Color',
       interchangeCount: 'Interchanges',

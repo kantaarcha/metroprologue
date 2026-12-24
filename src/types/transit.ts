@@ -64,6 +64,8 @@ export interface TransitLine {
   nameTh: string;
   nameEn: string;
   mode: TransitMode;
+  /** Optional sub-type / operator / system (e.g. BTS, MRT, ARL, BRT, SRT, EV) */
+  system?: string;
   color: string;
   /** Used primarily for ferry flag color (e.g. orange, yellow, green flag) */
   flagColor?: string;
@@ -111,6 +113,19 @@ export const MODE_META: Record<
   redtruck: { defaultColor: '#dc2626', lineWidth: 2.8, defaultSpeedKmh: 24, dashArray: [1.4, 1.0] },
   subaru: { defaultColor: '#1d4ed8', lineWidth: 2.4, defaultSpeedKmh: 20, dashArray: [0.9, 1.2] },
   popbus: { defaultColor: '#ec4899', lineWidth: 2.8, defaultSpeedKmh: 18 },
+};
+
+export const SYSTEM_PRESETS: Record<TransitMode, string[]> = {
+  metro: ['BTS', 'MRT', 'ARL', 'Monorail', 'Subway', 'LRT'],
+  train: ['SRT', 'Red Line', 'HSR', 'Commuter', 'Regional'],
+  tram: ['Tram', 'LRT', 'Streetcar', 'Heritage'],
+  bus: ['BRT', 'BMTA (ขสมก.)', 'TSB', 'EV Bus', 'Airport Bus'],
+  ferry: ['Chao Phraya', 'Saen Saeb', 'Cross-River', 'EV Ferry', 'Canal Boat'],
+  van: ['Commuter Van', 'Shuttle Van', 'Express Van'],
+  songthaew: ['สายประจำทาง', 'สายย่อย', 'Feeder'],
+  redtruck: ['สี่ล้อแดง', 'รอบเมือง', 'ขึ้นดอย'],
+  subaru: ['ซอย', 'ตลาด', 'เชื่อมสถานี'],
+  popbus: ['สายในมหาลัย', 'Shuttle', 'EV Loop'],
 };
 
 export const BANGKOK_COLOR_PRESETS = [

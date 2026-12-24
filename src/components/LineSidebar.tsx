@@ -3,6 +3,7 @@ import { Eye, EyeOff, Flag, Plus, Trash2 } from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
   MODE_META,
+  SYSTEM_PRESETS,
   type TransitMode,
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
@@ -29,6 +30,7 @@ export function LineSidebar() {
 
   const [isCreating, setIsCreating] = useState(false);
   const [mode, setMode] = useState<TransitMode>('metro');
+  const [system, setSystem] = useState('');
   const [code, setCode] = useState('');
   const [nameTh, setNameTh] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -37,6 +39,7 @@ export function LineSidebar() {
 
   const handleModePick = (nextMode: TransitMode) => {
     setMode(nextMode);
+    setSystem('');
     setColor(MODE_META[nextMode].defaultColor);
     if (nextMode === 'ferry') {
       setFlagColor(MODE_META.ferry.defaultColor);
@@ -47,17 +50,21 @@ export function LineSidebar() {
     e.preventDefault();
     createLine({
       mode,
-      code: code || mode.slice(0, 3).toUpperCase(),
-      nameTh: nameTh || nameEn || `${t.modes[mode]} ${lineList.length + 1}`,
-      nameEn: nameEn || nameTh || `${TRANSLATIONS.en.modes[mode]} ${lineList.length + 1}`,
+      system: system.trim() || undefined,
+      code: code || (system.trim() ? system.trim().slice(0, 4).toUpperCase() : mode.slice(0, 3).toUpperCase()),
+      nameTh: nameTh || nameEn || `${system.trim() || t.modes[mode]} ${lineList.length + 1}`,
+      nameEn: nameEn || nameTh || `${system.trim() || TRANSLATIONS.en.modes[mode]} ${lineList.length + 1}`,
       color,
       flagColor: mode === 'ferry' ? flagColor : undefined,
     });
     setCode('');
     setNameTh('');
     setNameEn('');
+    setSystem('');
     setIsCreating(false);
   };
+
+  const presets = SYSTEM_PRESETS[mode] ?? [];
 
   return (
     <aside className="mp-sidebar">
@@ -107,6 +114,28 @@ export function LineSidebar() {
               </button>
             ))}
           </div>
+
+          <label className="mp-label">{t.sidebar.systemLabel}</label>
+          <div className="mp-system-chips">
+            {presets.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={`mp-system-chip ${system === p ? 'is-active' : ''}`}
+                onClick={() => setSystem(system === p ? '' : p)}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            className="mp-input"
+            placeholder={t.sidebar.systemPlaceholder}
+            value={system}
+            onChange={(e) => setSystem(e.target.value)}
+            maxLength={24}
+          />
 
           <input
             type="text"
@@ -237,6 +266,9 @@ export function LineSidebar() {
                   <div className="mp-line-meta">
                     <ModeIcon mode={line.mode} size={12} />
                     <span>{t.modes[line.mode]}</span>
+                    {line.system && (
+                      <span className="mp-system-tag">{line.system}</span>
+                    )}
                     {line.mode === 'ferry' && line.flagColor && (
                       <span
                         className="mp-flag-dot"

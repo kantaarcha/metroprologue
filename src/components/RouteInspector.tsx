@@ -12,11 +12,13 @@ import {
 import { TRANSLATIONS } from '../i18n/translations';
 import {
   MODE_META,
+  SYSTEM_PRESETS,
   type TrackGrade,
   type TransitLine,
+  type TransitMode,
 } from '../types/transit';
 import { AnimatedNumber } from './AnimatedNumber';
-import { ModeIcon } from './ModeIcon';
+import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
 
@@ -33,6 +35,7 @@ export function RouteInspector() {
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
+  const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
   const updateLineVehicleCount = useTransitStore((s) => s.updateLineVehicleCount);
@@ -113,6 +116,9 @@ export function RouteInspector() {
                 <div className="mp-line-meta">
                   <ModeIcon mode={activeLine.mode} size={12} />
                   <span>{t.modes[activeLine.mode]}</span>
+                  {activeLine.system && (
+                    <span className="mp-system-tag">{activeLine.system}</span>
+                  )}
                   <span>·</span>
                   <span>
                     <AnimatedNumber value={computeLineDistance(activeLine)} decimals={2} />{' '}
@@ -124,6 +130,83 @@ export function RouteInspector() {
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Full Editable Line Details */}
+            <div className="mp-control-block">
+              <span className="mp-label">{t.inspector.editLineTitle}</span>
+              <input
+                type="text"
+                className="mp-input"
+                placeholder={t.sidebar.lineCode}
+                value={activeLine.code}
+                onChange={(e) =>
+                  updateLine(activeLine.id, { code: e.target.value.toUpperCase() })
+                }
+                maxLength={8}
+              />
+              <input
+                type="text"
+                className="mp-input"
+                placeholder={t.sidebar.lineNameTh}
+                value={activeLine.nameTh}
+                onChange={(e) =>
+                  updateLine(activeLine.id, { nameTh: e.target.value })
+                }
+              />
+              <input
+                type="text"
+                className="mp-input"
+                placeholder={t.sidebar.lineNameEn}
+                value={activeLine.nameEn}
+                onChange={(e) =>
+                  updateLine(activeLine.id, { nameEn: e.target.value })
+                }
+              />
+              <select
+                className="mp-select-input"
+                value={activeLine.mode}
+                onChange={(e) =>
+                  updateLine(activeLine.id, {
+                    mode: e.target.value as TransitMode,
+                    system: '',
+                  })
+                }
+              >
+                {ALL_TRANSIT_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {t.modes[m]}
+                  </option>
+                ))}
+              </select>
+
+              <span className="mp-label">{t.sidebar.systemLabel}</span>
+              <div className="mp-system-chips">
+                {(SYSTEM_PRESETS[activeLine.mode] ?? []).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`mp-system-chip ${activeLine.system === p ? 'is-active' : ''}`}
+                    onClick={() =>
+                      updateLine(activeLine.id, {
+                        system: activeLine.system === p ? '' : p,
+                      })
+                    }
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                className="mp-input"
+                placeholder={t.sidebar.systemPlaceholder}
+                value={activeLine.system ?? ''}
+                onChange={(e) =>
+                  updateLine(activeLine.id, { system: e.target.value })
+                }
+                maxLength={24}
+              />
             </div>
 
             <div className="mp-inline-colors">
@@ -271,6 +354,9 @@ export function RouteInspector() {
                       <div className="mp-line-meta">
                         <ModeIcon mode={line.mode} size={12} />
                         <span>{t.modes[line.mode]}</span>
+                        {line.system && (
+                          <span className="mp-system-tag">{line.system}</span>
+                        )}
                         {line.mode === 'ferry' && line.flagColor && (
                           <span
                             className="mp-flag-pill"
