@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.5';
-export const CURRENT_PATCH = 'PATCH 19F';
+export const APP_VERSION = 'v0.19.6';
+export const CURRENT_PATCH = 'PATCH 19G';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19G',
+    version: 'v0.19.6',
+    titleTh: 'ปรับกล่องสถานะในป้ายไฟ LED ให้เท่ากันและตรงแนวทุกบรรทัด',
+    titleEn: 'Uniform fixed-width status pills in the LED Departure Board',
+    notesTh: [
+      'กำหนดความกว้างมาตรฐาน (112px) และจัดกึ่งกลางข้อความให้กับกล่องสถานะในป้ายไฟ LED เพื่อให้ทุกบรรทัดเท่ากันตรงแนวสมมาตรทั้งคอลัมน์',
+    ],
+    notesEn: [
+      'Set a consistent 112px centered box width on LED Departure Board status pills so every row aligns cleanly down the column',
+    ],
+  },
   {
     patch: 'PATCH 19F',
     version: 'v0.19.5',

@@ -4829,7 +4829,7 @@ button.mp-wf-pill:hover {
 .mp-pid-cols,
 .mp-pid-row {
   display: grid;
-  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(148px, 0.95fr);
+  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(152px, 0.95fr);
   align-items: center;
   gap: 12px;
   padding: 0 18px;
@@ -4948,6 +4948,9 @@ button.mp-wf-pill:hover {
 
 .mp-pid-status {
   justify-self: end;
+  width: 112px;
+  box-sizing: border-box;
+  text-align: center;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -5033,6 +5036,7 @@ button.mp-wf-pill:hover {
 .mp-pid-follow-btn {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   border-radius: 6px;
   border: 1px solid #334155;
   background: #0f172a;
