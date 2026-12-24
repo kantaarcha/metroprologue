@@ -181,7 +181,7 @@ export function DepartureBoardModal({
             statusText =
               delay > 0
                 ? boardLang === 'th'
-                  ? `ช้า +${delay} น.`
+                  ? `ช้า +${delay} นาที`
                   : `DELAY +${delay}m`
                 : direction === 'departures'
                   ? boardLang === 'th'
@@ -193,7 +193,7 @@ export function DepartureBoardModal({
           } else if (delay > 0) {
             statusKind = 'delayed';
             statusText =
-              boardLang === 'th' ? `ช้า +${delay} น.` : `DELAY +${delay}m`;
+              boardLang === 'th' ? `ช้า +${delay} นาที` : `DELAY +${delay}m`;
           }
 
           out.push({
@@ -266,7 +266,7 @@ export function DepartureBoardModal({
               ? 'กำลังเข้า'
               : 'DUE'
             : boardLang === 'th'
-              ? `ใน ${diff} น.`
+              ? `ใน ${diff} นาที`
               : `${diff} min`;
           out.push({
             key: `${line.id}_${dir}_${idx}_${tStr}`,

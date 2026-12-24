@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.18.1';
-export const CURRENT_PATCH = 'PATCH 18B';
+export const APP_VERSION = 'v0.18.2';
+export const CURRENT_PATCH = 'PATCH 18C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 18C',
+    version: 'v0.18.2',
+    titleTh: 'ปรับระยะขบวนรถให้ชิดรางแบบรางคู่ & ใช้คำเต็ม “นาที” แทน “น.”',
+    titleEn: 'Tighter double-track vehicle lane offset & full Thai minute label (“นาที”)',
+    notesTh: [
+      'ปรับระยะแยกเลนขาไป / ขากลับจาก 2.2 / 3.5 / 4.8 px เป็น 0.9 / 1.5 / 2.1 px เพื่อให้ขบวนรถเกาะชิดบนเส้นแบบรางคู่ ไม่ลอยออกด้านนอกเส้นเมื่อซูมใกล้',
+      'เปลี่ยนคำย่อ “น.” เป็นคำเต็ม “นาที” ในป้ายไฟ LED (สถานะดีเลย์/นับถอยหลัง), Tooltip ขบวนรถ และตารางเดินรถ',
+      'ขยายความกว้างคอลัมน์สถานะในป้ายไฟ LED เล็กน้อยเพื่อให้คำว่า “ช้า +XX นาที” และ “ใน XX นาที” แสดงผลสบายตาไม่เบียด',
+    ],
+    notesEn: [
+      'Tightened outbound/return lane offset from 2.2 / 3.5 / 4.8 px to 0.9 / 1.5 / 2.1 px so vehicles ride closely along the line like a realistic double track',
+      'Replaced abbreviated Thai “น.” with full “นาที” across the LED Departure Board, vehicle hover tooltips, and TimetableModal',
+      'Slightly widened the PID status column so full minute labels fit comfortably',
+    ],
+  },
   {
     patch: 'PATCH 18B',
     version: 'v0.18.1',

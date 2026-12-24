@@ -32,7 +32,7 @@ function computeTripDurationLabel(departTime: string, arriveTime: string, lang: 
   const h = Math.floor(diff / 60);
   const m = diff % 60;
   if (lang === 'th') {
-    return h > 0 ? (m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`) : `${m} น.`;
+    return h > 0 ? (m > 0 ? `${h} ชม. ${m} นาที` : `${h} ชม.`) : `${m} นาที`;
   }
   return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
@@ -520,7 +520,7 @@ export function TimetableModal() {
                   </label>
                   {activeLine.mode === 'train' && (
                     <label className="mp-tt-time-field">
-                      <span>{language === 'th' ? 'ช้า (น.)' : 'Delay'}</span>
+                      <span>{language === 'th' ? 'ช้า (นาที)' : 'Delay'}</span>
                       <input
                         type="number"
                         className="mp-input"

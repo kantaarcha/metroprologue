@@ -1107,7 +1107,7 @@ export function TransitMap() {
         const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
 
         const zoom = map.getZoom();
-        const lanePx = zoom < 8 ? 2.2 : zoom < 11 ? 3.5 : 4.8;
+        const lanePx = zoom < 8 ? 0.9 : zoom < 11 ? 1.5 : 2.1;
         const offsetByPx = (
           coord: LngLat,
           bearingDeg: number,
@@ -1191,7 +1191,7 @@ export function TransitMap() {
               const delayTag =
                 line.mode === 'train' && tr.delayMinutes > 0
                   ? state.language === 'th'
-                    ? ` · ช้า +${tr.delayMinutes} น.`
+                    ? ` · ช้า +${tr.delayMinutes} นาที`
                     : ` · +${tr.delayMinutes}m delay`
                   : '';
               const headName = [tierLabel, tr.label].filter(Boolean).join(' ');

@@ -4829,7 +4829,7 @@ button.mp-wf-pill:hover {
 .mp-pid-cols,
 .mp-pid-row {
   display: grid;
-  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(104px, 0.8fr);
+  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(124px, 0.85fr);
   align-items: center;
   gap: 12px;
   padding: 0 18px;
