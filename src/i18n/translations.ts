@@ -3,7 +3,6 @@ import type {
   TransitMode,
   TrackGrade,
   LineStyle,
-  StationFacility,
 } from '../types/transit';
 
 export const TRANSLATIONS: Record<
@@ -58,7 +57,6 @@ export const TRANSLATIONS: Record<
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
     lineStyles: Record<LineStyle, string>;
-    facilities: Record<StationFacility, string>;
     sidebar: {
       linesTitle: string;
       filterTitle: string;
@@ -111,7 +109,6 @@ export const TRANSLATIONS: Record<
     };
     multiSelect: {
       selected: string;
-      addFacility: string;
       deleteSelected: string;
       confirmDeleteMany: string;
       clear: string;
@@ -123,7 +120,6 @@ export const TRANSLATIONS: Record<
       nameEn: string;
       passingLines: string;
       interchangeBadge: string;
-      facilitiesTitle: string;
       exitsTitle: string;
       exitLabelPlaceholder: string;
       exitDescPlaceholder: string;
@@ -140,24 +136,34 @@ export const TRANSLATIONS: Record<
       doorRight: string;
       doorBoth: string;
       nextDepartures: string;
-      openWayfinding: string;
+      openTimetable: string;
     };
     clock: {
       title: string;
       resetMorning: string;
     };
-    wayfinding: {
+    timetable: {
       title: string;
-      themeLabel: string;
-      arrowLabel: string;
-      lineCodeLabel: string;
-      destThLabel: string;
-      destEnLabel: string;
-      platformLabel: string;
-      exitLabel: string;
-      doorLabel: string;
-      exportSign: string;
       close: string;
+      noLines: string;
+      noServiceDay: string;
+      lineLabel: string;
+      stationLabel: string;
+      weekday: string;
+      weekend: string;
+      firstTrip: string;
+      lastTrip: string;
+      peakHeadway: string;
+      offPeakHeadway: string;
+      totalTrips: string;
+      currentHeadway: string;
+      minUnit: string;
+      fromTerminus: string;
+      periodPeak: string;
+      periodOffPeak: string;
+      periodLate: string;
+      periodClosed: string;
+      nextHighlight: string;
     };
     emptyState: {
       title: string;
@@ -244,16 +250,6 @@ export const TRANSLATIONS: Record<
       polyline: 'เส้นตรงตามหมุด',
       smooth: 'โค้งลื่น (Smooth)',
     },
-    facilities: {
-      elevator: 'ลิฟต์',
-      escalator: 'บันไดเลื่อน',
-      wheelchair: 'ทางลาดวีลแชร์',
-      restroom: 'ห้องน้ำ',
-      parking: 'ที่จอดรถ',
-      ticket: 'ตู้จำหน่ายตั๋ว',
-      wifi: 'Wi-Fi',
-      bike: 'ที่จอดจักรยาน',
-    },
     sidebar: {
       linesTitle: 'เส้นทาง',
       filterTitle: 'กรองประเภท',
@@ -306,7 +302,6 @@ export const TRANSLATIONS: Record<
     },
     multiSelect: {
       selected: 'เลือกแล้ว',
-      addFacility: 'เพิ่มสิ่งอำนวยความสะดวก',
       deleteSelected: 'ลบที่เลือก',
       confirmDeleteMany: 'ยืนยันการลบสถานีที่เลือกทั้งหมดหรือไม่?',
       clear: 'ยกเลิกเลือก',
@@ -318,7 +313,6 @@ export const TRANSLATIONS: Record<
       nameEn: 'ชื่อสถานี (อังกฤษ)',
       passingLines: 'สายที่ผ่าน',
       interchangeBadge: 'จุดเชื่อมต่อ (Interchange)',
-      facilitiesTitle: 'สิ่งอำนวยความสะดวก',
       exitsTitle: 'ทางออกสถานี',
       exitLabelPlaceholder: 'เช่น 1, 2, A',
       exitDescPlaceholder: 'รายละเอียด (ไม่บังคับ)',
@@ -334,25 +328,35 @@ export const TRANSLATIONS: Record<
       doorLeft: 'ฝั่งซ้าย',
       doorRight: 'ฝั่งขวา',
       doorBoth: 'ทั้งสองฝั่ง',
-      nextDepartures: 'เที่ยวรถถัดไป (จำลอง)',
-      openWayfinding: 'ออกแบบป้ายบอกทาง',
+      nextDepartures: 'เที่ยวรถถัดไป',
+      openTimetable: 'ดูตารางการเดินรถ',
     },
     clock: {
       title: 'เวลาจำลอง (24 ชม.)',
       resetMorning: 'รีเซ็ต 08:00',
     },
-    wayfinding: {
-      title: 'ออกแบบป้ายบอกทาง',
-      themeLabel: 'สไตล์ป้าย',
-      arrowLabel: 'ลูกศรชี้ทาง',
-      lineCodeLabel: 'รหัสสาย',
-      destThLabel: 'ปลายทาง / ข้อความ (ไทย)',
-      destEnLabel: 'ปลายทาง (อังกฤษ)',
-      platformLabel: 'ชานชาลา',
-      exitLabel: 'ทางออก',
-      doorLabel: 'ประตูเปิด',
-      exportSign: 'บันทึกป้าย PNG',
+    timetable: {
+      title: 'ตารางการเดินรถ',
       close: 'ปิด',
+      noLines: 'ยังไม่มีสายที่สร้าง กรุณาสร้างสายก่อนดูตารางการเดินรถ',
+      noServiceDay: 'ไม่มีรอบวิ่งในวันดังกล่าว',
+      lineLabel: 'สาย',
+      stationLabel: 'สถานีต้นทาง/อ้างอิง',
+      weekday: 'วันธรรมดา (จ–ศ)',
+      weekend: 'วันหยุด (ส–อา)',
+      firstTrip: 'เที่ยวแรก',
+      lastTrip: 'เที่ยวสุดท้าย',
+      peakHeadway: 'ความถี่เร่งด่วน',
+      offPeakHeadway: 'นอกเร่งด่วน',
+      totalTrips: 'จำนวนเที่ยว/วัน',
+      currentHeadway: 'ความถี่ตอนนี้',
+      minUnit: 'นาที',
+      fromTerminus: 'จากต้นทาง',
+      periodPeak: 'ชั่วโมงเร่งด่วน',
+      periodOffPeak: 'เวลาปกติ',
+      periodLate: 'ดึก',
+      periodClosed: 'ปิดให้บริการ',
+      nextHighlight: 'เที่ยวถัดไป',
     },
     emptyState: {
       title: 'แผนที่ว่างพร้อมให้คุณออกแบบ',
@@ -438,16 +442,6 @@ export const TRANSLATIONS: Record<
       polyline: 'Straight segments',
       smooth: 'Smooth curve',
     },
-    facilities: {
-      elevator: 'Elevator',
-      escalator: 'Escalator',
-      wheelchair: 'Wheelchair Ramp',
-      restroom: 'Restroom',
-      parking: 'Parking',
-      ticket: 'Ticket Machine',
-      wifi: 'Wi-Fi',
-      bike: 'Bike Parking',
-    },
     sidebar: {
       linesTitle: 'Lines',
       filterTitle: 'Mode Filter',
@@ -500,7 +494,6 @@ export const TRANSLATIONS: Record<
     },
     multiSelect: {
       selected: 'selected',
-      addFacility: 'Add facility',
       deleteSelected: 'Delete selected',
       confirmDeleteMany: 'Delete all selected stations?',
       clear: 'Clear',
@@ -512,7 +505,6 @@ export const TRANSLATIONS: Record<
       nameEn: 'Name (English)',
       passingLines: 'Serving Lines',
       interchangeBadge: 'Interchange Hub',
-      facilitiesTitle: 'Facilities',
       exitsTitle: 'Station Exits',
       exitLabelPlaceholder: 'e.g. 1, 2, A',
       exitDescPlaceholder: 'Landmark (optional)',
@@ -528,25 +520,35 @@ export const TRANSLATIONS: Record<
       doorLeft: 'Left side',
       doorRight: 'Right side',
       doorBoth: 'Both sides',
-      nextDepartures: 'Next departures (sim)',
-      openWayfinding: 'Wayfinding Sign Designer',
+      nextDepartures: 'Next departures',
+      openTimetable: 'View Timetable',
     },
     clock: {
       title: 'Sim Clock (24h)',
       resetMorning: 'Reset 08:00',
     },
-    wayfinding: {
-      title: 'Wayfinding Sign Designer',
-      themeLabel: 'Sign Theme',
-      arrowLabel: 'Arrow',
-      lineCodeLabel: 'Line Code',
-      destThLabel: 'Destination (Thai)',
-      destEnLabel: 'Destination (English)',
-      platformLabel: 'Platform',
-      exitLabel: 'Exit',
-      doorLabel: 'Doors open',
-      exportSign: 'Export Sign PNG',
+    timetable: {
+      title: 'Operating Timetable',
       close: 'Close',
+      noLines: 'No lines yet. Create a line first to view its timetable.',
+      noServiceDay: 'No service scheduled on this day.',
+      lineLabel: 'Line',
+      stationLabel: 'Station',
+      weekday: 'Weekday (Mon–Fri)',
+      weekend: 'Weekend (Sat–Sun)',
+      firstTrip: 'First Trip',
+      lastTrip: 'Last Trip',
+      peakHeadway: 'Peak Headway',
+      offPeakHeadway: 'Off-Peak',
+      totalTrips: 'Trips / Day',
+      currentHeadway: 'Current Headway',
+      minUnit: 'min',
+      fromTerminus: 'from terminus',
+      periodPeak: 'Peak',
+      periodOffPeak: 'Off-peak',
+      periodLate: 'Late',
+      periodClosed: 'Closed',
+      nextHighlight: 'Next trip',
     },
     emptyState: {
       title: 'Blank canvas ready to build',

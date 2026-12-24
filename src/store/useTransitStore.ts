@@ -11,7 +11,6 @@ import {
   type MapTheme,
   type RouteSegment,
   type Station,
-  type StationFacility,
   type ToolMode,
   type TrackGrade,
   type TransitLine,
@@ -85,7 +84,8 @@ interface TransitState {
   isPlaying: boolean;
   simSpeed: number;
   clockMinutes: number;
-  wayfindingOpen: boolean;
+  timetableOpen: boolean;
+  timetableLineId: string | null;
   changelogOpen: boolean;
   soundEnabled: boolean;
   modeFilters: Record<TransitMode, boolean>;
@@ -136,7 +136,8 @@ interface TransitState {
   setSimSpeed: (speed: number) => void;
   setClockMinutes: (minutes: number) => void;
   advanceClock: (deltaMinutes: number) => void;
-  setWayfindingOpen: (open: boolean) => void;
+  openTimetable: (lineId?: string) => void;
+  closeTimetable: () => void;
   setChangelogOpen: (open: boolean) => void;
   toggleSound: () => void;
   toggleModeFilter: (mode: TransitMode) => void;
@@ -176,8 +177,6 @@ interface TransitState {
     platform: string,
     doorSide: DoorSide
   ) => void;
-  toggleStationFacility: (stationId: string, facility: StationFacility) => void;
-  addFacilityToSelectedStations: (facility: StationFacility) => void;
   addStationExit: (stationId: string, label: string, description?: string) => void;
   quickAddExits1234: (stationId: string) => void;
   removeStationExit: (stationId: string, exitId: string) => void;
@@ -347,7 +346,8 @@ export const useTransitStore = create<TransitState>()(
       isPlaying: true,
       simSpeed: 1,
       clockMinutes: 480,
-      wayfindingOpen: false,
+      timetableOpen: false,
+      timetableLineId: null,
       changelogOpen: false,
       soundEnabled: true,
       modeFilters: { ...DEFAULT_MODE_FILTERS },
@@ -470,7 +470,15 @@ export const useTransitStore = create<TransitState>()(
         set((s) => ({
           clockMinutes: ((s.clockMinutes + deltaMinutes) % 1440 + 1440) % 1440,
         })),
-      setWayfindingOpen: (wayfindingOpen) => set({ wayfindingOpen }),
+      openTimetable: (lineId) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return {
+            timetableOpen: true,
+            timetableLineId: lineId ?? s.activeLineId ?? Object.keys(s.lines)[0] ?? null,
+          };
+        }),
+      closeTimetable: () => set({ timetableOpen: false }),
       toggleModeFilter: (mode) =>
         set((s) => ({
           modeFilters: {
@@ -721,7 +729,6 @@ export const useTransitStore = create<TransitState>()(
           nameEn: `Station ${nextIndex}`,
           coordinates,
           exits: [],
-          facilities: [],
         };
 
         const nextSegments = appendStationIdToSegments(
@@ -826,45 +833,6 @@ export const useTransitStore = create<TransitState>()(
               ...s.stations,
               [stationId]: { ...st, platforms: next },
             },
-          };
-        });
-      },
-
-      toggleStationFacility: (stationId, facility) => {
-        set((s) => {
-          const st = s.stations[stationId];
-          if (!st) return s;
-          const cur = st.facilities ?? [];
-          const next = cur.includes(facility)
-            ? cur.filter((f) => f !== facility)
-            : [...cur, facility];
-          return {
-            past: pushPast(s.past, s.stations, s.lines),
-            future: [],
-            stations: {
-              ...s.stations,
-              [stationId]: { ...st, facilities: next },
-            },
-          };
-        });
-      },
-
-      addFacilityToSelectedStations: (facility) => {
-        set((s) => {
-          if (s.selectedStationIds.length === 0) return s;
-          const nextStations = { ...s.stations };
-          s.selectedStationIds.forEach((id) => {
-            const st = nextStations[id];
-            if (!st) return;
-            const cur = st.facilities ?? [];
-            if (!cur.includes(facility)) {
-              nextStations[id] = { ...st, facilities: [...cur, facility] };
-            }
-          });
-          return {
-            past: pushPast(s.past, s.stations, s.lines),
-            future: [],
-            stations: nextStations,
           };
         });
       },

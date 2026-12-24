@@ -24,16 +24,6 @@ export type MapStyle = 'light' | 'dark' | 'satellite';
 
 export type LngLat = [number, number];
 
-export type StationFacility =
-  | 'elevator'
-  | 'escalator'
-  | 'restroom'
-  | 'parking'
-  | 'wheelchair'
-  | 'wifi'
-  | 'ticket'
-  | 'bike';
-
 export type DoorSide = 'left' | 'right' | 'both';
 
 export interface StationPlatformInfo {
@@ -55,7 +45,6 @@ export interface Station {
   nameEn: string;
   coordinates: LngLat;
   exits: StationExit[];
-  facilities?: StationFacility[];
   platforms?: StationPlatformInfo[];
 }
 
@@ -94,17 +83,6 @@ export interface TransitProjectData {
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
 }
-
-export const ALL_FACILITIES: StationFacility[] = [
-  'elevator',
-  'escalator',
-  'wheelchair',
-  'restroom',
-  'parking',
-  'ticket',
-  'wifi',
-  'bike',
-];
 
 export const MODE_META: Record<
   TransitMode,

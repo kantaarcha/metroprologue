@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.14';
-export const CURRENT_PATCH = 'PATCH 6N';
+export const APP_VERSION = 'v0.7.0';
+export const CURRENT_PATCH = 'PATCH 7A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 7A',
+    version: 'v0.7.0',
+    titleTh: 'ตารางการเดินรถสมจริงครบทั้ง 10 ประเภท & ตัดฟีเจอร์ส่วนเกินออก',
+    titleEn: 'Realistic Thai timetables for all 10 modes & removed facilities / wayfinding',
+    notesTh: [
+      'เพิ่มตารางการเดินรถสมจริง (Timetable) ครบทั้ง 10 ประเภท พร้อมโปรไฟล์เฉพาะระบบ BTS, MRT, ARL, SRT สายสีแดง, BRT, เรือด่วนเจ้าพระยา, เรือคลองแสนแสบ และเรือข้ามฟาก',
+      'รองรับการสลับวันธรรมดา / วันหยุด, ทิศทางไป–กลับ, สถานีอ้างอิง (คำนวณเวลาเดินทางจากต้นทางอัตโนมัติ) และไฮไลท์เที่ยวรถถัดไปตามเวลาจำลอง 24 ชม.',
+      'แสดงสถานะเปิด/ปิดให้บริการและความถี่ชั่วโมงเร่งด่วน (Peak / Off-Peak / Late) บนการ์ดสถานี',
+      'ลบส่วน “สิ่งอำนวยความสะดวก” และ “ออกแบบป้ายบอกทาง (Wayfinding)” ออกเพื่อให้หน้าเว็บกระชับและโฟกัสการออกแบบโครงข่ายมากขึ้น',
+    ],
+    notesEn: [
+      'Added realistic hour-by-hour operating timetables for all 10 transit modes plus system overrides (BTS, MRT, ARL, SRT Red Line, BRT, Chao Phraya Express, Saen Saeb, Cross-River)',
+      'Supports weekday/weekend toggle, direction reversal, per-station travel-time offset, and live next-trip highlighting from the 24h sim clock',
+      'Updated Station Card departures to respect operating hours and peak/off-peak headways',
+      'Removed Facilities and Wayfinding Sign Designer to keep the workspace focused and uncluttered',
+    ],
+  },
   {
     patch: 'PATCH 6N',
     version: 'v0.6.14',

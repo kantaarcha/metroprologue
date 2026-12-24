@@ -427,8 +427,7 @@ export function TransitMap() {
         const priority =
           (isSelected ? 1000 : 0) +
           (isInterchange ? 500 : 0) +
-          (isTerminus ? 200 : 0) +
-          (station.facilities?.length ? 50 : 0);
+          (isTerminus ? 200 : 0);
         return { station, passingLines, isSelected, isInterchange, isTerminus, priority };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)

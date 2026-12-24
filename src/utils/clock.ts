@@ -1,4 +1,10 @@
-import { MODE_META, type TransitLine } from '../types/transit';
+import { MODE_META, type Station, type TransitLine } from '../types/transit';
+import {
+  resolveTimetableProfile,
+  type DayType,
+  type TimetableProfile,
+} from '../constants/timetables';
+import { polylineDistanceKm } from './geometry';
 
 export function formatClockHHMM(totalMinutes: number): string {
   const norm = ((Math.floor(totalMinutes) % 1440) + 1440) % 1440;
@@ -7,26 +13,231 @@ export function formatClockHHMM(totalMinutes: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+export type ServicePeriod = 'peak' | 'off-peak' | 'late' | 'closed';
+
+export function isServiceOperating(
+  profile: TimetableProfile,
+  clockMinutes: number
+): boolean {
+  const norm = ((clockMinutes % 1440) + 1440) % 1440;
+  const last = profile.lastDepartureMin;
+  // Handle schedules ending right after midnight (e.g. 24:02 = 1442)
+  if (last > 1440) {
+    return norm >= profile.firstDepartureMin || norm <= last - 1440;
+  }
+  if (last === 1440) {
+    return norm >= profile.firstDepartureMin || norm === 0;
+  }
+  return norm >= profile.firstDepartureMin && norm <= last;
+}
+
+export function getServicePeriod(
+  profile: TimetableProfile,
+  clockMinutes: number,
+  dayType: DayType = 'weekday'
+): ServicePeriod {
+  if (dayType === 'weekend' && !profile.operatesWeekend) return 'closed';
+  if (!isServiceOperating(profile, clockMinutes)) return 'closed';
+
+  const norm = ((clockMinutes % 1440) + 1440) % 1440;
+  if (dayType === 'weekday') {
+    for (const w of profile.peakWindows) {
+      if (norm >= w.startMin && norm < w.endMin) return 'peak';
+    }
+  }
+  if (norm >= profile.lateStartMin || norm < profile.firstDepartureMin) {
+    return 'late';
+  }
+  return 'off-peak';
+}
+
+export function getActiveHeadway(
+  profile: TimetableProfile,
+  clockMinutes: number,
+  dayType: DayType = 'weekday'
+): number {
+  const period = getServicePeriod(profile, clockMinutes, dayType);
+  if (period === 'closed') return profile.offPeakHeadwayMin;
+  if (dayType === 'weekend') {
+    return period === 'late'
+      ? Math.max(profile.weekendHeadwayMin, profile.lateHeadwayMin)
+      : profile.weekendHeadwayMin;
+  }
+  if (period === 'peak') return profile.peakHeadwayMin;
+  if (period === 'late') return profile.lateHeadwayMin;
+  return profile.offPeakHeadwayMin;
+}
+
+export interface HourlyDepartureGroup {
+  hour: number; // 0..23
+  minutes: Array<{
+    minuteOfDay: number; // exact total min (can be >= 1440 for 00:xx)
+    mm: string; // "00", "04", ...
+    period: Exclude<ServicePeriod, 'closed'>;
+  }>;
+}
+
+export interface GeneratedLineTimetable {
+  profile: TimetableProfile;
+  dayType: DayType;
+  stationOffsetMin: number;
+  firstDeparture: string;
+  lastDeparture: string;
+  totalTrips: number;
+  groups: HourlyDepartureGroup[];
+  allDepartureMinutes: number[];
+}
+
 /**
- * Estimates upcoming departure times (HH:MM) from a station based on the line's
- * vehicle count, mode speed, route distance, and current 24h sim clock.
+ * Computes approximate travel offset (in minutes) from the chosen origin terminus
+ * to `targetStationId`, accounting for mode speed + per-station dwell time.
+ */
+export function computeStationOffsetMin(
+  line: TransitLine,
+  stations: Record<string, Station>,
+  orderedStationIds: string[],
+  targetStationId: string,
+  profile: TimetableProfile
+): number {
+  const targetIdx = orderedStationIds.indexOf(targetStationId);
+  if (targetIdx <= 0) return 0;
+
+  const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
+  let totalMin = 0;
+
+  for (let i = 0; i < targetIdx; i++) {
+    const aId = orderedStationIds[i];
+    const bId = orderedStationIds[i + 1];
+    const aSt = stations[aId];
+    const bSt = stations[bId];
+    if (!aSt || !bSt) continue;
+
+    // Match segment in either direction (supports outbound & reverse)
+    const seg = line.segments.find(
+      (s) =>
+        (s.fromStationId === aId && s.toStationId === bId) ||
+        (s.fromStationId === bId && s.toStationId === aId)
+    );
+    const coords = seg
+      ? seg.fromStationId === aId
+        ? [aSt.coordinates, ...seg.waypoints, bSt.coordinates]
+        : [aSt.coordinates, ...[...seg.waypoints].reverse(), bSt.coordinates]
+      : [aSt.coordinates, bSt.coordinates];
+
+    const segKm = polylineDistanceKm(coords);
+    const runMin = (segKm / speedKmh) * 60;
+    totalMin += runMin + (i > 0 ? profile.dwellSec / 60 : 0);
+  }
+
+  return Math.round(totalMin);
+}
+
+/**
+ * Generates a realistic hour-by-hour chronological departure timetable
+ * for a line and station, respecting operating hours and peak/off-peak headways.
+ */
+export function generateLineTimetable(
+  line: TransitLine,
+  stations: Record<string, Station>,
+  dayType: DayType = 'weekday',
+  stationOffsetMin = 0
+): GeneratedLineTimetable {
+  const profile = resolveTimetableProfile(line);
+  void stations; // kept for future per-segment tuning
+
+  if (dayType === 'weekend' && !profile.operatesWeekend) {
+    return {
+      profile,
+      dayType,
+      stationOffsetMin,
+      firstDeparture: '—',
+      lastDeparture: '—',
+      totalTrips: 0,
+      groups: [],
+      allDepartureMinutes: [],
+    };
+  }
+
+  const departures: Array<{ min: number; period: Exclude<ServicePeriod, 'closed'> }> = [];
+  let cursor = profile.firstDepartureMin;
+  let guard = 0;
+
+  while (cursor <= profile.lastDepartureMin && guard < 1500) {
+    guard++;
+    const period = getServicePeriod(profile, cursor, dayType);
+    const activePeriod: Exclude<ServicePeriod, 'closed'> =
+      period === 'closed' ? 'off-peak' : period;
+    departures.push({ min: Math.round(cursor + stationOffsetMin), period: activePeriod });
+    const headway = getActiveHeadway(profile, cursor, dayType);
+    cursor += Math.max(2, headway);
+  }
+
+  const byHour = new Map<number, HourlyDepartureGroup>();
+  for (const dep of departures) {
+    const norm = ((dep.min % 1440) + 1440) % 1440;
+    const hour = Math.floor(norm / 60);
+    const mm = String(norm % 60).padStart(2, '0');
+    let group = byHour.get(hour);
+    if (!group) {
+      group = { hour, minutes: [] };
+      byHour.set(hour, group);
+    }
+    group.minutes.push({ minuteOfDay: dep.min, mm, period: dep.period });
+  }
+
+  // Sort hours starting from service start hour (wrapping 00:xx to end)
+  const startHour = Math.floor(profile.firstDepartureMin / 60);
+  const groups = Array.from(byHour.values()).sort((a, b) => {
+    const aKey = a.hour < startHour ? a.hour + 24 : a.hour;
+    const bKey = b.hour < startHour ? b.hour + 24 : b.hour;
+    return aKey - bKey;
+  });
+
+  const firstMin = departures[0]?.min;
+  const lastMin = departures[departures.length - 1]?.min;
+
+  return {
+    profile,
+    dayType,
+    stationOffsetMin,
+    firstDeparture: firstMin !== undefined ? formatClockHHMM(firstMin) : '—',
+    lastDeparture: lastMin !== undefined ? formatClockHHMM(lastMin) : '—',
+    totalTrips: departures.length,
+    groups,
+    allDepartureMinutes: departures.map((d) => d.min),
+  };
+}
+
+/**
+ * Estimates upcoming departure times (HH:MM) from a station using the line's
+ * realistic timetable profile (peak/off-peak/operating hours) and current 24h sim clock.
  */
 export function computeNextDepartures(
   line: TransitLine,
-  routeDistanceKm: number,
+  _routeDistanceKm: number,
   clockMinutes: number,
-  count = 3
-): string[] {
-  const vehicles = line.vehicleCount ?? 2;
-  if (vehicles <= 0) return [];
-  const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
-  const roundTripMin = Math.max(6, (Math.max(1, routeDistanceKm) * 2 / speedKmh) * 60);
-  const headwayMin = Math.max(2, Math.round(roundTripMin / vehicles));
+  count = 3,
+  dayType: DayType = 'weekday',
+  stationOffsetMin = 0
+): { times: string[]; status: ServicePeriod; headwayMin: number; firstDeparture: string } {
+  const profile = resolveTimetableProfile(line);
+  const status = getServicePeriod(profile, clockMinutes, dayType);
+  const firstDeparture = formatClockHHMM(profile.firstDepartureMin + stationOffsetMin);
 
-  const nextStart = Math.ceil(clockMinutes / headwayMin) * headwayMin;
-  const out: string[] = [];
-  for (let i = 0; i < count; i++) {
-    out.push(formatClockHHMM(nextStart + i * headwayMin));
+  if (status === 'closed') {
+    return { times: [], status, headwayMin: 0, firstDeparture };
   }
-  return out;
+
+  const headway = getActiveHeadway(profile, clockMinutes, dayType);
+  const out: string[] = [];
+  let cursor = Math.ceil(clockMinutes / headway) * headway;
+
+  for (let i = 0; i < count; i++) {
+    const t = cursor + i * headway;
+    if (isServiceOperating(profile, t)) {
+      out.push(formatClockHHMM(t));
+    }
+  }
+
+  return { times: out, status, headwayMin: headway, firstDeparture };
 }

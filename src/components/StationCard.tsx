@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import {
+  CalendarClock,
   Clock,
   DoorOpen,
   Flag,
   Plus,
-  SignpostBig,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { ALL_FACILITIES, type DoorSide } from '../types/transit';
+import { type DoorSide } from '../types/transit';
 import {
+  getLineStationIds,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
 import { lineDistanceKm } from '../utils/geometry';
-import { computeNextDepartures } from '../utils/clock';
+import { computeNextDepartures, computeStationOffsetMin } from '../utils/clock';
+import { resolveTimetableProfile } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
 import { PipeText } from './PipeText';
 
@@ -29,12 +30,11 @@ export function StationCard() {
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const updateStation = useTransitStore((s) => s.updateStation);
   const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
-  const toggleStationFacility = useTransitStore((s) => s.toggleStationFacility);
   const addStationExit = useTransitStore((s) => s.addStationExit);
   const quickAddExits1234 = useTransitStore((s) => s.quickAddExits1234);
   const removeStationExit = useTransitStore((s) => s.removeStationExit);
   const deleteStation = useTransitStore((s) => s.deleteStation);
-  const setWayfindingOpen = useTransitStore((s) => s.setWayfindingOpen);
+  const openTimetable = useTransitStore((s) => s.openTimetable);
 
   const [exitLabel, setExitLabel] = useState('');
   const [exitDesc, setExitDesc] = useState('');
@@ -46,7 +46,6 @@ export function StationCard() {
   const passingLines = getLinesPassingStation(lines, station.id);
   const isInterchange = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
-  const activeFacilities = station.facilities ?? [];
 
   const handleAddExit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,8 +85,7 @@ export function StationCard() {
         <div className="mp-st-meta-strip">
           <span>
             {passingLines.length} {t.legend.lines} · {station.exits.length}{' '}
-            {language === 'th' ? 'ทางออก' : 'exits'} · {activeFacilities.length}{' '}
-            {language === 'th' ? 'สิ่งอำนวย' : 'fac.'}
+            {language === 'th' ? 'ทางออก' : 'exits'}
           </span>
           <span className="mp-st-gps">
             {station.coordinates[1].toFixed(4)}, {station.coordinates[0].toFixed(4)}
@@ -169,7 +167,22 @@ export function StationCard() {
                 doorSide: 'left' as DoorSide,
               };
               const distKm = lineDistanceKm(line, stations);
-              const deps = computeNextDepartures(line, distKm, clockMinutes, 3);
+              const dirIds = getLineStationIds(line);
+              const offsetMin = computeStationOffsetMin(
+                line,
+                stations,
+                dirIds,
+                station.id,
+                resolveTimetableProfile(line)
+              );
+              const depInfo = computeNextDepartures(
+                line,
+                distKm,
+                clockMinutes,
+                3,
+                'weekday',
+                offsetMin
+              );
 
               return (
                 <div key={line.id} className="mp-platform-item">
@@ -212,16 +225,26 @@ export function StationCard() {
                       <option value="both">{t.stationCard.doorBoth}</option>
                     </select>
                   </div>
-                  {deps.length > 0 && (
-                    <div className="mp-departures-row">
-                      <span>{t.stationCard.nextDepartures}:</span>
-                      {deps.map((time, i) => (
-                        <strong key={i} className="mp-dep-pill">
-                          {time}
-                        </strong>
-                      ))}
-                    </div>
-                  )}
+                  <div className="mp-departures-row">
+                    {depInfo.status === 'closed' ? (
+                      <span className="mp-dep-closed">
+                        {t.timetable.periodClosed} · {t.timetable.firstTrip}{' '}
+                        <strong>{depInfo.firstDeparture}</strong>
+                      </span>
+                    ) : (
+                      <>
+                        <span>{t.stationCard.nextDepartures}:</span>
+                        {depInfo.times.map((time, i) => (
+                          <strong key={i} className="mp-dep-pill">
+                            {time}
+                          </strong>
+                        ))}
+                        <span className={`mp-dep-badge is-${depInfo.status}`}>
+                          {depInfo.headwayMin} {t.timetable.minUnit}
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -230,34 +253,12 @@ export function StationCard() {
 
         <button
           type="button"
-          className="mp-btn-ghost mp-wf-trigger"
-          onClick={() => setWayfindingOpen(true)}
+          className="mp-btn-ghost mp-tt-trigger"
+          onClick={() => openTimetable(passingLines[0]?.id)}
         >
-          <SignpostBig size={14} />
-          <span>{t.stationCard.openWayfinding}</span>
+          <CalendarClock size={14} />
+          <span>{t.stationCard.openTimetable}</span>
         </button>
-
-        <div className="mp-card-section">
-          <div className="mp-section-label">
-            <Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-            {t.stationCard.facilitiesTitle}
-          </div>
-          <div className="mp-facilities-grid">
-            {ALL_FACILITIES.map((fac) => {
-              const active = activeFacilities.includes(fac);
-              return (
-                <button
-                  key={fac}
-                  type="button"
-                  className={`mp-facility-chip ${active ? 'is-on' : ''}`}
-                  onClick={() => toggleStationFacility(station.id, fac)}
-                >
-                  {t.facilities[fac]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         <div className="mp-card-section">
           <div className="mp-exits-head">

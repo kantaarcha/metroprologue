@@ -8,7 +8,7 @@ import { NetworkLegend } from './components/NetworkLegend';
 import { MultiSelectBar } from './components/MultiSelectBar';
 import { SettingsModal } from './components/SettingsModal';
 import { FullscreenToolbar } from './components/FullscreenToolbar';
-import { WayfindingModal } from './components/WayfindingModal';
+import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
@@ -108,8 +108,8 @@ export function App() {
           s.setChangelogOpen(false);
           return;
         }
-        if (s.wayfindingOpen) {
-          s.setWayfindingOpen(false);
+        if (s.timetableOpen) {
+          s.closeTimetable();
           return;
         }
         if (s.isFullscreen) {
@@ -161,7 +161,7 @@ export function App() {
         </div>
       </main>
       <SettingsModal />
-      <WayfindingModal />
+      <TimetableModal />
       <ChangelogModal />
     </div>
   );

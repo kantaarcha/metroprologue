@@ -1,4 +1,4 @@
-import { ArrowLeft, Flag, Layers } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Flag, Layers } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
@@ -43,6 +43,7 @@ export function RouteInspector() {
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
   const updateLineVehicleCount = useTransitStore((s) => s.updateLineVehicleCount);
   const updateLineStyle = useTransitStore((s) => s.updateLineStyle);
+  const openTimetable = useTransitStore((s) => s.openTimetable);
 
   const t = TRANSLATIONS[language];
   if (!rightPanelOpen) return null;
@@ -206,6 +207,15 @@ export function RouteInspector() {
             </div>
 
             {renderActiveLineAnalytics(activeLine)}
+
+            <button
+              type="button"
+              className="mp-btn-ghost mp-tt-trigger"
+              onClick={() => openTimetable(activeLine.id)}
+            >
+              <CalendarClock size={14} />
+              <span>{t.stationCard.openTimetable}</span>
+            </button>
 
             {/* Full Editable Line Details */}
             <div className="mp-control-block">
