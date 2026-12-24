@@ -30,7 +30,9 @@ interface TransitState {
   language: Language;
   theme: MapTheme;
   toolMode: ToolMode;
+  defaultGrade: TrackGrade;
   showWaypoints: boolean;
+  rightPanelOpen: boolean;
   activeLineId: string | null;
   selectedStationId: string | null;
   stations: Record<string, Station>;
@@ -40,7 +42,9 @@ interface TransitState {
   setLanguage: (lang: Language) => void;
   toggleTheme: () => void;
   setToolMode: (mode: ToolMode) => void;
+  setDefaultGrade: (grade: TrackGrade) => void;
   toggleShowWaypoints: () => void;
+  toggleRightPanel: () => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
 
@@ -49,10 +53,21 @@ interface TransitState {
   deleteLine: (lineId: string) => void;
   toggleLineVisibility: (lineId: string) => void;
   updateLineColor: (lineId: string, color: string) => void;
+  updateLineFlagColor: (lineId: string, flagColor: string) => void;
 
   // Station & Segment Actions
-  addStationToActiveLine: (coordinates: LngLat, defaultGrade?: TrackGrade) => Station | null;
+  addStationToActiveLine: (coordinates: LngLat) => Station | null;
+  connectExistingStationToActiveLine: (stationId: string) => void;
   moveStation: (stationId: string, coordinates: LngLat) => void;
+  updateStation: (
+    stationId: string,
+    patch: Partial<Pick<Station, 'code' | 'nameTh' | 'nameEn'>>
+  ) => void;
+  addStationExit: (stationId: string, label: string, description?: string) => void;
+  quickAddExits1234: (stationId: string) => void;
+  removeStationExit: (stationId: string, exitId: string) => void;
+  deleteStation: (stationId: string) => void;
+  setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
 
   // Waypoint Actions
   addWaypointToSegment: (
@@ -89,6 +104,55 @@ export function getLineStationIds(line: TransitLine): string[] {
   return ids;
 }
 
+export function getLinesPassingStation(
+  lines: Record<string, TransitLine>,
+  stationId: string
+): TransitLine[] {
+  return Object.values(lines).filter((line) =>
+    line.segments.some(
+      (seg) => seg.fromStationId === stationId || seg.toStationId === stationId
+    )
+  );
+}
+
+function appendStationIdToSegments(
+  line: TransitLine,
+  stationId: string,
+  defaultGrade: TrackGrade
+): RouteSegment[] {
+  const prevStationId = getLastStationIdOfLine(line);
+  if (prevStationId === stationId) return line.segments; // Ignore duplicate self-connect
+
+  const nextSegments: RouteSegment[] = [...line.segments];
+  if (prevStationId === null) {
+    nextSegments.push({
+      id: createId('seg'),
+      fromStationId: stationId,
+      toStationId: stationId,
+      waypoints: [],
+      grade: defaultGrade,
+    });
+  } else if (
+    nextSegments.length === 1 &&
+    nextSegments[0].fromStationId === nextSegments[0].toStationId
+  ) {
+    nextSegments[0] = {
+      ...nextSegments[0],
+      toStationId: stationId,
+      grade: defaultGrade,
+    };
+  } else {
+    nextSegments.push({
+      id: createId('seg'),
+      fromStationId: prevStationId,
+      toStationId: stationId,
+      waypoints: [],
+      grade: defaultGrade,
+    });
+  }
+  return nextSegments;
+}
+
 export const useTransitStore = create<TransitState>()(
   persist(
     (set, get) => ({
@@ -96,7 +160,9 @@ export const useTransitStore = create<TransitState>()(
       language: 'th',
       theme: 'light',
       toolMode: 'draw',
+      defaultGrade: 'at-grade',
       showWaypoints: true,
+      rightPanelOpen: true,
       activeLineId: null,
       selectedStationId: null,
       stations: {},
@@ -105,7 +171,9 @@ export const useTransitStore = create<TransitState>()(
       setLanguage: (language) => set({ language }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
       setToolMode: (toolMode) => set({ toolMode }),
+      setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
+      toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
       setActiveLineId: (activeLineId) => set({ activeLineId }),
       setSelectedStationId: (selectedStationId) => set({ selectedStationId }),
 
@@ -135,7 +203,6 @@ export const useTransitStore = create<TransitState>()(
           const nextLines = { ...s.lines };
           delete nextLines[lineId];
 
-          // Remove orphan stations that no longer belong to any line
           const usedStationIds = new Set<string>();
           Object.values(nextLines).forEach((line) => {
             line.segments.forEach((seg) => {
@@ -189,7 +256,20 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
-      addStationToActiveLine: (coordinates, defaultGrade = 'at-grade') => {
+      updateLineFlagColor: (lineId, flagColor) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          return {
+            lines: {
+              ...s.lines,
+              [lineId]: { ...line, flagColor },
+            },
+          };
+        });
+      },
+
+      addStationToActiveLine: (coordinates) => {
         const state = get();
         if (!state.activeLineId) return null;
         const activeLine = state.lines[state.activeLineId];
@@ -207,38 +287,11 @@ export const useTransitStore = create<TransitState>()(
           exits: [],
         };
 
-        const prevStationId = getLastStationIdOfLine(activeLine);
-        const nextSegments: RouteSegment[] = [...activeLine.segments];
-
-        if (prevStationId === null) {
-          // First station on the line: seed a zero-length anchor segment?
-          // Better: keep station in state using a self-anchor segment until second station is added
-          nextSegments.push({
-            id: createId('seg'),
-            fromStationId: stationId,
-            toStationId: stationId,
-            waypoints: [],
-            grade: defaultGrade,
-          });
-        } else if (
-          nextSegments.length === 1 &&
-          nextSegments[0].fromStationId === nextSegments[0].toStationId
-        ) {
-          // Replace anchor segment with first real segment connecting station 1 -> station 2
-          nextSegments[0] = {
-            ...nextSegments[0],
-            toStationId: stationId,
-            grade: defaultGrade,
-          };
-        } else {
-          nextSegments.push({
-            id: createId('seg'),
-            fromStationId: prevStationId,
-            toStationId: stationId,
-            waypoints: [],
-            grade: defaultGrade,
-          });
-        }
+        const nextSegments = appendStationIdToSegments(
+          activeLine,
+          stationId,
+          state.defaultGrade
+        );
 
         set((s) => ({
           stations: { ...s.stations, [stationId]: newStation },
@@ -255,6 +308,31 @@ export const useTransitStore = create<TransitState>()(
         return newStation;
       },
 
+      connectExistingStationToActiveLine: (stationId) => {
+        const state = get();
+        if (!state.activeLineId) return;
+        const activeLine = state.lines[state.activeLineId];
+        const station = state.stations[stationId];
+        if (!activeLine || !station) return;
+
+        const nextSegments = appendStationIdToSegments(
+          activeLine,
+          stationId,
+          state.defaultGrade
+        );
+
+        set((s) => ({
+          lines: {
+            ...s.lines,
+            [activeLine.id]: {
+              ...activeLine,
+              segments: nextSegments,
+            },
+          },
+          selectedStationId: stationId,
+        }));
+      },
+
       moveStation: (stationId, coordinates) => {
         set((s) => {
           const st = s.stations[stationId];
@@ -263,6 +341,153 @@ export const useTransitStore = create<TransitState>()(
             stations: {
               ...s.stations,
               [stationId]: { ...st, coordinates },
+            },
+          };
+        });
+      },
+
+      updateStation: (stationId, patch) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: { ...st, ...patch },
+            },
+          };
+        });
+      },
+
+      addStationExit: (stationId, label, description) => {
+        const trimmed = label.trim();
+        if (!trimmed) return;
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: {
+                ...st,
+                exits: [
+                  ...st.exits,
+                  {
+                    id: createId('exit'),
+                    label: trimmed,
+                    description: description?.trim() || undefined,
+                  },
+                ],
+              },
+            },
+          };
+        });
+      },
+
+      quickAddExits1234: (stationId) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          const existingLabels = new Set(st.exits.map((e) => e.label));
+          const toAdd = ['1', '2', '3', '4']
+            .filter((lbl) => !existingLabels.has(lbl))
+            .map((lbl) => ({ id: createId('exit'), label: lbl }));
+          if (toAdd.length === 0) return s;
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: { ...st, exits: [...st.exits, ...toAdd] },
+            },
+          };
+        });
+      },
+
+      removeStationExit: (stationId, exitId) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: {
+                ...st,
+                exits: st.exits.filter((e) => e.id !== exitId),
+              },
+            },
+          };
+        });
+      },
+
+      deleteStation: (stationId) => {
+        set((s) => {
+          const nextStations = { ...s.stations };
+          delete nextStations[stationId];
+
+          const nextLines: Record<string, TransitLine> = {};
+          Object.entries(s.lines).forEach(([lineId, line]) => {
+            const remainingIds = getLineStationIds(line).filter((id) => id !== stationId);
+            if (remainingIds.length === 0) {
+              nextLines[lineId] = { ...line, segments: [] };
+              return;
+            }
+            if (remainingIds.length === 1) {
+              nextLines[lineId] = {
+                ...line,
+                segments: [
+                  {
+                    id: createId('seg'),
+                    fromStationId: remainingIds[0],
+                    toStationId: remainingIds[0],
+                    waypoints: [],
+                    grade: line.segments[0]?.grade ?? 'at-grade',
+                  },
+                ],
+              };
+              return;
+            }
+            // Rebuild segments preserving existing grades/waypoints where endpoints still match
+            const rebuilt: RouteSegment[] = [];
+            for (let i = 0; i < remainingIds.length - 1; i++) {
+              const fromId = remainingIds[i];
+              const toId = remainingIds[i + 1];
+              const match = line.segments.find(
+                (seg) => seg.fromStationId === fromId && seg.toStationId === toId
+              );
+              rebuilt.push(
+                match ?? {
+                  id: createId('seg'),
+                  fromStationId: fromId,
+                  toStationId: toId,
+                  waypoints: [],
+                  grade: s.defaultGrade,
+                }
+              );
+            }
+            nextLines[lineId] = { ...line, segments: rebuilt };
+          });
+
+          return {
+            stations: nextStations,
+            lines: nextLines,
+            selectedStationId:
+              s.selectedStationId === stationId ? null : s.selectedStationId,
+          };
+        });
+      },
+
+      setSegmentGrade: (lineId, segmentId, grade) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          return {
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                segments: line.segments.map((seg) =>
+                  seg.id === segmentId ? { ...seg, grade } : seg
+                ),
+              },
             },
           };
         });
@@ -347,7 +572,9 @@ export const useTransitStore = create<TransitState>()(
         schemaVersion: state.schemaVersion,
         language: state.language,
         theme: state.theme,
+        defaultGrade: state.defaultGrade,
         showWaypoints: state.showWaypoints,
+        rightPanelOpen: state.rightPanelOpen,
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,

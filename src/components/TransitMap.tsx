@@ -8,7 +8,10 @@ import {
   type MapTheme,
   type TransitLine,
 } from '../types/transit';
-import { useTransitStore } from '../store/useTransitStore';
+import {
+  getLinesPassingStation,
+  useTransitStore,
+} from '../store/useTransitStore';
 import { findBestWaypointInsertIndex } from '../utils/geometry';
 import { TRANSLATIONS } from '../i18n/translations';
 
@@ -18,9 +21,12 @@ const STYLE_URLS: Record<MapTheme, string> = {
 };
 
 const LINES_SOURCE_ID = 'transit-lines-source';
-const LINES_LAYER_ID = 'transit-lines-layer';
+const UNDERGROUND_LAYER_ID = 'transit-lines-underground';
+const AT_GRADE_OUTLINE_ID = 'transit-lines-at-grade-outline';
+const AT_GRADE_LAYER_ID = 'transit-lines-at-grade';
+const ELEVATED_CASING_ID = 'transit-lines-elevated-casing';
+const ELEVATED_LAYER_ID = 'transit-lines-elevated';
 const LINES_HIT_LAYER_ID = 'transit-lines-hit-layer';
-const LINES_OUTLINE_LAYER_ID = 'transit-lines-outline-layer';
 
 function buildLinesGeoJSON(
   lines: Record<string, TransitLine>,
@@ -71,28 +77,13 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     });
   }
 
-  if (!map.getLayer(LINES_OUTLINE_LAYER_ID)) {
+  // Layer 1 (bottom): Underground — dashed, slightly translucent
+  if (!map.getLayer(UNDERGROUND_LAYER_ID)) {
     map.addLayer({
-      id: LINES_OUTLINE_LAYER_ID,
+      id: UNDERGROUND_LAYER_ID,
       type: 'line',
       source: LINES_SOURCE_ID,
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
-      paint: {
-        'line-color': theme === 'dark' ? '#0f172a' : '#ffffff',
-        'line-width': ['+', ['get', 'width'], 3],
-        'line-opacity': 0.9,
-      },
-    });
-  }
-
-  if (!map.getLayer(LINES_LAYER_ID)) {
-    map.addLayer({
-      id: LINES_LAYER_ID,
-      type: 'line',
-      source: LINES_SOURCE_ID,
+      filter: ['==', ['get', 'grade'], 'underground'],
       layout: {
         'line-join': 'round',
         'line-cap': 'round',
@@ -100,11 +91,87 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': 0.95,
+        'line-opacity': 0.72,
+        'line-dasharray': [2, 1.4],
       },
     });
   }
 
+  // Layer 2 (middle): At-grade — subtle outline + solid line
+  if (!map.getLayer(AT_GRADE_OUTLINE_ID)) {
+    map.addLayer({
+      id: AT_GRADE_OUTLINE_ID,
+      type: 'line',
+      source: LINES_SOURCE_ID,
+      filter: ['==', ['get', 'grade'], 'at-grade'],
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': theme === 'dark' ? '#0f172a' : '#ffffff',
+        'line-width': ['+', ['get', 'width'], 2.5],
+        'line-opacity': 0.9,
+      },
+    });
+  }
+
+  if (!map.getLayer(AT_GRADE_LAYER_ID)) {
+    map.addLayer({
+      id: AT_GRADE_LAYER_ID,
+      type: 'line',
+      source: LINES_SOURCE_ID,
+      filter: ['==', ['get', 'grade'], 'at-grade'],
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': 0.96,
+      },
+    });
+  }
+
+  // Layer 3 (top): Elevated — crisp dark/contrast outer casing so viaducts pop
+  if (!map.getLayer(ELEVATED_CASING_ID)) {
+    map.addLayer({
+      id: ELEVATED_CASING_ID,
+      type: 'line',
+      source: LINES_SOURCE_ID,
+      filter: ['==', ['get', 'grade'], 'elevated'],
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': theme === 'dark' ? '#e2e8f0' : '#0f172a',
+        'line-width': ['+', ['get', 'width'], 4.2],
+        'line-opacity': theme === 'dark' ? 0.55 : 0.45,
+      },
+    });
+  }
+
+  if (!map.getLayer(ELEVATED_LAYER_ID)) {
+    map.addLayer({
+      id: ELEVATED_LAYER_ID,
+      type: 'line',
+      source: LINES_SOURCE_ID,
+      filter: ['==', ['get', 'grade'], 'elevated'],
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['+', ['get', 'width'], 0.8],
+        'line-opacity': 1,
+      },
+    });
+  }
+
+  // Invisible wide hit area on top for easy waypoint insertion
   if (!map.getLayer(LINES_HIT_LAYER_ID)) {
     map.addLayer({
       id: LINES_HIT_LAYER_ID,
@@ -142,7 +209,6 @@ export function TransitMap() {
   const t = TRANSLATIONS[language];
   const hasAnyLines = Object.keys(lines).length > 0;
 
-  // Initialize MapLibre once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -151,16 +217,13 @@ export function TransitMap() {
       style: STYLE_URLS[theme],
       center: BANGKOK_CENTER,
       zoom: 12,
-      preserveDrawingBuffer: true, // Required for PNG export in Phase 4
+      preserveDrawingBuffer: true,
       attributionControl: false,
     });
 
     loadedThemeRef.current = theme;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      'bottom-left'
-    );
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
     const syncSourceData = () => {
       const state = useTransitStore.getState();
@@ -171,9 +234,7 @@ export function TransitMap() {
       }
     };
 
-    map.on('style.load', () => {
-      syncSourceData();
-    });
+    map.on('style.load', syncSourceData);
 
     map.on('click', (e) => {
       const state = useTransitStore.getState();
@@ -214,7 +275,6 @@ export function TransitMap() {
         return;
       }
 
-      // Select mode: clicking empty map deselects station
       state.setSelectedStationId(null);
     });
 
@@ -245,7 +305,6 @@ export function TransitMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Switch map theme cleanly
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -254,7 +313,6 @@ export function TransitMap() {
     map.setStyle(STYLE_URLS[theme]);
   }, [theme]);
 
-  // Sync line GeoJSON whenever lines/stations change
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
@@ -265,7 +323,7 @@ export function TransitMap() {
     }
   }, [lines, stations, theme]);
 
-  // Sync Station DOM markers (draggable)
+  // Station & Auto-Interchange markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -273,34 +331,27 @@ export function TransitMap() {
     const existing = stationMarkersRef.current;
     const validIds = new Set<string>();
 
-    // Determine primary color for each station from visible lines
-    const stationColors = new Map<string, string>();
-    Object.values(lines).forEach((line) => {
-      if (!line.visible) return;
-      line.segments.forEach((seg) => {
-        if (!stationColors.has(seg.fromStationId)) {
-          stationColors.set(seg.fromStationId, line.color);
-        }
-        if (!stationColors.has(seg.toStationId)) {
-          stationColors.set(seg.toStationId, line.color);
-        }
-      });
-    });
-
     Object.values(stations).forEach((station) => {
-      const color = stationColors.get(station.id);
-      if (!color) return; // Hide stations whose lines are all hidden
+      const passingLines = getLinesPassingStation(lines, station.id).filter((l) => l.visible);
+      if (passingLines.length === 0) return;
 
       validIds.add(station.id);
       let marker = existing.get(station.id);
       const isSelected = station.id === selectedStationId;
+      const isInterchange = passingLines.length >= 2;
+      const primaryColor = passingLines[0].color;
 
       if (!marker) {
         const el = document.createElement('div');
         el.className = 'mp-station-marker';
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          useTransitStore.getState().setSelectedStationId(station.id);
+          const st = useTransitStore.getState();
+          if (st.toolMode === 'draw' && st.activeLineId) {
+            st.connectExistingStationToActiveLine(station.id);
+          } else {
+            st.setSelectedStationId(station.id);
+          }
         });
 
         marker = new maplibregl.Marker({
@@ -328,10 +379,24 @@ export function TransitMap() {
       }
 
       const el = marker.getElement();
-      el.style.borderColor = color;
       el.classList.toggle('is-selected', isSelected);
-      el.title = `${station.code} · ${language === 'th' ? station.nameTh : station.nameEn}`;
-      el.innerHTML = `<span class="mp-station-label">${station.code}</span>`;
+      el.classList.toggle('is-interchange', isInterchange);
+      el.style.borderColor = isInterchange ? '' : primaryColor;
+      const displayName = language === 'th' ? station.nameTh : station.nameEn;
+      el.title = `${station.code} · ${displayName}`;
+
+      if (isInterchange) {
+        const dotsHtml = passingLines
+          .slice(0, 4)
+          .map(
+            (l) =>
+              `<span class="mp-hub-dot" style="background:${l.color}"></span>`
+          )
+          .join('');
+        el.innerHTML = `<span class="mp-station-label is-hub">${dotsHtml}<span>${station.code}</span></span>`;
+      } else {
+        el.innerHTML = `<span class="mp-station-label">${station.code}</span>`;
+      }
     });
 
     existing.forEach((marker, id) => {
@@ -342,7 +407,7 @@ export function TransitMap() {
     });
   }, [stations, lines, selectedStationId, language]);
 
-  // Sync Waypoint DOM markers (draggable, right-click to remove)
+  // Waypoint markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -390,8 +455,7 @@ export function TransitMap() {
               }
             }
 
-            const el = marker.getElement();
-            el.style.borderColor = line.color;
+            marker.getElement().style.borderColor = line.color;
           });
         });
       });
@@ -405,7 +469,6 @@ export function TransitMap() {
     });
   }, [lines, showWaypoints]);
 
-  // Compute bottom hint message
   let hintText = t.hints.select;
   if (toolMode === 'draw') {
     hintText = activeLineId ? t.hints.drawReady : t.hints.drawNoLine;

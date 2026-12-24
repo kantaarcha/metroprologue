@@ -5,6 +5,7 @@ import {
   Globe,
   Moon,
   MousePointer2,
+  PanelRight,
   PlusCircle,
   Sun,
   TrainFront,
@@ -18,11 +19,13 @@ export function TopBar() {
   const theme = useTransitStore((s) => s.theme);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
+  const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
 
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const toggleTheme = useTransitStore((s) => s.toggleTheme);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
+  const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
 
   const t = TRANSLATIONS[language];
 
@@ -70,6 +73,16 @@ export function TopBar() {
           <span className="mp-hide-sm">
             {showWaypoints ? t.tools.hideWaypoints : t.tools.showWaypoints}
           </span>
+        </button>
+
+        <button
+          type="button"
+          className={`mp-icon-btn ${rightPanelOpen ? 'is-on' : ''}`}
+          onClick={toggleRightPanel}
+          title={t.tools.inspector}
+        >
+          <PanelRight size={16} />
+          <span className="mp-hide-sm">{t.tools.inspector}</span>
         </button>
 
         <button

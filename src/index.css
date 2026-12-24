@@ -625,8 +625,461 @@ textarea {
   .mp-sidebar {
     width: 240px;
   }
+  .mp-inspector {
+    width: 260px;
+  }
   .mp-brand-sub,
   .mp-hide-sm {
     display: none;
   }
 }
+
+/* Center Stage wrapping map + floating StationCard */
+.mp-center-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+}
+
+/* Interchange Marker & Hub Label */
+.mp-station-marker.is-interchange {
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  border: 3px solid #0f172a;
+  box-shadow: 0 0 0 2.5px #ffffff, 0 2px 8px rgba(15, 23, 42, 0.45);
+}
+
+.mp-station-label.is-hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+}
+
+.mp-hub-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Right-side Route Inspector */
+.mp-inspector {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface-solid);
+  border-left: 1px solid var(--border);
+  z-index: 10;
+  overflow: hidden;
+}
+
+.mp-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-inspector-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mp-inspector-title h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mp-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mp-link-btn:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.mp-grade-bar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-grade-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.mp-grade-pill {
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.mp-grade-pill.is-sm {
+  padding: 4px 3px;
+  font-size: 11px;
+}
+
+.mp-grade-pill.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mp-inspector-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.mp-route-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-summary-card {
+  text-align: left;
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: all 0.14s ease;
+}
+
+.mp-summary-card:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.mp-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mp-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: #ffffff;
+}
+
+.mp-summary-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mp-summary-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mp-grade-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.mp-grade-chip.is-elevated {
+  border-left: 3px solid #0f172a;
+}
+
+[data-theme='dark'] .mp-grade-chip.is-elevated {
+  border-left-color: #cbd5e1;
+}
+
+.mp-grade-chip.is-underground {
+  border-left: 3px dashed #64748b;
+}
+
+.mp-detail-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-inline-colors {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mp-inline-color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mp-color-wheel-sm {
+  width: 28px;
+  height: 24px;
+  padding: 1px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-solid);
+  cursor: pointer;
+}
+
+.mp-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.mp-segment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-segment-item {
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-segment-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+
+.mp-segment-route span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* Floating Station Detail Card */
+.mp-station-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 300px;
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  z-index: 15;
+}
+
+.mp-station-card-accent {
+  height: 5px;
+  width: 100%;
+}
+
+.mp-station-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-station-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mp-interchange-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent);
+}
+
+.mp-station-card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-field-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mp-field > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mp-card-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.mp-passing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mp-passing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mp-exits-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mp-exits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.mp-exits-empty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+.mp-exit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+}
+
+.mp-exit-badge {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--text-primary);
+  color: var(--bg-surface-solid);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.mp-exit-desc {
+  flex: 1;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-exit-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-exit-input-label {
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.mp-exit-add-btn {
+  padding: 7px 9px;
+  flex-shrink: 0;
+}
+
+.mp-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+

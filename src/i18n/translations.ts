@@ -13,6 +13,7 @@ export const TRANSLATIONS: Record<
       hideWaypoints: string;
       lightMode: string;
       darkMode: string;
+      inspector: string;
     };
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
@@ -33,6 +34,36 @@ export const TRANSLATIONS: Record<
       deleteLine: string;
       confirmClearAll: string;
       clearAll: string;
+    };
+    inspector: {
+      title: string;
+      empty: string;
+      distanceUnit: string;
+      segmentsTitle: string;
+      noSegments: string;
+      defaultGrade: string;
+      editColor: string;
+      ferryFlag: string;
+      interchangeCount: string;
+      totalDistance: string;
+      waypointsCount: string;
+      backToList: string;
+    };
+    stationCard: {
+      title: string;
+      code: string;
+      nameTh: string;
+      nameEn: string;
+      passingLines: string;
+      interchangeBadge: string;
+      exitsTitle: string;
+      exitLabelPlaceholder: string;
+      exitDescPlaceholder: string;
+      addExit: string;
+      quickAdd1234: string;
+      noExits: string;
+      deleteStation: string;
+      close: string;
     };
     emptyState: {
       title: string;
@@ -62,6 +93,7 @@ export const TRANSLATIONS: Record<
       hideWaypoints: 'ซ่อน Waypoint',
       lightMode: 'โหมดสว่าง',
       darkMode: 'โหมดมืด',
+      inspector: 'รายละเอียดสาย',
     },
     modes: {
       train: 'รถไฟ',
@@ -77,7 +109,7 @@ export const TRANSLATIONS: Record<
       underground: 'ใต้ดิน',
     },
     sidebar: {
-      linesTitle: 'เส้นทางทั้งหมด',
+      linesTitle: 'เส้นทาง',
       newLine: 'สร้างสายใหม่',
       createLine: 'สร้างสาย',
       cancel: 'ยกเลิก',
@@ -94,17 +126,47 @@ export const TRANSLATIONS: Record<
       confirmClearAll: 'ต้องการล้างสถานีและเส้นทางทั้งหมดใช่ไหม?',
       clearAll: 'ล้างทั้งหมด',
     },
+    inspector: {
+      title: 'รายละเอียดเส้นทาง',
+      empty: 'ยังไม่มีเส้นทางที่สร้าง เมื่อเริ่มสร้างสาย รายละเอียดและระยะทางจะแสดงที่นี่',
+      distanceUnit: 'กม.',
+      segmentsTitle: 'ช่วงเส้นทาง & ระดับทาง',
+      noSegments: 'วางอย่างน้อย 2 สถานีเพื่อตั้งค่าระดับทาง',
+      defaultGrade: 'ระดับเริ่มต้นตอนวาด',
+      editColor: 'สีสาย',
+      ferryFlag: 'สีธงเรือ',
+      interchangeCount: 'จุดเชื่อมต่อ',
+      totalDistance: 'ระยะทางรวม',
+      waypointsCount: 'หมุดโค้ง',
+      backToList: 'ดูทุกสาย',
+    },
+    stationCard: {
+      title: 'รายละเอียดสถานี',
+      code: 'รหัส / ตัวย่อ',
+      nameTh: 'ชื่อสถานี (ไทย)',
+      nameEn: 'ชื่อสถานี (อังกฤษ)',
+      passingLines: 'สายที่ผ่าน',
+      interchangeBadge: 'จุดเชื่อมต่อ (Interchange)',
+      exitsTitle: 'ทางออกสถานี',
+      exitLabelPlaceholder: 'เช่น 1, 2, A',
+      exitDescPlaceholder: 'รายละเอียด (ไม่บังคับ)',
+      addExit: 'เพิ่ม',
+      quickAdd1234: 'เติม 1–4',
+      noExits: 'ยังไม่ได้กำหนดทางออก',
+      deleteStation: 'ลบสถานี',
+      close: 'ปิด',
+    },
     emptyState: {
       title: 'แผนที่ว่างพร้อมให้คุณออกแบบ',
       subtitle: 'เริ่มต้นสร้างโครงข่ายรถไฟ รถไฟฟ้า รถราง รถเมล์ เรือ และรถตู้ได้จากศูนย์',
       step1: '1. กด “สร้างสายใหม่” ทางซ้าย เลือกประเภทและสี',
       step2: '2. ใช้เครื่องมือ “วางสถานี & ลากสาย” คลิกบนแผนที่',
-      step3: '3. ใช้ “เพิ่ม Waypoint” คลิกบนเส้นเพื่อดัดโค้งตามถนน/แม่น้ำ',
+      step3: '3. คลิกสถานีเพื่อแก้ชื่อ/รหัส/ทางออก หรือตั้งระดับทางทางด้านขวา',
     },
     hints: {
-      select: 'โหมดเลือก: ลากสถานีหรือ Waypoint เพื่อปรับตำแหน่ง',
+      select: 'โหมดเลือก: คลิกสถานีเพื่อเปิดการ์ด หรือลากสถานี/Waypoint เพื่อปรับตำแหน่ง',
       drawNoLine: 'กรุณาสร้างหรือเลือกสายทางด้านซ้ายก่อนเริ่มวางสถานี',
-      drawReady: 'คลิกบนแผนที่เพื่อวางสถานีและเชื่อมสายต่ออัตโนมัติ',
+      drawReady: 'คลิกบนแผนที่เพื่อวางสถานีและเชื่อมสายต่ออัตโนมัติ (จิ้มสถานีเดิมเพื่อเชื่อม Interchange)',
       waypoint: 'คลิกบนเส้นทางเพื่อเพิ่ม Waypoint (คลิกขวาที่หมุดเพื่อลบ)',
     },
     stationPrefix: 'สถานี',
@@ -121,6 +183,7 @@ export const TRANSLATIONS: Record<
       hideWaypoints: 'Hide Waypoints',
       lightMode: 'Light Mode',
       darkMode: 'Dark Mode',
+      inspector: 'Inspector',
     },
     modes: {
       train: 'Train',
@@ -136,7 +199,7 @@ export const TRANSLATIONS: Record<
       underground: 'Underground',
     },
     sidebar: {
-      linesTitle: 'All Lines',
+      linesTitle: 'Lines',
       newLine: 'New Line',
       createLine: 'Create',
       cancel: 'Cancel',
@@ -153,17 +216,47 @@ export const TRANSLATIONS: Record<
       confirmClearAll: 'Clear all stations and lines from the map?',
       clearAll: 'Clear All',
     },
+    inspector: {
+      title: 'Route Inspector',
+      empty: 'No routes yet. Once you create a line, route details and distances will appear here.',
+      distanceUnit: 'km',
+      segmentsTitle: 'Segments & Track Grade',
+      noSegments: 'Add at least 2 stations to configure segment grades.',
+      defaultGrade: 'Default drawing grade',
+      editColor: 'Color',
+      ferryFlag: 'Flag Color',
+      interchangeCount: 'Interchanges',
+      totalDistance: 'Total Distance',
+      waypointsCount: 'waypoints',
+      backToList: 'All lines',
+    },
+    stationCard: {
+      title: 'Station Details',
+      code: 'Code / Abbr.',
+      nameTh: 'Name (Thai)',
+      nameEn: 'Name (English)',
+      passingLines: 'Serving Lines',
+      interchangeBadge: 'Interchange Hub',
+      exitsTitle: 'Station Exits',
+      exitLabelPlaceholder: 'e.g. 1, 2, A',
+      exitDescPlaceholder: 'Landmark (optional)',
+      addExit: 'Add',
+      quickAdd1234: 'Quick 1–4',
+      noExits: 'No exits configured yet',
+      deleteStation: 'Delete station',
+      close: 'Close',
+    },
     emptyState: {
       title: 'Blank canvas ready to build',
       subtitle: 'Design your own train, metro, tram, bus, ferry, and van network from scratch.',
       step1: '1. Click “New Line” on the left and pick mode & color',
       step2: '2. Switch to “Draw Stations” and click on the map',
-      step3: '3. Use “Add Waypoint” on any segment to bend around roads or rivers',
+      step3: '3. Click a station for exits/names or configure grades in the right panel',
     },
     hints: {
-      select: 'Select mode: Drag stations or waypoints to reposition',
+      select: 'Select mode: Click a station for details, or drag stations/waypoints',
       drawNoLine: 'Create or select a line on the left to start placing stations',
-      drawReady: 'Click anywhere on the map to add & connect a station',
+      drawReady: 'Click map to place a station (or click an existing station to interchange)',
       waypoint: 'Click a line segment to add a waypoint (right-click a pin to remove)',
     },
     stationPrefix: 'Station',

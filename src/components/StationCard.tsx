@@ -1,0 +1,194 @@
+import { useState } from 'react';
+import { DoorOpen, Flag, Plus, Trash2, X } from 'lucide-react';
+import {
+  getLinesPassingStation,
+  useTransitStore,
+} from '../store/useTransitStore';
+import { TRANSLATIONS } from '../i18n/translations';
+
+export function StationCard() {
+  const language = useTransitStore((s) => s.language);
+  const selectedStationId = useTransitStore((s) => s.selectedStationId);
+  const stations = useTransitStore((s) => s.stations);
+  const lines = useTransitStore((s) => s.lines);
+
+  const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
+  const updateStation = useTransitStore((s) => s.updateStation);
+  const addStationExit = useTransitStore((s) => s.addStationExit);
+  const quickAddExits1234 = useTransitStore((s) => s.quickAddExits1234);
+  const removeStationExit = useTransitStore((s) => s.removeStationExit);
+  const deleteStation = useTransitStore((s) => s.deleteStation);
+
+  const [exitLabel, setExitLabel] = useState('');
+  const [exitDesc, setExitDesc] = useState('');
+
+  const t = TRANSLATIONS[language];
+  const station = selectedStationId ? stations[selectedStationId] : undefined;
+  if (!station) return null;
+
+  const passingLines = getLinesPassingStation(lines, station.id);
+  const isInterchange = passingLines.length >= 2;
+  const primaryColor = passingLines[0]?.color || '#2563eb';
+
+  const handleAddExit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exitLabel.trim()) return;
+    addStationExit(station.id, exitLabel, exitDesc);
+    setExitLabel('');
+    setExitDesc('');
+  };
+
+  return (
+    <div className="mp-station-card" role="dialog" aria-label={t.stationCard.title}>
+      <div className="mp-station-card-accent" style={{ backgroundColor: primaryColor }} />
+
+      <div className="mp-station-card-head">
+        <div className="mp-station-card-badges">
+          <span
+            className="mp-line-badge"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {station.code || '?'}
+          </span>
+          {isInterchange && (
+            <span className="mp-interchange-tag">{t.stationCard.interchangeBadge}</span>
+          )}
+        </div>
+        <button
+          type="button"
+          className="mp-mini-btn"
+          onClick={() => setSelectedStationId(null)}
+          title={t.stationCard.close}
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="mp-station-card-body">
+        <div className="mp-field-grid">
+          <label className="mp-field">
+            <span>{t.stationCard.code}</span>
+            <input
+              type="text"
+              className="mp-input"
+              value={station.code}
+              onChange={(e) =>
+                updateStation(station.id, { code: e.target.value.toUpperCase() })
+              }
+              maxLength={10}
+            />
+          </label>
+          <label className="mp-field">
+            <span>{t.stationCard.nameTh}</span>
+            <input
+              type="text"
+              className="mp-input"
+              value={station.nameTh}
+              onChange={(e) => updateStation(station.id, { nameTh: e.target.value })}
+            />
+          </label>
+          <label className="mp-field">
+            <span>{t.stationCard.nameEn}</span>
+            <input
+              type="text"
+              className="mp-input"
+              value={station.nameEn}
+              onChange={(e) => updateStation(station.id, { nameEn: e.target.value })}
+            />
+          </label>
+        </div>
+
+        <div className="mp-card-section">
+          <div className="mp-section-label">{t.stationCard.passingLines}</div>
+          <div className="mp-passing-list">
+            {passingLines.map((line) => (
+              <span
+                key={line.id}
+                className="mp-passing-chip"
+                style={{ backgroundColor: line.color }}
+              >
+                {line.mode === 'ferry' && (
+                  <Flag
+                    size={10}
+                    style={{
+                      color: line.flagColor && line.flagColor !== line.color ? line.flagColor : '#fff',
+                    }}
+                  />
+                )}
+                <span>{line.code}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mp-card-section">
+          <div className="mp-exits-head">
+            <span className="mp-section-label">
+              <DoorOpen size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+              {t.stationCard.exitsTitle}
+            </span>
+            <button
+              type="button"
+              className="mp-link-btn"
+              onClick={() => quickAddExits1234(station.id)}
+            >
+              {t.stationCard.quickAdd1234}
+            </button>
+          </div>
+
+          <div className="mp-exits-list">
+            {station.exits.length === 0 ? (
+              <div className="mp-exits-empty">{t.stationCard.noExits}</div>
+            ) : (
+              station.exits.map((ex) => (
+                <div key={ex.id} className="mp-exit-row">
+                  <span className="mp-exit-badge">{ex.label}</span>
+                  <span className="mp-exit-desc">{ex.description || '—'}</span>
+                  <button
+                    type="button"
+                    className="mp-mini-btn is-danger"
+                    onClick={() => removeStationExit(station.id, ex.id)}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <form className="mp-exit-form" onSubmit={handleAddExit}>
+            <input
+              type="text"
+              className="mp-input mp-exit-input-label"
+              placeholder={t.stationCard.exitLabelPlaceholder}
+              value={exitLabel}
+              onChange={(e) => setExitLabel(e.target.value)}
+              maxLength={10}
+            />
+            <input
+              type="text"
+              className="mp-input"
+              placeholder={t.stationCard.exitDescPlaceholder}
+              value={exitDesc}
+              onChange={(e) => setExitDesc(e.target.value)}
+            />
+            <button type="submit" className="mp-btn-primary mp-exit-add-btn">
+              <Plus size={14} />
+            </button>
+          </form>
+        </div>
+
+        <div className="mp-card-footer">
+          <button
+            type="button"
+            className="mp-btn-ghost is-danger"
+            onClick={() => deleteStation(station.id)}
+          >
+            <Trash2 size={14} />
+            <span>{t.stationCard.deleteStation}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

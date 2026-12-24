@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { TopBar } from './components/TopBar';
 import { LineSidebar } from './components/LineSidebar';
 import { TransitMap } from './components/TransitMap';
+import { RouteInspector } from './components/RouteInspector';
+import { StationCard } from './components/StationCard';
 import { useTransitStore } from './store/useTransitStore';
 
 export function App() {
@@ -16,7 +18,11 @@ export function App() {
       <TopBar />
       <main className="mp-workspace">
         <LineSidebar />
-        <TransitMap />
+        <div className="mp-center-stage">
+          <TransitMap />
+          <StationCard />
+        </div>
+        <RouteInspector />
       </main>
     </div>
   );

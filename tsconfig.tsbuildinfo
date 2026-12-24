@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/LineSidebar.tsx","./src/components/TopBar.tsx","./src/components/TransitMap.tsx","./src/i18n/translations.ts","./src/store/useTransitStore.ts","./src/types/transit.ts","./src/utils/geometry.ts"],"version":"5.9.3"}
