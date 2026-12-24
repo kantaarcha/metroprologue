@@ -31,6 +31,7 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { isServiceOperating } from '../utils/clock';
+import { sfx } from '../utils/sound';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -277,6 +278,8 @@ export function TransitMap() {
   const simTimeRef = useRef<number>(0);
 
   const [viewportTick, setViewportTick] = useState(0);
+  const [mapBearing, setMapBearing] = useState(0);
+  const [mapPitch, setMapPitch] = useState(0);
 
   const theme = useTransitStore((s) => s.theme);
   const mapStyle = useTransitStore((s) => s.mapStyle);
@@ -336,6 +339,8 @@ export function TransitMap() {
     map.on('styledata', ensureStyleIntact);
     map.on('moveend', () => setViewportTick((v) => v + 1));
     map.on('zoomend', () => setViewportTick((v) => v + 1));
+    map.on('rotate', () => setMapBearing(map.getBearing()));
+    map.on('pitch', () => setMapPitch(map.getPitch()));
 
     map.on('click', (e) => {
       const state = useTransitStore.getState();
@@ -809,6 +814,58 @@ export function TransitMap() {
           </div>
         </div>
       )}
+
+      <div className="mp-map-compass-bar" aria-label={language === 'th' ? 'เข็มทิศและมุมมองแผนที่' : 'Compass & view controls'}>
+        <button
+          type="button"
+          className={`mp-compass-btn ${Math.abs(mapBearing) > 1 ? 'is-rotated' : ''}`}
+          onClick={() => {
+            if (useTransitStore.getState().soundEnabled) sfx.click();
+            mapRef.current?.easeTo({ bearing: 0, duration: 400 });
+          }}
+          title={
+            language === 'th'
+              ? `รีเซ็ตทิศเหนือ (N) · ${Math.round(mapBearing)}°`
+              : `Reset North (N) · ${Math.round(mapBearing)}°`
+          }
+          aria-label={language === 'th' ? 'รีเซ็ตทิศเหนือ' : 'Reset North'}
+        >
+          <span
+            className="mp-compass-dial"
+            style={{ transform: `rotate(${-mapBearing}deg)` }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="12,2 15.5,12 12,10.5 8.5,12" fill="#ef4444" />
+              <polygon points="12,22 15.5,12 12,13.5 8.5,12" fill="currentColor" opacity="0.45" />
+              <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+            </svg>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`mp-dim-btn ${mapPitch >= 15 ? 'is-3d' : ''}`}
+          onClick={() => {
+            const map = mapRef.current;
+            if (!map) return;
+            if (useTransitStore.getState().soundEnabled) sfx.click();
+            const is3D = map.getPitch() >= 15;
+            map.easeTo({ pitch: is3D ? 0 : 52, duration: 450 });
+          }}
+          title={
+            mapPitch >= 15
+              ? language === 'th'
+                ? 'กลับเป็นมุมมอง 2D'
+                : 'Switch to 2D view'
+              : language === 'th'
+                ? 'เอียงมุมมองเป็น 3D'
+                : 'Tilt to 3D view'
+          }
+          aria-label={mapPitch >= 15 ? '2D' : '3D'}
+        >
+          {mapPitch >= 15 ? '2D' : '3D'}
+        </button>
+      </div>
 
       <div className="mp-hint-pill">{hintText}</div>
     </div>

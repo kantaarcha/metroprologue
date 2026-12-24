@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.10.1';
-export const CURRENT_PATCH = 'PATCH 10B';
+export const APP_VERSION = 'v0.10.2';
+export const CURRENT_PATCH = 'PATCH 10C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 10C',
+    version: 'v0.10.2',
+    titleTh: 'เข็มทิศรีเซ็ตทิศเหนือ (N) & ปุ่มสลับมุมมอง 2D / 3D แบบ Google Maps',
+    titleEn: 'Google Maps-style Compass (North reset) & 2D / 3D tilt toggle',
+    notesTh: [
+      'เพิ่มปุ่มเข็มทิศ (N) มุมขวาล่างที่หมุนตามมุมแผนที่จริง กดครั้งเดียวเพื่อรีเซ็ตกลับทิศเหนือ (0°) แบบลื่นไหล',
+      'เพิ่มปุ่มสลับมุมมอง 2D / 3D (ก้ม–เงยแผนที่ 0° ↔ 52°) พร้อมไฮไลท์สีเมื่ออยู่ในโหมด 3D',
+    ],
+    notesEn: [
+      'Added a live-rotating North Compass button on the bottom-right corner; click to smoothly reset bearing to 0° (North up)',
+      'Added a 2D / 3D tilt toggle button smoothly easing pitch between 0° and 52°',
+    ],
+  },
   {
     patch: 'PATCH 10B',
     version: 'v0.10.1',
