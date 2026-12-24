@@ -628,7 +628,7 @@ export const useTransitStore = create<TransitState>()(
         const id = createId('line');
         const newLine: TransitLine = {
           id,
-          code: input.code.trim() || input.mode.slice(0, 3).toUpperCase(),
+          code: input.code.trim(),
           nameTh: input.nameTh.trim() || input.nameEn.trim() || input.code.trim() || 'สายใหม่',
           nameEn: input.nameEn.trim() || input.nameTh.trim() || input.code.trim() || 'New Line',
           mode: input.mode,
@@ -804,13 +804,10 @@ export const useTransitStore = create<TransitState>()(
       },
 
       addStandaloneStation: (coordinates) => {
-        const state = get();
-        const cleanStations = pruneOrphanStations(state.stations, state.lines);
-        const nextIndex = Object.keys(cleanStations).length + 1;
         const stationId = createId('st');
         const newStation: Station = {
           id: stationId,
-          code: `S${nextIndex}`,
+          code: '',
           nameTh: '',
           nameEn: '',
           coordinates,
@@ -846,11 +843,10 @@ export const useTransitStore = create<TransitState>()(
           }
         }
 
-        const stationNumber = new Set(orderedIds).size + 1;
         const stationId = createId('st');
         const newStation: Station = {
           id: stationId,
-          code: `${activeLine.code}${stationNumber}`,
+          code: '',
           nameTh: '',
           nameEn: '',
           coordinates,

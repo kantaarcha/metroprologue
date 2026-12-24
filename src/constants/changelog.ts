@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.3';
-export const CURRENT_PATCH = 'PATCH 14D';
+export const APP_VERSION = 'v0.14.4';
+export const CURRENT_PATCH = 'PATCH 14E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14E',
+    version: 'v0.14.4',
+    titleTh: 'เว้นว่างช่อง “รหัส / ตัวย่อ” เมื่อสร้างสายและสถานีใหม่',
+    titleEn: 'Leave code / abbreviation blank by default for new lines and stations',
+    notesTh: [
+      'ยกเลิกการเติมรหัสอัตโนมัติ (เช่น MET, S1, หรือรหัสสาย+เลข) เมื่อสร้างสายใหม่, สถานีอิสระ และสถานีบนสาย ให้เว้นว่างไว้พิมพ์เองได้สะดวก',
+      'เพิ่มข้อความ placeholder “เว้นว่างได้” ในช่องรหัสสถานีของการ์ดสถานี',
+    ],
+    notesEn: [
+      'Stopped auto-filling codes (e.g., MET, S1, or lineCode+number) when creating new lines, standalone stations, or on-line stations so users can leave them blank or type immediately',
+      'Added an "Optional" placeholder to the station code input in StationCard',
+    ],
+  },
   {
     patch: 'PATCH 14D',
     version: 'v0.14.3',

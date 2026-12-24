@@ -74,7 +74,7 @@ export function LineSidebar() {
     createLine({
       mode,
       system: system.trim() || undefined,
-      code: code || (system.trim() ? system.trim().slice(0, 4).toUpperCase() : mode.slice(0, 3).toUpperCase()),
+      code: code.trim(),
       nameTh: nameTh || nameEn || `${system.trim() || t.modes[mode]} ${lineList.length + 1}`,
       nameEn: nameEn || nameTh || `${system.trim() || TRANSLATIONS.en.modes[mode]} ${lineList.length + 1}`,
       color,

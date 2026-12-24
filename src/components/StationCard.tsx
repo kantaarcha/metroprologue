@@ -125,6 +125,7 @@ export function StationCard() {
             <input
               type="text"
               className="mp-input"
+              placeholder={language === 'th' ? 'เว้นว่างได้' : 'Optional'}
               value={station.code}
               onChange={(e) =>
                 updateStation(station.id, { code: e.target.value.toUpperCase() })
