@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.18.0';
-export const CURRENT_PATCH = 'PATCH 18A';
+export const APP_VERSION = 'v0.18.1';
+export const CURRENT_PATCH = 'PATCH 18B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 18B',
+    version: 'v0.18.1',
+    titleTh: 'ป้ายไฟดิจิทัลสถานีกลางสไตล์กรุงเทพอภิวัตน์ (Departure Board / PID ทุกโหมด)',
+    titleEn: 'Krung Thep Aphiwat-style LED Departure Board (PID) for all transit modes',
+    notesTh: [
+      'เพิ่มหน้าต่างป้ายไฟ LED พื้นดำสไตล์สถานีกลางกรุงเทพอภิวัตน์ เปิดได้จากปุ่ม “ป้ายไฟเวลาออก” ในการ์ดสถานี',
+      'รองรับทุกโหมดที่ผ่านสถานี: รถไฟ (เลขขบวน + ประเภท + ดีเลย์ + สถานะ), รถไฟฟ้า/รถราง (นับถอยหลัง PID ไม่มีประกาศดีเลย์), เรือ (สีธง) และรถเมล์/สองแถว/รถตู้/รถกระป๋อง',
+      'สลับดูได้ทั้ง ขาออก / ขาเข้า, สลับภาษา TH / EN และกรองเฉพาะโหมดที่มีอยู่จริงในสถานีนั้น',
+    ],
+    notesEn: [
+      'Added a dark LED terminal Departure/Arrivals Board modal inspired by Krung Thep Aphiwat Central Terminal, accessible directly from StationCard',
+      'Supports every passing mode: trains (tier, number, delay status), metro/tram (clean PID countdown with no delay noise), ferries (flag color), and buses/local feeders',
+      'Includes Departures/Arrivals toggle, inline TH/EN switcher, and dynamic mode filter tabs',
+    ],
+  },
   {
     patch: 'PATCH 18A',
     version: 'v0.18.0',

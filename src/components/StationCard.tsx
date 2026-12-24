@@ -6,11 +6,13 @@ import {
   Clock,
   Flag,
   Link2,
+  Monitor,
   Trash2,
   X,
 } from 'lucide-react';
 import { PipeText } from './PipeText';
 import { ModeIcon } from './ModeIcon';
+import { DepartureBoardModal } from './DepartureBoardModal';
 import {
   formatSystemLabel,
   type DoorSide,
@@ -62,11 +64,13 @@ export function StationCard() {
   const [targetLineId, setTargetLineId] = useState('');
   const [linkLabel, setLinkLabel] = useState('');
   const [showDetails, setShowDetails] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const [lineFilterMode, setLineFilterMode] = useState<string>('all');
   const [lineFilterId, setLineFilterId] = useState<string>('all');
 
   useEffect(() => {
     setShowDetails(false);
+    setBoardOpen(false);
     setLineFilterMode('all');
     setLineFilterId('all');
   }, [selectedStationId]);
@@ -211,6 +215,7 @@ export function StationCard() {
     const connectionCount = passingLines.length + stationTransfers.length;
 
     return (
+      <>
       <div
         className="mp-station-card is-preview is-dimensional"
         role="dialog"
@@ -628,7 +633,20 @@ export function StationCard() {
           </div>
         )}
 
-        <div className="mp-st-sign-body is-compact">
+        <div className="mp-st-sign-body is-compact mp-st-sign-actions">
+          <button
+            type="button"
+            className="mp-st-board-btn"
+            onClick={() => setBoardOpen(true)}
+            title={
+              language === 'th'
+                ? 'เปิดป้ายไฟตารางขบวนรถ (PID) แบบสถานีกลางกรุงเทพอภิวัฒน์'
+                : 'Open Terminal LED Departure Board (PID)'
+            }
+          >
+            <Monitor size={14} />
+            <span>{language === 'th' ? 'ป้ายไฟเวลาออก' : 'Live Board'}</span>
+          </button>
           <button
             type="button"
             className="mp-btn-primary mp-st-check-btn"
@@ -648,6 +666,12 @@ export function StationCard() {
           </button>
         </div>
       </div>
+      <DepartureBoardModal
+        open={boardOpen}
+        stationId={station.id}
+        onClose={() => setBoardOpen(false)}
+      />
+      </>
     );
   }
 
@@ -672,6 +696,7 @@ export function StationCard() {
     : attachableLines[0]?.id ?? '';
 
   return (
+    <>
     <div className="mp-station-card" role="dialog" aria-label={t.stationCard.title}>
       <div className="mp-station-card-accent" style={{ background: multiColorBand }} />
 
@@ -695,14 +720,28 @@ export function StationCard() {
             <span className="mp-interchange-tag">{t.stationCard.interchangeBadge}</span>
           )}
         </div>
-        <button
-          type="button"
-          className="mp-mini-btn"
-          onClick={() => setSelectedStationId(null)}
-          title={t.stationCard.close}
-        >
-          <X size={16} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <button
+            type="button"
+            className="mp-mini-btn"
+            onClick={() => setBoardOpen(true)}
+            title={
+              language === 'th'
+                ? 'เปิดป้ายไฟตารางขบวนรถ (PID)'
+                : 'Open Departure Board (PID)'
+            }
+          >
+            <Monitor size={15} />
+          </button>
+          <button
+            type="button"
+            className="mp-mini-btn"
+            onClick={() => setSelectedStationId(null)}
+            title={t.stationCard.close}
+          >
+            <X size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="mp-station-card-body">
@@ -1362,5 +1401,11 @@ export function StationCard() {
         </div>
       </div>
     </div>
+    <DepartureBoardModal
+      open={boardOpen}
+      stationId={station.id}
+      onClose={() => setBoardOpen(false)}
+    />
+    </>
   );
 }
