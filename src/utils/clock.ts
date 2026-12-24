@@ -60,28 +60,88 @@ export function getLineTerminusIds(line: TransitLine): {
   };
 }
 
+export interface ActiveLineSpan {
+  /** Index of the first open station in orderedStationIds (or -1 if line cannot operate) */
+  startIdx: number;
+  /** Index of the last open station in orderedStationIds (or -1 if line cannot operate) */
+  endIdx: number;
+  /** True when at least 2 stations remain between effective open termini */
+  canOperate: boolean;
+  /** True when one or more stations at the origin end are closed */
+  trimmedOrigin: boolean;
+  /** True when one or more stations at the destination end are closed */
+  trimmedDest: boolean;
+  /** First open station ID (effective origin) */
+  effectiveOriginId: string | null;
+  /** Last open station ID (effective destination) */
+  effectiveDestId: string | null;
+}
+
 /**
- * Returns true when either the origin (first) or destination (last) station of a line
- * is closed at the given clock time. Intermediate closed stations do NOT close the route.
+ * Computes the active operating span of a line after trimming closed station(s)
+ * from the origin and/or destination ends. Closed intermediate stations do NOT
+ * trim or close the active span.
+ */
+export function getActiveLineSpan(
+  line: TransitLine,
+  stations: Record<string, Pick<Station, 'serviceStatus' | 'openTime' | 'closeTime'>>,
+  clockMinutes: number
+): ActiveLineSpan {
+  if (line.segments.length === 0) {
+    return {
+      startIdx: -1,
+      endIdx: -1,
+      canOperate: false,
+      trimmedOrigin: false,
+      trimmedDest: false,
+      effectiveOriginId: null,
+      effectiveDestId: null,
+    };
+  }
+  const ids: string[] = [line.segments[0].fromStationId];
+  for (const seg of line.segments) {
+    if (seg.toStationId !== seg.fromStationId) {
+      ids.push(seg.toStationId);
+    }
+  }
+  const isOpen = (sid: string) =>
+    !stations[sid] || isStationOpenAt(stations[sid], clockMinutes);
+
+  let startIdx = 0;
+  while (startIdx < ids.length && !isOpen(ids[startIdx])) {
+    startIdx++;
+  }
+  let endIdx = ids.length - 1;
+  while (endIdx >= startIdx && !isOpen(ids[endIdx])) {
+    endIdx--;
+  }
+
+  const trimmedOrigin = startIdx > 0;
+  const trimmedDest = endIdx < ids.length - 1 && endIdx >= 0;
+  const canOperate = endIdx > startIdx;
+
+  return {
+    startIdx: canOperate ? startIdx : -1,
+    endIdx: canOperate ? endIdx : -1,
+    canOperate,
+    trimmedOrigin,
+    trimmedDest,
+    effectiveOriginId: canOperate ? ids[startIdx] : null,
+    effectiveDestId: canOperate ? ids[endIdx] : null,
+  };
+}
+
+/**
+ * Returns true only when the line cannot operate at all (fewer than 2 stations
+ * remain in the open span after trimming closed termini).
  */
 export function isLineClosedByTerminus(
   line: TransitLine,
   stations: Record<string, Pick<Station, 'serviceStatus' | 'openTime' | 'closeTime'>>,
   clockMinutes: number
 ): boolean {
-  const { originId, destinationId } = getLineTerminusIds(line);
-  if (originId && stations[originId] && !isStationOpenAt(stations[originId], clockMinutes)) {
-    return true;
-  }
-  if (
-    destinationId &&
-    destinationId !== originId &&
-    stations[destinationId] &&
-    !isStationOpenAt(stations[destinationId], clockMinutes)
-  ) {
-    return true;
-  }
-  return false;
+  if (line.segments.length === 0) return false;
+  return !getActiveLineSpan(line, stations, clockMinutes).canOperate;
 }
 
 export type ServicePeriod = 'peak' | 'off-peak' | 'late' | 'closed';

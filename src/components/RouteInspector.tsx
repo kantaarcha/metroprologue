@@ -31,6 +31,7 @@ import {
 } from '../types/transit';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
+  getActiveLineSpan,
   isLineClosedByTerminus,
   isServiceOperating,
   isStationOpenAt,
@@ -192,18 +193,47 @@ export function RouteInspector() {
         </div>
 
         {orderedIds.length > 0 && (() => {
-          const closedByTerminus = isLineClosedByTerminus(line, stations, clockMinutes);
+          const span = getActiveLineSpan(line, stations, clockMinutes);
+          const isShortTurn = span.canOperate && (span.trimmedOrigin || span.trimmedDest);
+          const isFullyClosed = orderedIds.length >= 2 && !span.canOperate;
+          const effOriginSt = span.effectiveOriginId ? stations[span.effectiveOriginId] : undefined;
+          const effDestSt = span.effectiveDestId ? stations[span.effectiveDestId] : undefined;
+          const maxIdx = orderedIds.length - 1;
+          const toBaseIdx = (viewIdx: number) =>
+            reverseDiagram ? maxIdx - viewIdx : viewIdx;
+          const isSegClosed = (baseA: number, baseB: number) => {
+            if (!span.canOperate) return true;
+            const lo = Math.min(baseA, baseB);
+            return lo < span.startIdx || lo >= span.endIdx;
+          };
+
           return (
           <div className="mp-vline-wrap">
-            {closedByTerminus && (
+            {isFullyClosed && (
               <div className="mp-tt-banner" style={{ borderLeftColor: '#ef4444', marginBottom: 6 }}>
                 <span className="mp-vline-closed-tag">
                   {language === 'th' ? 'ปิดเส้นทาง' : 'Suspended'}
                 </span>
                 <span style={{ fontSize: 11, opacity: 0.85, marginLeft: 6 }}>
                   {language === 'th'
-                    ? 'สถานีต้นทางหรือปลายทางปิดให้บริการ'
-                    : 'Origin or destination station is closed'}
+                    ? 'เหลือสถานีเปิดไม่ถึง 2 แห่ง'
+                    : 'Fewer than 2 open stations remain'}
+                </span>
+              </div>
+            )}
+            {isShortTurn && effOriginSt && effDestSt && (
+              <div className="mp-tt-banner" style={{ borderLeftColor: '#f59e0b', marginBottom: 6 }}>
+                <span
+                  className="mp-vline-closed-tag"
+                  style={{ backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#b45309' }}
+                >
+                  {language === 'th' ? 'ตัดช่วงเดินรถ' : 'Short-turn'}
+                </span>
+                <span style={{ fontSize: 11, opacity: 0.9, marginLeft: 6 }}>
+                  {language === 'th' ? 'เดินรถ: ' : 'Active: '}
+                  {(language === 'th' ? effOriginSt.nameTh : effOriginSt.nameEn) || effOriginSt.code}
+                  {' ↔ '}
+                  {(language === 'th' ? effDestSt.nameTh : effDestSt.nameEn) || effDestSt.code}
                 </span>
               </div>
             )}
@@ -232,6 +262,13 @@ export function RouteInspector() {
                 );
                 const isHub = passing.length >= 2 || linkedTransfers.length > 0;
                 const isClosed = !isStationOpenAt(st, clockMinutes);
+                const baseIdx = toBaseIdx(idx);
+                const topClosed = !isFirst && isSegClosed(toBaseIdx(idx - 1), baseIdx);
+                const bottomClosed = !isLast && isSegClosed(baseIdx, toBaseIdx(idx + 1));
+                const isEffOrigin =
+                  isShortTurn && span.startIdx === baseIdx;
+                const isEffDest =
+                  isShortTurn && span.endIdx === baseIdx;
 
                 return (
                   <button
@@ -246,7 +283,7 @@ export function RouteInspector() {
                           className="mp-vline-seg is-top"
                           style={{
                             backgroundColor: line.color,
-                            opacity: closedByTerminus ? 0.35 : 1,
+                            opacity: topClosed ? 0.25 : 1,
                           }}
                         />
                       )}
@@ -255,16 +292,20 @@ export function RouteInspector() {
                           className="mp-vline-seg is-bottom"
                           style={{
                             backgroundColor: line.color,
-                            opacity: closedByTerminus ? 0.35 : 1,
+                            opacity: bottomClosed ? 0.25 : 1,
                           }}
                         />
                       )}
                       <span
-                        className={`mp-vline-dot ${isHub ? 'is-hub' : ''} ${isFirst || isLast ? 'is-end' : ''}`}
+                        className={`mp-vline-dot ${isHub ? 'is-hub' : ''} ${isFirst || isLast || isEffOrigin || isEffDest ? 'is-end' : ''}`}
                         style={{
                           borderColor: isClosed ? '#ef4444' : line.color,
                           backgroundColor:
-                            isFirst || isLast ? (isClosed ? '#ef4444' : line.color) : undefined,
+                            isFirst || isLast || isEffOrigin || isEffDest
+                              ? isClosed
+                                ? '#ef4444'
+                                : line.color
+                              : undefined,
                         }}
                       />
                     </span>
@@ -278,6 +319,17 @@ export function RouteInspector() {
                         {isClosed && (
                           <span className="mp-vline-closed-tag">
                             {language === 'th' ? 'ปิด' : 'Closed'}
+                          </span>
+                        )}
+                        {(isEffOrigin || isEffDest) && (
+                          <span className="mp-vline-tag">
+                            {isEffOrigin
+                              ? language === 'th'
+                                ? 'ต้นทางชั่วคราว'
+                                : 'Active Origin'
+                              : language === 'th'
+                                ? 'ปลายทางชั่วคราว'
+                                : 'Active Dest.'}
                           </span>
                         )}
                         {(isFirst || isLast) && orderedIds.length >= 2 && (

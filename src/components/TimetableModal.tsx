@@ -6,6 +6,7 @@ import {
   formatClockHHMM,
   generateLineTimetable,
   getActiveHeadway,
+  getActiveLineSpan,
   getServicePeriod,
   isLineClosedByTerminus,
 } from '../utils/clock';
@@ -76,9 +77,15 @@ export function TimetableModal() {
       ? stations[timetableData.dirIds[timetableData.dirIds.length - 1]]
       : undefined;
 
+  const activeSpan = activeLine
+    ? getActiveLineSpan(activeLine, stations, normClock)
+    : null;
   const closedByTerminus = activeLine
     ? isLineClosedByTerminus(activeLine, stations, normClock)
     : false;
+  const isShortTurn = Boolean(
+    activeSpan && activeSpan.canOperate && (activeSpan.trimmedOrigin || activeSpan.trimmedDest)
+  );
   const livePeriod =
     closedByTerminus
       ? 'closed'
@@ -239,9 +246,17 @@ export function TimetableModal() {
                     <span className={`mp-tt-status is-${livePeriod}`}>
                       {closedByTerminus
                         ? language === 'th'
-                          ? 'ปิดเส้นทาง (ต้น/ปลายทางปิด)'
-                          : 'Suspended (terminus closed)'
-                        : periodLabel[livePeriod]}
+                          ? 'ปิดเส้นทาง (เหลือสถานีเปิดไม่ถึง 2 แห่ง)'
+                          : 'Suspended (< 2 open stations)'
+                        : isShortTurn && activeSpan?.effectiveOriginId && activeSpan?.effectiveDestId
+                          ? (() => {
+                              const o = stations[activeSpan.effectiveOriginId];
+                              const d = stations[activeSpan.effectiveDestId];
+                              const oname = (language === 'th' ? o?.nameTh : o?.nameEn) || o?.code || '';
+                              const dname = (language === 'th' ? d?.nameTh : d?.nameEn) || d?.code || '';
+                              return `${periodLabel[livePeriod]} · ${language === 'th' ? 'ตัดช่วง' : 'Short-turn'}: ${oname} ↔ ${dname}`;
+                            })()
+                          : periodLabel[livePeriod]}
                     </span>
                   </div>
                 </div>

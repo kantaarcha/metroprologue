@@ -31,7 +31,7 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
-  isLineClosedByTerminus,
+  getActiveLineSpan,
   isServiceOperating,
   isStationOpenAt,
 } from '../utils/clock';
@@ -81,12 +81,16 @@ const TRANSFERS_HIT_LAYER_ID = 'transit-transfers-hit-layer';
 
 function buildFullLinePolyline(
   line: TransitLine,
-  stations: Record<string, { coordinates: LngLat }>
+  stations: Record<string, { coordinates: LngLat }>,
+  startIdx = 0,
+  endIdx?: number
 ): LngLat[] {
   const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
-  if (realSegs.length === 0) return [];
+  const sliced =
+    endIdx !== undefined ? realSegs.slice(startIdx, endIdx) : realSegs.slice(startIdx);
+  if (sliced.length === 0) return [];
   const points: LngLat[] = [];
-  realSegs.forEach((seg, idx) => {
+  sliced.forEach((seg, idx) => {
     const fromSt = stations[seg.fromStationId];
     const toSt = stations[seg.toStationId];
     if (!fromSt || !toSt) return;
@@ -110,12 +114,20 @@ function buildLinesGeoJSON(
 
   Object.values(lines).forEach((line) => {
     if (!isLineShown(line, modeFilters)) return;
-    const closed = isLineClosedByTerminus(line, stations, clockMinutes);
+    const span = getActiveLineSpan(line, stations, clockMinutes);
+    let realSegIdx = 0;
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       const fromSt = stations[seg.fromStationId];
       const toSt = stations[seg.toStationId];
-      if (!fromSt || !toSt) return;
+      if (!fromSt || !toSt) {
+        realSegIdx++;
+        return;
+      }
+
+      const closed =
+        !span.canOperate || realSegIdx < span.startIdx || realSegIdx >= span.endIdx;
+      realSegIdx++;
 
       const rawCoords: LngLat[] = [
         fromSt.coordinates,
@@ -1000,11 +1012,17 @@ export function TransitMap() {
           if (!isLineShown(line, state.modeFilters)) return;
           const profile = resolveTimetableProfile(line);
           if (!isServiceOperating(profile, state.clockMinutes)) return;
-          if (isLineClosedByTerminus(line, state.stations, state.clockMinutes)) return;
+          const span = getActiveLineSpan(line, state.stations, state.clockMinutes);
+          if (!span.canOperate) return;
           const count = line.vehicleCount ?? 2;
           if (count <= 0) return;
 
-          const polyline = buildFullLinePolyline(line, state.stations);
+          const polyline = buildFullLinePolyline(
+            line,
+            state.stations,
+            span.startIdx,
+            span.endIdx
+          );
           if (polyline.length < 2) return;
 
           const lengthKm = Math.max(0.2, polylineDistanceKm(polyline));

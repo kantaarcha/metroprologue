@@ -18,7 +18,7 @@ import {
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
-import { isLineClosedByTerminus } from '../utils/clock';
+import { getActiveLineSpan } from '../utils/clock';
 import { getLineBadgeStyle } from '../utils/color';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -416,11 +416,31 @@ export function LineSidebar() {
                                   <span>
                                     {stCount} {t.sidebar.stationsCount}
                                   </span>
-                                  {isLineClosedByTerminus(line, stations, clockMinutes) && (
-                                    <span className="mp-vline-closed-tag">
-                                      {language === 'th' ? 'ปิดเส้นทาง' : 'Suspended'}
-                                    </span>
-                                  )}
+                                  {(() => {
+                                    if (stCount < 2) return null;
+                                    const span = getActiveLineSpan(line, stations, clockMinutes);
+                                    if (!span.canOperate) {
+                                      return (
+                                        <span className="mp-vline-closed-tag">
+                                          {language === 'th' ? 'ปิดเส้นทาง' : 'Suspended'}
+                                        </span>
+                                      );
+                                    }
+                                    if (span.trimmedOrigin || span.trimmedDest) {
+                                      return (
+                                        <span
+                                          className="mp-vline-closed-tag"
+                                          style={{
+                                            backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                                            color: '#b45309',
+                                          }}
+                                        >
+                                          {language === 'th' ? 'ตัดช่วง' : 'Short-turn'}
+                                        </span>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
                                 </div>
                               </div>
                               <div

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.4';
-export const CURRENT_PATCH = 'PATCH 14E';
+export const APP_VERSION = 'v0.14.5';
+export const CURRENT_PATCH = 'PATCH 14F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14F',
+    version: 'v0.14.5',
+    titleTh: 'ตัดช่วงเดินรถเมื่อสถานีต้นทาง/ปลายทางปิด (เลื่อนสถานีถัดไปเป็นต้น/ปลายแทน)',
+    titleEn: 'Short-turn service to next open station when origin or destination closes',
+    notesTh: [
+      'เพิ่มฟังก์ชัน getActiveLineSpan เพื่อตัดเฉพาะช่วงสถานีต้นทางหรือปลายทางที่ปิดให้บริการ และเลื่อนสถานีเปิดถัดไปมาเป็นต้นทาง/ปลายทางแทน',
+      'บนแผนที่: หรี่สีเฉพาะช่วงปลายที่ปิด ส่วนช่วงที่ยังเปิดเดินรถได้ตามปกติ และขบวนรถจะวิ่งกลับตัวเฉพาะในกรอบสถานีที่เปิด',
+      'ซิงค์ป้ายสถานะ “ตัดช่วง” / “ปิดเส้นทาง” (เมื่อเหลือสถานีเปิดไม่ถึง 2 แห่ง) ในแถบสายด้านซ้าย, แผนผังแนวตั้ง และตารางเดินรถ',
+    ],
+    notesEn: [
+      'Added getActiveLineSpan to trim closed station(s) from the origin and/or destination ends and shift effective termini inward to the next open station',
+      'On the map: only the closed end segment(s) are dimmed while the remaining route stays bright and live vehicles turn around inside the active span',
+      'Synced "Short-turn" and "Suspended" (when fewer than 2 open stations remain) indicators in LineSidebar, RouteInspector vertical schematic, and TimetableModal',
+    ],
+  },
   {
     patch: 'PATCH 14E',
     version: 'v0.14.4',
