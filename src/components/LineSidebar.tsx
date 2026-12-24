@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Flag, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Flag, GripVertical, Plus, Trash2 } from 'lucide-react';
 import {
   BANGKOK_COLOR_PRESETS,
   MODE_META,
@@ -24,6 +24,7 @@ export function LineSidebar() {
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
   const toggleModeFilter = useTransitStore((s) => s.toggleModeFilter);
+  const reorderLines = useTransitStore((s) => s.reorderLines);
   const clearAll = useTransitStore((s) => s.clearAll);
 
   const t = TRANSLATIONS[language];
@@ -37,6 +38,8 @@ export function LineSidebar() {
   const [nameEn, setNameEn] = useState('');
   const [color, setColor] = useState(MODE_META.metro.defaultColor);
   const [flagColor, setFlagColor] = useState(MODE_META.ferry.defaultColor);
+  const [draggedLineId, setDraggedLineId] = useState<string | null>(null);
+  const [dragOverLineId, setDragOverLineId] = useState<string | null>(null);
 
   const handleModePick = (nextMode: TransitMode) => {
     setMode(nextMode);
@@ -228,16 +231,52 @@ export function LineSidebar() {
         ) : (
           lineList.map((line) => {
             const isActive = line.id === activeLineId;
+            const isDragging = draggedLineId === line.id;
+            const isDragOver = dragOverLineId === line.id && draggedLineId !== line.id;
             const stCount = new Set(getLineStationIds(line)).size;
             return (
               <div
                 key={line.id}
-                className={`mp-line-item ${isActive ? 'is-active' : ''}`}
+                draggable
+                onDragStart={(e) => {
+                  setDraggedLineId(line.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', line.id);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dragOverLineId !== line.id) setDragOverLineId(line.id);
+                }}
+                onDragLeave={() => {
+                  if (dragOverLineId === line.id) setDragOverLineId(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromId = draggedLineId || e.dataTransfer.getData('text/plain');
+                  if (fromId && fromId !== line.id) {
+                    reorderLines(fromId, line.id);
+                  }
+                  setDraggedLineId(null);
+                  setDragOverLineId(null);
+                }}
+                onDragEnd={() => {
+                  setDraggedLineId(null);
+                  setDragOverLineId(null);
+                }}
+                className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
                 onClick={() => {
                   setActiveLineId(line.id);
                   setToolMode('draw');
                 }}
               >
+                <span
+                  className="mp-drag-handle"
+                  title={language === 'th' ? 'ลากเพื่อจัดลำดับ' : 'Drag to reorder'}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <GripVertical size={13} />
+                </span>
                 <span
                   className="mp-line-badge"
                   style={{ backgroundColor: line.color }}

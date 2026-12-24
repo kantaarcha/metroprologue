@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.10.2';
-export const CURRENT_PATCH = 'PATCH 10C';
+export const APP_VERSION = 'v0.10.3';
+export const CURRENT_PATCH = 'PATCH 10D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 10D',
+    version: 'v0.10.3',
+    titleTh: 'ลาก–วางจัดเรียงลำดับสายเองได้ (Drag & Drop Reorder)',
+    titleEn: 'Drag-and-drop line reordering in LineSidebar',
+    notesTh: [
+      'เพิ่มมือจับลาก (⋮⋮) ให้แต่ละรายการสายในแถบซ้าย สามารถลากสลับขึ้น–ลงจัดลำดับเองได้ตามใจชอบ',
+      'บันทึกลำดับที่จัดไว้ลงใน LocalStorage และซิงก์ลำดับเดียวกันไปยังตารางการเดินรถและหน้าอื่นอัตโนมัติ',
+    ],
+    notesEn: [
+      'Added a drag handle (⋮⋮) to every line row in the sidebar so you can drag and reorder lines up/down freely',
+      'Custom line order persists in LocalStorage and propagates automatically across Timetable and Overview selectors',
+    ],
+  },
   {
     patch: 'PATCH 10C',
     version: 'v0.10.2',

@@ -2883,6 +2883,32 @@ textarea {
   color: #ffffff;
 }
 
+/* Drag-and-drop Line Reordering */
+.mp-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: grab;
+  flex-shrink: 0;
+  margin-left: -4px;
+  padding: 2px 0;
+}
+
+.mp-drag-handle:active {
+  cursor: grabbing;
+}
+
+.mp-line-item.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.99);
+}
+
+.mp-line-item.is-drag-over {
+  border-color: var(--accent) !important;
+  box-shadow: 0 -2px 0 0 var(--accent);
+}
+
 /* Brand Version Pill & TopBar Divider */
 .mp-brand-row {
   display: flex;

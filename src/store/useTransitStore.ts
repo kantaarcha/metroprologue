@@ -167,6 +167,7 @@ interface TransitState {
   updateLineFlagColor: (lineId: string, flagColor: string) => void;
   updateLineVehicleCount: (lineId: string, count: number) => void;
   updateLineStyle: (lineId: string, style: LineStyle) => void;
+  reorderLines: (fromLineId: string, toLineId: string) => void;
 
   // Station & Segment Actions
   addStationToActiveLine: (coordinates: LngLat) => Station | null;
@@ -751,6 +752,25 @@ export const useTransitStore = create<TransitState>()(
               [lineId]: { ...line, lineStyle },
             },
           };
+        });
+      },
+
+      reorderLines: (fromLineId, toLineId) => {
+        if (fromLineId === toLineId) return;
+        set((s) => {
+          const keys = Object.keys(s.lines);
+          const fromIdx = keys.indexOf(fromLineId);
+          const toIdx = keys.indexOf(toLineId);
+          if (fromIdx === -1 || toIdx === -1) return s;
+          if (s.soundEnabled) sfx.click();
+          const reordered = [...keys];
+          const [moved] = reordered.splice(fromIdx, 1);
+          reordered.splice(toIdx, 0, moved);
+          const nextLines: Record<string, TransitLine> = {};
+          reordered.forEach((id) => {
+            nextLines[id] = s.lines[id];
+          });
+          return { lines: nextLines };
         });
       },
 
