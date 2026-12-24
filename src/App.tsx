@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { TopBar } from './components/TopBar';
 import { LineSidebar } from './components/LineSidebar';
 import { TransitMap } from './components/TransitMap';
@@ -7,17 +7,68 @@ import { StationCard } from './components/StationCard';
 import { NetworkLegend } from './components/NetworkLegend';
 import { MultiSelectBar } from './components/MultiSelectBar';
 import { SettingsModal } from './components/SettingsModal';
+import { FullscreenToolbar } from './components/FullscreenToolbar';
 import { useTransitStore } from './store/useTransitStore';
+import { getMapInstance } from './utils/mapBridge';
 
 export function App() {
   const theme = useTransitStore((s) => s.theme);
+  const isFullscreen = useTransitStore((s) => s.isFullscreen);
+  const fullscreenLinesOpen = useTransitStore((s) => s.fullscreenLinesOpen);
+  const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
+
+  const triggerMapResize = useCallback(() => {
+    window.setTimeout(() => {
+      getMapInstance()?.resize();
+    }, 60);
+  }, []);
+
+  const enterFullscreen = useCallback(async () => {
+    setIsFullscreen(true);
+    try {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Fall back gracefully to in-app full-viewport layout
+    }
+    triggerMapResize();
+  }, [setIsFullscreen, triggerMapResize]);
+
+  const exitFullscreen = useCallback(async () => {
+    setIsFullscreen(false);
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore exit errors
+    }
+    triggerMapResize();
+  }, [setIsFullscreen, triggerMapResize]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
   useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement && useTransitStore.getState().isFullscreen) {
+        useTransitStore.getState().setIsFullscreen(false);
+        triggerMapResize();
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, [triggerMapResize]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && useTransitStore.getState().isFullscreen) {
+        exitFullscreen();
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -38,20 +89,27 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [exitFullscreen]);
 
   return (
-    <div className={`mp-app theme-${theme}`}>
-      <TopBar />
+    <div className={`mp-app theme-${theme} ${isFullscreen ? 'is-fullscreen' : ''}`}>
+      {!isFullscreen && <TopBar onEnterFullscreen={enterFullscreen} />}
       <main className="mp-workspace">
-        <LineSidebar />
+        {(!isFullscreen || fullscreenLinesOpen) && (
+          <div className={isFullscreen ? 'mp-fs-drawer is-left' : 'mp-panel-slot'}>
+            <LineSidebar />
+          </div>
+        )}
         <div className="mp-center-stage">
           <TransitMap />
+          {isFullscreen && <FullscreenToolbar onExit={exitFullscreen} />}
           <NetworkLegend />
           <MultiSelectBar />
           <StationCard />
         </div>
-        <RouteInspector />
+        <div className={isFullscreen ? 'mp-fs-drawer is-right' : 'mp-panel-slot'}>
+          <RouteInspector />
+        </div>
       </main>
       <SettingsModal />
     </div>

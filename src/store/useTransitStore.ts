@@ -84,6 +84,8 @@ interface TransitState {
   selectedStationIds: string[];
   legendOpen: boolean;
   settingsOpen: boolean;
+  isFullscreen: boolean;
+  fullscreenLinesOpen: boolean;
   userName: string;
   userRole: string;
   distanceUnit: 'km' | 'mi';
@@ -105,6 +107,8 @@ interface TransitState {
   toggleRightPanel: () => void;
   toggleLegendOpen: () => void;
   setSettingsOpen: (open: boolean) => void;
+  setIsFullscreen: (open: boolean) => void;
+  toggleFullscreenLines: () => void;
   setUserProfile: (name: string, role: string) => void;
   setDistanceUnit: (unit: 'km' | 'mi') => void;
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
@@ -313,6 +317,8 @@ export const useTransitStore = create<TransitState>()(
       selectedStationIds: [],
       legendOpen: false,
       settingsOpen: false,
+      isFullscreen: false,
+      fullscreenLinesOpen: false,
       userName: 'Transit Planner',
       userRole: 'Bangkok Sandbox',
       distanceUnit: 'km',
@@ -342,6 +348,14 @@ export const useTransitStore = create<TransitState>()(
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
       toggleLegendOpen: () => set((s) => ({ legendOpen: !s.legendOpen })),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      setIsFullscreen: (isFullscreen) =>
+        set((s) => ({
+          isFullscreen,
+          fullscreenLinesOpen: false,
+          rightPanelOpen: isFullscreen ? false : s.rightPanelOpen,
+        })),
+      toggleFullscreenLines: () =>
+        set((s) => ({ fullscreenLinesOpen: !s.fullscreenLinesOpen })),
       setUserProfile: (userName, userRole) => set({ userName, userRole }),
       setDistanceUnit: (distanceUnit) => set({ distanceUnit }),
       setSpeedUnit: (speedUnit) => set({ speedUnit }),

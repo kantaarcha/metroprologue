@@ -8,6 +8,7 @@ import {
   GitBranch,
   ImageDown,
   MapPin,
+  Maximize2,
   Moon,
   MousePointer2,
   PanelRight,
@@ -28,7 +29,7 @@ import { exportMapToPng } from '../utils/exportPng';
 import { flyToLocation, getMapInstance } from '../utils/mapBridge';
 import type { ToolMode, TransitProjectData } from '../types/transit';
 
-export function TopBar() {
+export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -272,6 +273,17 @@ export function TopBar() {
         >
           <PanelRight size={16} />
         </button>
+
+        {onEnterFullscreen && (
+          <button
+            type="button"
+            className="mp-icon-btn"
+            onClick={onEnterFullscreen}
+            title={t.tools.enterFullscreen}
+          >
+            <Maximize2 size={15} />
+          </button>
+        )}
 
         <button
           type="button"

@@ -34,6 +34,9 @@ export const TRANSLATIONS: Record<
       undo: string;
       redo: string;
       fileMenu: string;
+      enterFullscreen: string;
+      exitFullscreen: string;
+      toggleLinesDrawer: string;
     };
     settings: {
       title: string;
@@ -171,6 +174,9 @@ export const TRANSLATIONS: Record<
       undo: 'ย้อนกลับ (Ctrl+Z)',
       redo: 'ทำซ้ำ (Ctrl+Shift+Z)',
       fileMenu: 'ไฟล์ / ส่งออก',
+      enterFullscreen: 'แผนที่เต็มจอ',
+      exitFullscreen: 'ออกจากเต็มจอ',
+      toggleLinesDrawer: 'สายทั้งหมด / สร้างสาย',
     },
     settings: {
       title: 'โปรไฟล์ผู้ใช้ & การตั้งค่า',
@@ -334,6 +340,9 @@ export const TRANSLATIONS: Record<
       undo: 'Undo (Ctrl+Z)',
       redo: 'Redo (Ctrl+Shift+Z)',
       fileMenu: 'File / Export',
+      enterFullscreen: 'Fullscreen Map',
+      exitFullscreen: 'Exit Fullscreen',
+      toggleLinesDrawer: 'Lines / New Line',
     },
     settings: {
       title: 'User Profile & Settings',
