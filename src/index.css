@@ -4829,7 +4829,7 @@ button.mp-wf-pill:hover {
 .mp-pid-cols,
 .mp-pid-row {
   display: grid;
-  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(124px, 0.85fr);
+  grid-template-columns: 88px minmax(170px, 1.3fr) minmax(130px, 1.1fr) 72px minmax(148px, 0.95fr);
   align-items: center;
   gap: 12px;
   padding: 0 18px;
@@ -5018,6 +5018,248 @@ button.mp-wf-pill:hover {
     gap: 8px;
     padding: 0 12px;
   }
+}
+
+/* =========================================================
+   PATCH 19B — Live Vehicle Follow & Sleeper-Train Monitor
+   ========================================================= */
+.mp-pid-status-wrap {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-pid-follow-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.mp-pid-follow-btn:hover {
+  background: #1e293b;
+  border-color: #fbbf24;
+  color: #fbbf24;
+}
+
+.mp-follow-card {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 26;
+  background: rgba(7, 11, 18, 0.94);
+  color: #f1f5f9;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  font-family: 'Google Sans', 'Noto Sans Thai', system-ui, sans-serif;
+  max-width: min(640px, calc(100% - 28px));
+}
+
+.mp-follow-card.is-train {
+  width: min(580px, calc(100% - 28px));
+  overflow: hidden;
+}
+
+.mp-follow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #1e293b;
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+}
+
+.mp-follow-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mp-follow-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-follow-delay {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.36);
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-follow-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mp-follow-sched {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-follow-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mp-follow-close:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.mp-follow-train-strip {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 0.9fr;
+  gap: 12px;
+  padding: 10px 12px 11px;
+  align-items: start;
+}
+
+.mp-follow-kicker {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.mp-follow-kicker.is-amber {
+  color: #fbbf24;
+}
+
+.mp-follow-passed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mp-follow-chip.is-passed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(51, 65, 85, 0.7);
+  border-radius: 6px;
+  padding: 2px 6px;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-follow-muted {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.mp-follow-next-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fde047;
+  line-height: 1.25;
+}
+
+.mp-follow-dest-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.25;
+}
+
+.mp-follow-progress-track {
+  height: 3px;
+  background: #1e293b;
+  width: 100%;
+}
+
+.mp-follow-progress-fill {
+  height: 100%;
+  transition: width 0.25s linear;
+}
+
+.mp-follow-card.is-compact {
+  padding: 7px 10px 7px 12px;
+  border-radius: 999px;
+}
+
+.mp-follow-compact-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.mp-follow-nav-icon {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.mp-follow-compact-line {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.mp-follow-compact-sep {
+  color: #64748b;
+}
+
+.mp-follow-compact-next {
+  color: #e2e8f0;
+}
+
+.mp-follow-compact-next strong {
+  color: #fde047;
+}
+
+.mp-follow-compact-dest {
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 

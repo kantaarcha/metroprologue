@@ -11,6 +11,8 @@ import { FullscreenToolbar } from './components/FullscreenToolbar';
 import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { SearchModal } from './components/SearchModal';
+import { VehicleFollowCard } from './components/VehicleFollowCard';
+import { useFollowStore } from './store/useFollowStore';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
 import { resolveAppearanceColors } from './constants/appearance';
@@ -145,6 +147,10 @@ export function App() {
           s.closeTimetable();
           return;
         }
+        if (useFollowStore.getState().followedVehicleKey) {
+          useFollowStore.getState().stopFollowing();
+          return;
+        }
         if (s.isFullscreen) {
           exitFullscreen();
           return;
@@ -195,6 +201,7 @@ export function App() {
           {isFullscreen && <FullscreenToolbar onExit={exitFullscreen} />}
           <NetworkLegend />
           <MultiSelectBar />
+          <VehicleFollowCard />
           <StationCard />
         </div>
         {(!isFullscreen || rightPanelOpen) && (

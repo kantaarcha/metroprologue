@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Clock, Flag, Monitor, X } from 'lucide-react';
+import { Clock, Flag, Monitor, Navigation, X } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
+import { useFollowStore } from '../store/useFollowStore';
 import {
   computeNextDepartures,
   computeStationOffsetMin,
@@ -34,6 +35,7 @@ type BoardDirection = 'departures' | 'arrivals';
 interface BoardRow {
   key: string;
   lineId: string;
+  vehicleKey?: string;
   sortMin: number;
   timeDisplay: string;
   delayedFrom?: string;
@@ -215,6 +217,10 @@ export function DepartureBoardModal({
           out.push({
             key: `${line.id}_${tr.id}_${direction}`,
             lineId: line.id,
+            vehicleKey:
+              statusKind !== 'departed'
+                ? `${line.id}__trip_${tr.id}`
+                : undefined,
             sortMin: diff,
             timeDisplay: formatClockHHMM(effMinHere),
             delayedFrom: delay > 0 ? formatClockHHMM(schedMinHere) : undefined,
@@ -501,8 +507,29 @@ export function DepartureBoardModal({
 
                   <div className="mp-pid-dest">{r.destination}</div>
                   <div className="mp-pid-plat">{r.platform}</div>
-                  <div className={`mp-pid-status is-${r.statusKind}`}>
-                    {r.statusText}
+                  <div className="mp-pid-status-wrap">
+                    {r.vehicleKey && (
+                      <button
+                        type="button"
+                        className="mp-pid-follow-btn"
+                        title={
+                          boardLang === 'th'
+                            ? 'ตามขบวนนี้บนแผนที่'
+                            : 'Follow this vehicle on map'
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveLineId(r.lineId);
+                          useFollowStore.getState().followVehicle(r.vehicleKey!);
+                          onClose();
+                        }}
+                      >
+                        <Navigation size={11} />
+                      </button>
+                    )}
+                    <div className={`mp-pid-status is-${r.statusKind}`}>
+                      {r.statusText}
+                    </div>
                   </div>
                 </div>
               ))

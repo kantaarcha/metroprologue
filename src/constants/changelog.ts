@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.0';
-export const CURRENT_PATCH = 'PATCH 19A';
+export const APP_VERSION = 'v0.19.1';
+export const CURRENT_PATCH = 'PATCH 19B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19B',
+    version: 'v0.19.1',
+    titleTh: 'ระบบติดตามขบวนรถ (Following) & จอแสดงสถานะในตู้รถไฟ',
+    titleEn: 'Live Vehicle Following & Sleeper-Train In-Cabin Route Monitor',
+    notesTh: [
+      'คลิกที่ขบวนรถบนแผนที่ (หรือกดปุ่มตามขบวนบนป้ายไฟ LED) เพื่อให้กล้องเลื่อนตามคันรถแบบนุ่ม ๆ และหลุดโหมดตามทันทีเมื่อลากแผนที่เองหรือกด Esc',
+      'เฉพาะรถไฟ (Train): แสดงการ์ดสไตล์จอในตู้นอนด่วนพิเศษ บอกเลขขบวน/ประเภท ดีเลย์ (“ช้า +XX นาที”) และลำดับสถานี ผ่านแล้ว → สถานีถัดไป → ปลายทาง',
+      'รถไฟฟ้า/รถราง/เรือ/รถเมล์: แสดงแถบติดตามแบบกะทัดรัด บอกชื่อสาย สถานีถัดไป และปลายทาง ไม่รก',
+    ],
+    notesEn: [
+      'Click any moving vehicle on the map (or the subtle follow button on the LED board) to smoothly track it; dragging the map or pressing Esc immediately stops following',
+      'Train mode displays a sleek sleeper-cabin route monitor showing trip tier, delay (“+XXm”), Passed stops, Next Stop, and Terminus with live progress bar',
+      'Non-train modes show a slim compact bar with line name, next stop, and terminus',
+    ],
+  },
   {
     patch: 'PATCH 19A',
     version: 'v0.19.0',

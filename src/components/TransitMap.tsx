@@ -18,6 +18,10 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import {
+  useFollowStore,
+  type FollowedVehicleSnapshot,
+} from '../store/useFollowStore';
+import {
   findBestWaypointInsertIndex,
   polylineDistanceKm,
   samplePolylineAt,
@@ -467,6 +471,7 @@ export function TransitMap() {
     >
   >(new Map());
   const vehiclePopupRef = useRef<maplibregl.Popup | null>(null);
+  const lastFollowSnapRef = useRef<number>(0);
   const loadedMapStyleRef = useRef<MapStyle | null>(null);
   const simTimeRef = useRef<number>(0);
 
@@ -633,14 +638,24 @@ export function TransitMap() {
         const vehHits = map.queryRenderedFeatures(e.point, { layers: [VEHICLES_LAYER_ID] });
         if (vehHits.length > 0) {
           const lineId = vehHits[0].properties?.lineId;
+          const vehicleKey = vehHits[0].properties?.vehicleKey;
           if (typeof lineId === 'string' && state.lines[lineId]) {
             state.setActiveLineId(lineId);
+            if (typeof vehicleKey === 'string' && vehicleKey.length > 0) {
+              useFollowStore.getState().followVehicle(vehicleKey);
+            }
             return;
           }
         }
       }
 
       state.clearSelectedStations();
+    });
+
+    map.on('dragstart', () => {
+      if (useFollowStore.getState().followedVehicleKey) {
+        useFollowStore.getState().stopFollowing();
+      }
     });
 
     map.on('mousemove', (e) => {
@@ -1105,6 +1120,8 @@ export function TransitMap() {
         const existing = vehicleMarkersRef.current;
         const validKeys = new Set<string>();
         const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+        const followKey = useFollowStore.getState().followedVehicleKey;
+        let followedSnap: FollowedVehicleSnapshot | null = null;
 
         const zoom = map.getZoom();
         const lanePx = zoom < 8 ? 0.9 : zoom < 11 ? 1.5 : 2.1;
@@ -1210,9 +1227,28 @@ export function TransitMap() {
                 label: tripTitle,
               });
 
+              if (followKey === key) {
+                followedSnap = {
+                  key,
+                  lineId: line.id,
+                  mode: line.mode,
+                  goingForward: tr.goingForward,
+                  u: tr.u,
+                  startIdx: span.startIdx,
+                  endIdx: span.endIdx,
+                  tripLabel: tr.label,
+                  serviceTier: tr.serviceTier,
+                  delayMinutes: tr.delayMinutes,
+                  departTime: tr.effectiveDepartTime,
+                  arriveTime: tr.effectiveArriveTime,
+                  coord: laneCoord,
+                };
+              }
+
               features.push({
                 type: 'Feature',
                 properties: {
+                  vehicleKey: key,
                   lineId: line.id,
                   spriteId,
                   bearing: heading,
@@ -1294,9 +1330,23 @@ export function TransitMap() {
               rt.label = label;
             }
 
+            if (followKey === key) {
+              followedSnap = {
+                key,
+                lineId: line.id,
+                mode: line.mode,
+                goingForward,
+                u,
+                startIdx: span.startIdx,
+                endIdx: span.endIdx,
+                coord: laneCoord,
+              };
+            }
+
             features.push({
               type: 'Feature',
               properties: {
+                vehicleKey: key,
                 lineId: line.id,
                 spriteId,
                 bearing: heading,
@@ -1338,6 +1388,7 @@ export function TransitMap() {
           features.push({
             type: 'Feature',
             properties: {
+              vehicleKey: key,
               lineId: rt.lineId,
               spriteId,
               bearing: heading,
@@ -1356,6 +1407,27 @@ export function TransitMap() {
           | undefined;
         if (vehSource) {
           vehSource.setData({ type: 'FeatureCollection', features });
+        }
+
+        // Smooth camera follow (zoom stays user-controlled; drag cancels follow)
+        if (followKey) {
+          const snap = followedSnap as FollowedVehicleSnapshot | null;
+          if (snap) {
+            const cur = map.getCenter();
+            const dLng = snap.coord[0] - cur.lng;
+            const dLat = snap.coord[1] - cur.lat;
+            if (Math.abs(dLng) > 1e-6 || Math.abs(dLat) > 1e-6) {
+              const lerp = Math.min(1, dt * 6);
+              map.setCenter([cur.lng + dLng * lerp, cur.lat + dLat * lerp]);
+            }
+            if (now - lastFollowSnapRef.current > 180) {
+              lastFollowSnapRef.current = now;
+              useFollowStore.getState().updateSnapshot(snap);
+            }
+          } else if (now - lastFollowSnapRef.current > 400) {
+            // Vehicle ended its run or became hidden — exit follow cleanly
+            useFollowStore.getState().stopFollowing();
+          }
         }
       }
 
