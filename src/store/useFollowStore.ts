@@ -9,6 +9,7 @@ export interface FollowedVehicleSnapshot {
   u: number;
   startIdx: number;
   endIdx: number;
+  stationFracs?: number[];
   tripLabel?: string;
   serviceTier?: TrainServiceTier;
   delayMinutes?: number;

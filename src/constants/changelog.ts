@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.1';
-export const CURRENT_PATCH = 'PATCH 19B';
+export const APP_VERSION = 'v0.19.2';
+export const CURRENT_PATCH = 'PATCH 19C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19C',
+    version: 'v0.19.2',
+    titleTh: 'แก้รถจอดตรงจุดสถานีจริง & แก้หมุด/ป้ายสถานีสั่นตอน Follow',
+    titleEn: 'Exact real-distance station dwell stops & jitter-free vehicle follow',
+    notesTh: [
+      'คำนวณตำแหน่งสถานีจริงจากระยะทางสะสมของแต่ละช่วง (stationFracs) ทำให้ขบวนรถหยุดตรงจุดสถานีเป๊ะทุกสถานี ไม่ไปหยุดกลางรางที่ไม่มีสถานี',
+      'ซิงก์จอ Follow (VehicleFollowCard) ให้ใช้ stationFracs ชุดเดียวกัน สถานะ “ผ่านแล้ว / สถานีถัดไป” จึงเปลี่ยนตรงจังหวะจริง',
+      'แก้ปัญหาหมุดและป้ายสถานีสั่นตอนเปิดโหมด Follow โดย throttle moveend (งด re-render 60 ครั้ง/วินาที) และล็อกกล้องกับพิกัดขบวนรถโดยตรง',
+    ],
+    notesEn: [
+      'Computed exact cumulative distance fractions (stationFracs) for every stop so dwell pauses land dead-center on actual station coordinates',
+      'Synced VehicleFollowCard progress tracking to stationFracs so Passed/Next station transitions match map positions accurately',
+      'Eliminated station marker & label shaking during Follow mode by throttling moveend viewport ticks and locking the camera directly to the vehicle coordinate',
+    ],
+  },
   {
     patch: 'PATCH 19B',
     version: 'v0.19.1',

@@ -110,6 +110,41 @@ function buildFullLinePolyline(
   return line.lineStyle === 'smooth' ? smoothPolyline(points, 8) : points;
 }
 
+/**
+ * Exact cumulative distance fraction (0..1) of each station along the active span,
+ * so station dwell pauses & the follow card align with real station coordinates.
+ */
+function computeStationFracs(
+  line: TransitLine,
+  stations: Record<string, { coordinates: LngLat }>,
+  startIdx = 0,
+  endIdx?: number
+): number[] {
+  const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
+  const sliced =
+    endIdx !== undefined ? realSegs.slice(startIdx, endIdx) : realSegs.slice(startIdx);
+  if (sliced.length === 0) return [0];
+
+  const cum: number[] = [0];
+  let total = 0;
+  sliced.forEach((seg) => {
+    const fromSt = stations[seg.fromStationId];
+    const toSt = stations[seg.toStationId];
+    if (!fromSt || !toSt) {
+      cum.push(total);
+      return;
+    }
+    const pts: LngLat[] = [fromSt.coordinates, ...seg.waypoints, toSt.coordinates];
+    total += polylineDistanceKm(pts);
+    cum.push(total);
+  });
+
+  if (total <= 0) {
+    return cum.map((_, i) => i / Math.max(1, cum.length - 1));
+  }
+  return cum.map((d) => d / total);
+}
+
 function buildLinesGeoJSON(
   lines: Record<string, TransitLine>,
   stations: Record<
@@ -472,6 +507,7 @@ export function TransitMap() {
   >(new Map());
   const vehiclePopupRef = useRef<maplibregl.Popup | null>(null);
   const lastFollowSnapRef = useRef<number>(0);
+  const lastViewportTickRef = useRef<number>(0);
   const loadedMapStyleRef = useRef<MapStyle | null>(null);
   const simTimeRef = useRef<number>(0);
 
@@ -551,7 +587,14 @@ export function TransitMap() {
 
     map.on('style.load', syncSourceData);
     map.on('styledata', ensureStyleIntact);
-    map.on('moveend', () => setViewportTick((v) => v + 1));
+    map.on('moveend', () => {
+      if (useFollowStore.getState().followedVehicleKey) {
+        const now = performance.now();
+        if (now - lastViewportTickRef.current < 500) return;
+        lastViewportTickRef.current = now;
+      }
+      setViewportTick((v) => v + 1);
+    });
     map.on('zoomend', () => setViewportTick((v) => v + 1));
     map.on('rotate', () => setMapBearing(map.getBearing()));
     map.on('pitch', () => setMapPitch(map.getPitch()));
@@ -1143,20 +1186,24 @@ export function TransitMap() {
           return [coord[0] + dLng, coord[1] + dLat];
         };
 
-        // Brief visual pause at stations using a piecewise dwell curve
-        const applyStationDwell = (rawU: number, stopCount: number): number => {
-          if (stopCount < 2) return rawU;
-          const segs = stopCount - 1;
-          const scaled = rawU * segs;
-          const idx = Math.min(segs - 1, Math.floor(scaled));
-          const frac = scaled - idx;
-          // Dwell occupies 18% of each inter-station window (9% arriving, 9% departing)
-          if (frac < 0.08) return idx / segs;
-          if (frac > 0.92) return (idx + 1) / segs;
+        // Brief visual pause centered on REAL station positions (cumulative distance fracs)
+        const applyStationDwell = (rawU: number, fracs: number[]): number => {
+          if (fracs.length < 2) return rawU;
+          let i = 0;
+          while (i < fracs.length - 2 && rawU > fracs[i + 1]) {
+            i++;
+          }
+          const start = fracs[i];
+          const end = fracs[i + 1];
+          const segSpan = end - start;
+          if (segSpan <= 1e-6) return start;
+          const frac = Math.max(0, Math.min(1, (rawU - start) / segSpan));
+          // Dwell pause holds dead-center on actual station dots (8% arrival, 8% departure)
+          if (frac < 0.08) return start;
+          if (frac > 0.92) return end;
           const inner = (frac - 0.08) / 0.84;
-          // Smoothstep easing for gentle braking & acceleration
           const eased = inner * inner * (3 - 2 * inner);
-          return (idx + eased) / segs;
+          return start + eased * segSpan;
         };
 
         Object.values(state.lines).forEach((line) => {
@@ -1183,7 +1230,12 @@ export function TransitMap() {
               ? `${line.code}`
               : '';
           const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
-          const activeStopCount = Math.max(2, span.endIdx - span.startIdx + 1);
+          const stationFracs = computeStationFracs(
+            line,
+            state.stations,
+            span.startIdx,
+            span.endIdx
+          );
 
           // PATCH 17B/18A: Timetable-driven dispatch with train tier & delay tooltip
           if (line.customTrips && line.customTrips.length > 0) {
@@ -1236,6 +1288,7 @@ export function TransitMap() {
                   u: tr.u,
                   startIdx: span.startIdx,
                   endIdx: span.endIdx,
+                  stationFracs,
                   tripLabel: tr.label,
                   serviceTier: tr.serviceTier,
                   delayMinutes: tr.delayMinutes,
@@ -1276,7 +1329,7 @@ export function TransitMap() {
             const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
             const goingForward = phase <= 1;
             const rawU = goingForward ? phase : 2 - phase;
-            const u = applyStationDwell(rawU, activeStopCount);
+            const u = applyStationDwell(rawU, stationFracs);
             rawPositions.push({ i, goingForward, u });
           }
 
@@ -1339,6 +1392,7 @@ export function TransitMap() {
                 u,
                 startIdx: span.startIdx,
                 endIdx: span.endIdx,
+                stationFracs,
                 coord: laneCoord,
               };
             }
@@ -1409,7 +1463,8 @@ export function TransitMap() {
           vehSource.setData({ type: 'FeatureCollection', features });
         }
 
-        // Smooth camera follow (zoom stays user-controlled; drag cancels follow)
+        // Lock camera directly to the followed vehicle coordinate (prevents frame-chasing jitter;
+        // moveend viewport ticks are throttled during follow; drag cancels follow immediately)
         if (followKey) {
           const snap = followedSnap as FollowedVehicleSnapshot | null;
           if (snap) {
@@ -1417,8 +1472,7 @@ export function TransitMap() {
             const dLng = snap.coord[0] - cur.lng;
             const dLat = snap.coord[1] - cur.lat;
             if (Math.abs(dLng) > 1e-6 || Math.abs(dLat) > 1e-6) {
-              const lerp = Math.min(1, dt * 6);
-              map.setCenter([cur.lng + dLng * lerp, cur.lat + dLat * lerp]);
+              map.setCenter(snap.coord);
             }
             if (now - lastFollowSnapRef.current > 180) {
               lastFollowSnapRef.current = now;

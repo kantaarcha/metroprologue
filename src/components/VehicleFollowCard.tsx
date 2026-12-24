@@ -27,15 +27,28 @@ export function VehicleFollowCard() {
     return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || st.code || '—';
   };
 
-  // Compute progress along the directional ordered stops
+  // Compute progress along the directional ordered stops using real cumulative fractions
   const dirU = snapshot.goingForward ? snapshot.u : 1 - snapshot.u;
   const clampedU = Math.max(0, Math.min(1, dirU));
-  const segCount = Math.max(1, stopCount - 1);
-  const exactIdx = clampedU * segCount;
-  const passedCount = Math.min(stopCount - 1, Math.floor(exactIdx + 0.02));
-  const nextIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.98 ? 1 : 0));
+  const rawFracs = snapshot.stationFracs;
+  const dirFracs =
+    rawFracs && rawFracs.length === stopCount
+      ? snapshot.goingForward
+        ? rawFracs
+        : [...rawFracs].reverse().map((f) => 1 - f)
+      : orderedIds.map((_, i) => i / Math.max(1, stopCount - 1));
 
-  const passedIds = orderedIds.slice(0, passedCount + (clampedU >= 0.98 ? 1 : 0));
+  let passedCount = 0;
+  for (let i = 0; i < dirFracs.length; i++) {
+    if (clampedU >= dirFracs[i] - 0.005) {
+      passedCount = i;
+    } else {
+      break;
+    }
+  }
+  const nextIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
+
+  const passedIds = orderedIds.slice(0, passedCount + (clampedU >= 0.985 ? 1 : 0));
   const nextId = orderedIds[nextIdx];
   const destId = orderedIds[stopCount - 1];
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
