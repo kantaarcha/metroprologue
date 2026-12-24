@@ -19,6 +19,8 @@ export const TRANSLATIONS: Record<
       hideWaypoints: string;
       lightMode: string;
       darkMode: string;
+      satelliteMode: string;
+      mapStyleLabel: string;
       inspector: string;
       play: string;
       pause: string;
@@ -154,6 +156,8 @@ export const TRANSLATIONS: Record<
       hideWaypoints: 'ซ่อน Waypoint',
       lightMode: 'โหมดสว่าง',
       darkMode: 'โหมดมืด',
+      satelliteMode: 'ดาวเทียม',
+      mapStyleLabel: 'แผนที่ฐาน',
       inspector: 'รายละเอียดสาย',
       play: 'เล่นรถวิ่ง',
       pause: 'หยุดชั่วคราว',
@@ -311,6 +315,8 @@ export const TRANSLATIONS: Record<
       hideWaypoints: 'Hide Waypoints',
       lightMode: 'Light Mode',
       darkMode: 'Dark Mode',
+      satelliteMode: 'Satellite',
+      mapStyleLabel: 'Base Map',
       inspector: 'Inspector',
       play: 'Play vehicles',
       pause: 'Pause vehicles',

@@ -10,6 +10,8 @@ export type Language = 'th' | 'en';
 
 export type MapTheme = 'light' | 'dark';
 
+export type MapStyle = 'light' | 'dark' | 'satellite';
+
 export type LngLat = [number, number];
 
 export type StationFacility =

@@ -1247,12 +1247,15 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 3px 7px;
-  max-width: 138px;
+  gap: 1.5px;
+  padding: 4px 9px;
+  width: max-content;
+  min-width: 64px;
+  max-width: 176px;
   white-space: normal;
   text-align: center;
-  line-height: 1.15;
+  text-wrap: balance;
+  line-height: 1.2;
 }
 
 .mp-station-code-row {
@@ -1264,28 +1267,32 @@ textarea {
 .mp-code-text {
   font-size: 9.5px;
   font-weight: 700;
-  opacity: 0.8;
+  opacity: 0.82;
 }
 
 .mp-name-th {
   font-size: 10.5px;
   font-weight: 700;
   color: var(--text-primary);
-  word-break: break-word;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .mp-name-en {
   font-size: 9px;
   font-weight: 500;
   color: var(--text-secondary);
-  word-break: break-word;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 /* Collapsible Network Legend & Stats */
 .mp-legend {
   position: absolute;
   left: 14px;
-  bottom: 34px;
+  bottom: 52px;
   z-index: 12;
   max-width: 268px;
   border-radius: 12px;

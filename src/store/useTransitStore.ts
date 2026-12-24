@@ -4,6 +4,7 @@ import type {
   Language,
   LineStyle,
   LngLat,
+  MapStyle,
   MapTheme,
   RouteSegment,
   Station,
@@ -66,6 +67,7 @@ interface TransitState {
   schemaVersion: 1;
   language: Language;
   theme: MapTheme;
+  mapStyle: MapStyle;
   toolMode: ToolMode;
   defaultGrade: TrackGrade;
   showWaypoints: boolean;
@@ -92,6 +94,7 @@ interface TransitState {
   // UI Actions
   setLanguage: (lang: Language) => void;
   toggleTheme: () => void;
+  setMapStyle: (style: MapStyle) => void;
   setToolMode: (mode: ToolMode) => void;
   setDefaultGrade: (grade: TrackGrade) => void;
   toggleShowWaypoints: () => void;
@@ -293,6 +296,7 @@ export const useTransitStore = create<TransitState>()(
       schemaVersion: 1,
       language: 'th',
       theme: 'light',
+      mapStyle: 'light',
       toolMode: 'draw',
       defaultGrade: 'at-grade',
       showWaypoints: true,
@@ -315,7 +319,19 @@ export const useTransitStore = create<TransitState>()(
       future: [],
 
       setLanguage: (language) => set({ language }),
-      toggleTheme: () => set((s) => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
+      toggleTheme: () =>
+        set((s) => {
+          const nextTheme: MapTheme = s.theme === 'light' ? 'dark' : 'light';
+          return {
+            theme: nextTheme,
+            mapStyle: s.mapStyle === 'satellite' ? 'satellite' : nextTheme,
+          };
+        }),
+      setMapStyle: (mapStyle) =>
+        set((s) => ({
+          mapStyle,
+          theme: mapStyle === 'satellite' ? s.theme : mapStyle,
+        })),
       setToolMode: (toolMode) => set({ toolMode }),
       setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
@@ -904,6 +920,7 @@ export const useTransitStore = create<TransitState>()(
         schemaVersion: state.schemaVersion,
         language: state.language,
         theme: state.theme,
+        mapStyle: state.mapStyle,
         defaultGrade: state.defaultGrade,
         showWaypoints: state.showWaypoints,
         rightPanelOpen: state.rightPanelOpen,

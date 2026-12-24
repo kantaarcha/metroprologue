@@ -12,6 +12,7 @@ export function SettingsModal() {
   const settingsOpen = useTransitStore((s) => s.settingsOpen);
   const language = useTransitStore((s) => s.language);
   const theme = useTransitStore((s) => s.theme);
+  const mapStyle = useTransitStore((s) => s.mapStyle);
   const userName = useTransitStore((s) => s.userName);
   const userRole = useTransitStore((s) => s.userRole);
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
@@ -25,6 +26,7 @@ export function SettingsModal() {
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const toggleTheme = useTransitStore((s) => s.toggleTheme);
+  const setMapStyle = useTransitStore((s) => s.setMapStyle);
 
   if (!settingsOpen) return null;
 
@@ -200,6 +202,32 @@ export function SettingsModal() {
                   onClick={() => setLanguage('en')}
                 >
                   English
+                </button>
+              </div>
+            </div>
+            <div className="mp-setting-row">
+              <span>{t.tools.mapStyleLabel}</span>
+              <div className="mp-seg-toggle">
+                <button
+                  type="button"
+                  className={mapStyle === 'light' ? 'is-active' : ''}
+                  onClick={() => setMapStyle('light')}
+                >
+                  {t.tools.lightMode}
+                </button>
+                <button
+                  type="button"
+                  className={mapStyle === 'dark' ? 'is-active' : ''}
+                  onClick={() => setMapStyle('dark')}
+                >
+                  {t.tools.darkMode}
+                </button>
+                <button
+                  type="button"
+                  className={mapStyle === 'satellite' ? 'is-active' : ''}
+                  onClick={() => setMapStyle('satellite')}
+                >
+                  {t.tools.satelliteMode}
                 </button>
               </div>
             </div>

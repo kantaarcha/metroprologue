@@ -15,6 +15,7 @@ import {
   Play,
   PlusCircle,
   Redo2,
+  Satellite,
   Settings,
   Sun,
   Undo2,
@@ -34,6 +35,7 @@ export function TopBar() {
 
   const language = useTransitStore((s) => s.language);
   const theme = useTransitStore((s) => s.theme);
+  const mapStyle = useTransitStore((s) => s.mapStyle);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
@@ -43,6 +45,7 @@ export function TopBar() {
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
   const toggleTheme = useTransitStore((s) => s.toggleTheme);
+  const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
@@ -268,6 +271,15 @@ export function TopBar() {
           title={t.tools.inspector}
         >
           <PanelRight size={16} />
+        </button>
+
+        <button
+          type="button"
+          className={`mp-icon-btn ${mapStyle === 'satellite' ? 'is-on' : ''}`}
+          onClick={() => setMapStyle(mapStyle === 'satellite' ? theme : 'satellite')}
+          title={t.tools.satelliteMode}
+        >
+          <Satellite size={16} />
         </button>
 
         <button

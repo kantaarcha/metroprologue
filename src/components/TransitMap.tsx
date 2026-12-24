@@ -5,6 +5,7 @@ import {
   BANGKOK_CENTER,
   MODE_META,
   type LngLat,
+  type MapStyle,
   type MapTheme,
   type TransitLine,
   type TransitMode,
@@ -24,9 +25,34 @@ import {
 import { TRANSLATIONS } from '../i18n/translations';
 import { registerMapInstance } from '../utils/mapBridge';
 
-const STYLE_URLS: Record<MapTheme, string> = {
+const SATELLITE_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    'esri-satellite': {
+      type: 'raster',
+      tiles: [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
+    },
+  },
+  layers: [
+    {
+      id: 'esri-satellite-layer',
+      type: 'raster',
+      source: 'esri-satellite',
+      minzoom: 0,
+      maxzoom: 22,
+    },
+  ],
+};
+
+const MAP_STYLES: Record<MapStyle, string | maplibregl.StyleSpecification> = {
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
   dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+  satellite: SATELLITE_STYLE,
 };
 
 const LINES_SOURCE_ID = 'transit-lines-source';
@@ -223,12 +249,13 @@ export function TransitMap() {
   const stationMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const waypointMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const vehicleMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
-  const loadedThemeRef = useRef<MapTheme | null>(null);
+  const loadedMapStyleRef = useRef<MapStyle | null>(null);
   const simTimeRef = useRef<number>(0);
 
   const [viewportTick, setViewportTick] = useState(0);
 
   const theme = useTransitStore((s) => s.theme);
+  const mapStyle = useTransitStore((s) => s.mapStyle);
   const language = useTransitStore((s) => s.language);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
@@ -246,14 +273,14 @@ export function TransitMap() {
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: STYLE_URLS[theme],
+      style: MAP_STYLES[mapStyle],
       center: BANGKOK_CENTER,
       zoom: 12,
       preserveDrawingBuffer: true,
       attributionControl: false,
     });
 
-    loadedThemeRef.current = theme;
+    loadedMapStyleRef.current = mapStyle;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
@@ -348,10 +375,10 @@ export function TransitMap() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (loadedThemeRef.current === theme) return;
-    loadedThemeRef.current = theme;
-    map.setStyle(STYLE_URLS[theme]);
-  }, [theme]);
+    if (loadedMapStyleRef.current === mapStyle) return;
+    loadedMapStyleRef.current = mapStyle;
+    map.setStyle(MAP_STYLES[mapStyle]);
+  }, [mapStyle]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -414,9 +441,9 @@ export function TransitMap() {
 
       const pt = map.project(station.coordinates);
       const estW = showFullNames
-        ? Math.min(136, Math.max(58, Math.max(station.nameTh.length * 6.5, station.nameEn.length * 5.8) + 22))
-        : Math.max(38, station.code.length * 7 + (isInterchange ? 26 : 14));
-      const estH = showFullNames ? 36 : 20;
+        ? Math.min(176, Math.max(66, Math.max(station.nameTh.length * 6.8, station.nameEn.length * 6.0) + 22))
+        : Math.max(40, station.code.length * 7.2 + (isInterchange ? 26 : 14));
+      const estH = showFullNames ? 42 : 22;
 
       const box: LabelBox = {
         left: pt.x - estW / 2 - 4,
