@@ -65,6 +65,14 @@ textarea {
   font-family: inherit;
 }
 
+/* Override MapLibre's hardcoded Helvetica Neue font so map station labels render in Google Sans */
+.maplibregl-map,
+.mp-station-marker,
+.mp-station-label,
+.mp-station-label span {
+  font-family: var(--font-sans) !important;
+}
+
 .mp-app {
   display: flex;
   flex-direction: column;

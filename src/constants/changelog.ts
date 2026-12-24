@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.13';
-export const CURRENT_PATCH = 'PATCH 6M';
+export const APP_VERSION = 'v0.6.14';
+export const CURRENT_PATCH = 'PATCH 6N';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6N',
+    version: 'v0.6.14',
+    titleTh: 'ป้ายสถานีบนแผนที่ใช้ฟอนต์ Google Sans จริงแล้ว',
+    titleEn: 'Applied Google Sans to MapLibre station labels',
+    notesTh: [
+      'override ฟอนต์เริ่มต้น Helvetica Neue ของ MapLibre (.maplibregl-map) ให้ป้ายสถานีทั้งหมดแสดงเป็น Google Sans + Noto Sans Thai คมชัดเหมือนส่วน UI อื่น',
+    ],
+    notesEn: [
+      'Overrode MapLibre’s default Helvetica Neue font so all map station labels render in Google Sans + Noto Sans Thai',
+    ],
+  },
   {
     patch: 'PATCH 6M',
     version: 'v0.6.13',
