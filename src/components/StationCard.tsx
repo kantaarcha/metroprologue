@@ -54,6 +54,7 @@ export function StationCard() {
   const linkStationsTransfer = useTransitStore((s) => s.linkStationsTransfer);
   const removeTransferLink = useTransitStore((s) => s.removeTransferLink);
   const attachLineToStation = useTransitStore((s) => s.attachLineToStation);
+  const detachLineFromStation = useTransitStore((s) => s.detachLineFromStation);
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkChoice, setLinkChoice] = useState<TransferChoice>('separate-diff-name');
@@ -781,7 +782,29 @@ export function StationCard() {
                       }}
                     />
                   )}
-                  <span>{line.code}</span>
+                  <span>{line.routeNumber || line.code || line.nameTh.slice(0, 6)}</span>
+                  <button
+                    type="button"
+                    className="mp-chip-unlink-btn"
+                    title={
+                      language === 'th'
+                        ? `ถอดสาย ${line.code || line.nameTh} ออกจากสถานีนี้ (ไม่ลบสถานี)`
+                        : `Detach line ${line.code || line.nameEn} (keeps station)`
+                    }
+                    onClick={() => {
+                      const label =
+                        (language === 'th' ? line.nameTh : line.nameEn) || line.code;
+                      const msg =
+                        language === 'th'
+                          ? `ต้องการถอดสาย "${label}" ออกจากสถานีนี้หรือไม่?\n(สถานี, ชื่อ, เวลา และสายอื่นจะยังอยู่ครบ)`
+                          : `Detach line "${label}" from this station?\n(The station, name, hours, and other lines will be kept.)`;
+                      if (window.confirm(msg)) {
+                        detachLineFromStation(station.id, line.id);
+                      }
+                    }}
+                  >
+                    <X size={10} />
+                  </button>
                 </span>
               ))}
             </div>

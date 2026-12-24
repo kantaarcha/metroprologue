@@ -206,6 +206,7 @@ interface TransitState {
   ) => void;
   removeTransferLink: (transferId: string) => void;
   attachLineToStation: (stationId: string, lineId: string) => void;
+  detachLineFromStation: (stationId: string, lineId: string) => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
   setSegmentGradeRange: (
     lineId: string,
@@ -1194,6 +1195,78 @@ export const useTransitStore = create<TransitState>()(
               ...s.lines,
               [lineId]: { ...line, segments: nextSegments },
             },
+          };
+        });
+      },
+
+      detachLineFromStation: (stationId, lineId) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          const line = s.lines[lineId];
+          if (!st || !line) return s;
+
+          const orderedIds = getLineStationIds(line);
+          if (!orderedIds.includes(stationId)) return s;
+
+          const remainingIds = orderedIds.filter((id) => id !== stationId);
+          let nextSegments: RouteSegment[] = [];
+
+          if (remainingIds.length === 1) {
+            nextSegments = [
+              {
+                id: createId('seg'),
+                fromStationId: remainingIds[0],
+                toStationId: remainingIds[0],
+                waypoints: [],
+                grade: line.segments[0]?.grade ?? s.defaultGrade,
+              },
+            ];
+          } else if (remainingIds.length >= 2) {
+            for (let i = 0; i < remainingIds.length - 1; i++) {
+              const fromId = remainingIds[i];
+              const toId = remainingIds[i + 1];
+              const direct = line.segments.find(
+                (seg) => seg.fromStationId === fromId && seg.toStationId === toId
+              );
+              if (direct) {
+                nextSegments.push(direct);
+              } else {
+                // Stitch across the removed station while preserving waypoints from both halves
+                const segIn = line.segments.find(
+                  (seg) => seg.fromStationId === fromId && seg.toStationId === stationId
+                );
+                const segOut = line.segments.find(
+                  (seg) => seg.fromStationId === stationId && seg.toStationId === toId
+                );
+                nextSegments.push({
+                  id: createId('seg'),
+                  fromStationId: fromId,
+                  toStationId: toId,
+                  waypoints: [...(segIn?.waypoints ?? []), ...(segOut?.waypoints ?? [])],
+                  grade: segIn?.grade ?? segOut?.grade ?? s.defaultGrade,
+                });
+              }
+            }
+          }
+
+          const nextLines = {
+            ...s.lines,
+            [lineId]: { ...line, segments: nextSegments },
+          };
+          const stillUsed = getLinesPassingStation(nextLines, stationId).length > 0;
+          const nextPlatforms = st.platforms?.filter((p) => p.lineId !== lineId);
+          const nextStation: Station = {
+            ...st,
+            unassigned: stillUsed ? undefined : true,
+            platforms: nextPlatforms && nextPlatforms.length > 0 ? nextPlatforms : undefined,
+          };
+
+          if (s.soundEnabled) sfx.delete();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: { ...s.stations, [stationId]: nextStation },
+            lines: nextLines,
           };
         });
       },

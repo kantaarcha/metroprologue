@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.16.0';
-export const CURRENT_PATCH = 'PATCH 16F';
+export const APP_VERSION = 'v0.16.1';
+export const CURRENT_PATCH = 'PATCH 15F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15F',
+    version: 'v0.16.1',
+    titleTh: 'ปุ่มยกเลิกการเชื่อมสาย/ถอดสายออกจากสถานี (ไม่ต้องลบสถานีทิ้ง)',
+    titleEn: 'Unlink/detach a line from a station without deleting the station',
+    notesTh: [
+      'เพิ่มฟังก์ชัน detachLineFromStation สำหรับถอดสายที่เชื่อมผิดออกจากสถานีโดยไม่ลบสถานีทิ้ง (คงชื่อ, เวลาเปิด–ปิด, พิกัด และสายอื่น ๆ ไว้ครบ)',
+      'หากถอดสายออกแล้วสถานีไม่เหลือสายใดเลย จะเปลี่ยนเป็นสถานีอิสระ (unassigned) โดยไม่ถูกลบหาย',
+      'เพิ่มปุ่ม × ยกเลิกการเชื่อมบนชิปสายที่ผ่านในการ์ดสถานี (พร้อมยืนยันก่อนถอด) และปุ่มยกเลิกการเชื่อมที่รายการเชื่อมคนละสถานี',
+      'เชื่อมรอยต่อเส้นทางที่ถอดสถานีออกให้คงหมุด (waypoints) ของเส้นทางเดิมไว้ครบ',
+    ],
+    notesEn: [
+      'Added detachLineFromStation to unlink an accidentally attached line without deleting the station (preserving name, hours, coordinates, and other lines)',
+      'If no lines remain on the station, it safely becomes an unassigned standalone station instead of being pruned',
+      'Added inline × unlink buttons with confirmation on each passing-line chip in StationCard alongside existing transfer-link removal buttons',
+      'Preserves existing curve waypoints when stitching segments across a detached station',
+    ],
+  },
   {
     patch: 'PATCH 16F',
     version: 'v0.16.0',
