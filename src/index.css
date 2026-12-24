@@ -5506,9 +5506,18 @@ button.mp-wf-pill:hover {
 /* iPad Landscape & Split-View Wayfinding Ergonomics */
 @media (max-width: 1180px) {
   .mp-topbar {
+    height: auto;
+    min-height: 50px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-bottom: 6px;
     padding-left: max(10px, env(safe-area-inset-left));
     padding-right: max(10px, env(safe-area-inset-right));
     gap: 6px;
+    box-sizing: border-box;
+  }
+
+  .mp-fs-toolbar {
+    top: calc(14px + max(12px, env(safe-area-inset-top)));
   }
 
   .mp-panel-slot {
@@ -5580,8 +5589,20 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* Touch Devices (iPad Finger / Apple Pencil) */
+/* Touch Devices (iPad Finger / Apple Pencil — covers iPad Air/Pro landscape > 1180px too) */
 @media (pointer: coarse) {
+  .mp-topbar {
+    height: auto;
+    min-height: 50px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+    box-sizing: border-box;
+  }
+
+  .mp-fs-toolbar {
+    top: calc(14px + max(12px, env(safe-area-inset-top)));
+  }
+
   button,
   select,
   .mp-icon-btn,

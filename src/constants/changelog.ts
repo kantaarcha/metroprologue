@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.20.1';
-export const CURRENT_PATCH = 'PATCH 20B';
+export const APP_VERSION = 'v0.20.2';
+export const CURRENT_PATCH = 'PATCH 20C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 20C',
+    version: 'v0.20.2',
+    titleTh: 'เลื่อนแถบบนในมุมมอง iPad ลงให้พ้นขอบเบลอของ Safari / แถบสถานะ',
+    titleEn: 'Add top safe-area clearance on iPad so TopBar clears Safari top blur',
+    notesTh: [
+      'ปรับระยะขอบบน (padding-top) ของ TopBar บน iPad ให้ใช้ max(14px, env(safe-area-inset-top)) และเพิ่มระยะบนให้ Fullscreen Toolbar พ้นแถบเบลอของ Safari และ Status Bar',
+    ],
+    notesEn: [
+      'Added max(14px, env(safe-area-inset-top)) top clearance on TopBar and extra top offset on Fullscreen Toolbar for iPad Safari / PWA mode',
+    ],
+  },
   {
     patch: 'PATCH 20B',
     version: 'v0.20.1',
