@@ -74,14 +74,15 @@ textarea {
 
 /* Top Bar */
 .mp-topbar {
-  height: 58px;
-  padding: 0 14px;
+  height: 50px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   background: var(--bg-surface-solid);
   border-bottom: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
   box-shadow: var(--shadow-sm);
   z-index: 20;
   flex-shrink: 0;
@@ -90,14 +91,14 @@ textarea {
 .mp-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 180px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .mp-brand-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #2563eb, #0ea5e9);
@@ -105,40 +106,43 @@ textarea {
 }
 
 .mp-brand-title {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .mp-brand-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .mp-tool-group {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   background: var(--bg-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .mp-tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
@@ -150,26 +154,27 @@ textarea {
 .mp-tool-btn.is-active {
   background: var(--accent);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
 }
 
 .mp-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .mp-icon-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 9px;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg-surface-solid);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -1243,10 +1248,10 @@ textarea {
 .mp-city-select-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 4px 0 9px;
-  border-radius: 9px;
+  gap: 4px;
+  height: 30px;
+  padding: 0 3px 0 8px;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg-surface-solid);
   color: var(--text-secondary);
@@ -1256,11 +1261,11 @@ textarea {
   appearance: none;
   -webkit-appearance: none;
   border: none;
-  background: transparent var(--select-chevron) no-repeat right 6px center / 14px 14px;
+  background: transparent var(--select-chevron) no-repeat right 6px center / 13px 13px;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 4px 26px 4px 2px;
+  padding: 3px 24px 3px 2px;
   outline: none;
   cursor: pointer;
 }
@@ -2440,6 +2445,33 @@ textarea {
 .mp-topbar {
   border-top: 2px solid var(--accent);
 }
+
+.mp-topbar .mp-brand-logo {
+  width: 30px;
+  height: 30px;
+}
+
+.mp-clock-speed-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.mp-clock-speed-row .mp-speed-slider {
+  flex: 1;
+}
+
+.mp-clock-speed-row strong {
+  min-width: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
 
 
 

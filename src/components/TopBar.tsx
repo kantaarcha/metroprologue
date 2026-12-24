@@ -20,8 +20,6 @@ import {
   Settings,
   Undo2,
   Upload,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -47,7 +45,6 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
-  const soundEnabled = useTransitStore((s) => s.soundEnabled);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
@@ -60,7 +57,6 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
-  const toggleSound = useTransitStore((s) => s.toggleSound);
   const importProjectData = useTransitStore((s) => s.importProjectData);
   const undo = useTransitStore((s) => s.undo);
   const redo = useTransitStore((s) => s.redo);
@@ -82,9 +78,9 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   }, [menuOpen, clockOpen]);
 
   const tools: { id: ToolMode; label: string; icon: React.ReactNode }[] = [
-    { id: 'select', label: t.tools.select, icon: <MousePointer2 size={16} /> },
-    { id: 'draw', label: t.tools.draw, icon: <PlusCircle size={16} /> },
-    { id: 'waypoint', label: t.tools.waypoint, icon: <GitBranch size={16} /> },
+    { id: 'select', label: t.tools.select, icon: <MousePointer2 size={14} /> },
+    { id: 'draw', label: t.tools.draw, icon: <PlusCircle size={14} /> },
+    { id: 'waypoint', label: t.tools.waypoint, icon: <GitBranch size={14} /> },
   ];
 
   const handleExportPng = () => {
@@ -145,24 +141,21 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
     <header className="mp-topbar">
       {/* Left: Brand + Version pill */}
       <div className="mp-brand">
-        <img src="/logo.svg" alt="metroprologue" className="mp-brand-logo" />
-        <div>
-          <div className="mp-brand-row">
-            <span className="mp-brand-title">{t.appName}</span>
-            <button
-              type="button"
-              className="mp-ver-pill"
-              onClick={() => setChangelogOpen(true)}
-              title={CURRENT_PATCH}
-            >
-              {APP_VERSION}
-            </button>
-          </div>
-          <div className="mp-brand-sub">{t.tagline}</div>
+        <img src="/logo.svg" alt="Metroprologue" className="mp-brand-logo" />
+        <div className="mp-brand-row">
+          <span className="mp-brand-title">{t.appName}</span>
+          <button
+            type="button"
+            className="mp-ver-pill"
+            onClick={() => setChangelogOpen(true)}
+            title={CURRENT_PATCH}
+          >
+            {APP_VERSION}
+          </button>
         </div>
       </div>
 
-      {/* Center: Core Editing Tools */}
+      {/* Center: Compact Tool Switcher */}
       <div className="mp-tool-group" role="group" aria-label="Map tools">
         {tools.map((tool) => (
           <button
@@ -173,15 +166,15 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             title={tool.label}
           >
             {tool.icon}
-            <span className="mp-hide-md">{tool.label}</span>
+            <span>{tool.label}</span>
           </button>
         ))}
       </div>
 
-      {/* Right: Organized Map, Sim & System Controls */}
+      {/* Right: Streamlined Controls */}
       <div className="mp-topbar-actions">
         <div className="mp-city-select-wrap mp-hide-md" title={t.tools.jumpCity}>
-          <MapPin size={14} />
+          <MapPin size={13} />
           <select
             className="mp-city-select"
             defaultValue="bkk"
@@ -197,7 +190,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
         </div>
 
         <div className="mp-city-select-wrap" title={t.tools.mapStyleLabel}>
-          <Layers size={14} />
+          <Layers size={13} />
           <select
             className="mp-city-select"
             value={mapStyle}
@@ -212,26 +205,14 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
 
         <div className="mp-tb-divider mp-hide-sm" />
 
-        <div className="mp-sim-control">
-          <button
-            type="button"
-            className={`mp-icon-btn ${isPlaying ? 'is-on' : ''}`}
-            onClick={togglePlaying}
-            title={isPlaying ? t.tools.pause : t.tools.play}
-          >
-            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
-          </button>
-          <input
-            type="range"
-            className="mp-speed-slider mp-hide-md"
-            min={0.5}
-            max={4}
-            step={0.5}
-            value={simSpeed}
-            onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
-            title={`${t.tools.speed}: ${simSpeed}x`}
-          />
-        </div>
+        <button
+          type="button"
+          className={`mp-icon-btn ${isPlaying ? 'is-on' : ''}`}
+          onClick={togglePlaying}
+          title={isPlaying ? t.tools.pause : t.tools.play}
+        >
+          {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+        </button>
 
         <div className="mp-dropdown-wrap" ref={clockRef}>
           <button
@@ -240,7 +221,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             onClick={() => setClockOpen((v) => !v)}
             title={t.clock.title}
           >
-            <Clock size={14} />
+            <Clock size={13} />
             <span className="mp-clock-text">{formatClockHHMM(clockMinutes)}</span>
           </button>
           {clockOpen && (
@@ -266,6 +247,19 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
                 <button type="button" onClick={() => setClockMinutes(1080)}>18:00</button>
                 <button type="button" onClick={() => setClockMinutes(1380)}>23:00</button>
               </div>
+              <div className="mp-clock-speed-row">
+                <span>{t.tools.speed}</span>
+                <input
+                  type="range"
+                  className="mp-speed-slider"
+                  min={0.5}
+                  max={4}
+                  step={0.5}
+                  value={simSpeed}
+                  onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
+                />
+                <strong>{simSpeed}x</strong>
+              </div>
             </div>
           )}
         </div>
@@ -279,7 +273,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           disabled={!canUndo}
           title={t.tools.undo}
         >
-          <Undo2 size={15} />
+          <Undo2 size={14} />
         </button>
 
         <button
@@ -289,7 +283,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           disabled={!canRedo}
           title={t.tools.redo}
         >
-          <Redo2 size={15} />
+          <Redo2 size={14} />
         </button>
 
         <div className="mp-dropdown-wrap" ref={menuRef}>
@@ -299,8 +293,8 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             onClick={() => setMenuOpen((v) => !v)}
             title={t.tools.fileMenu}
           >
-            <FolderDown size={15} />
-            <ChevronDown size={13} />
+            <FolderDown size={14} />
+            <ChevronDown size={12} />
           </button>
           {menuOpen && (
             <div className="mp-dropdown-menu">
@@ -336,7 +330,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           onClick={toggleShowWaypoints}
           title={showWaypoints ? t.tools.hideWaypoints : t.tools.showWaypoints}
         >
-          {showWaypoints ? <Eye size={16} /> : <EyeOff size={16} />}
+          {showWaypoints ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
 
         <button
@@ -345,16 +339,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           onClick={toggleRightPanel}
           title={t.tools.inspector}
         >
-          <PanelRight size={16} />
-        </button>
-
-        <button
-          type="button"
-          className={`mp-icon-btn ${soundEnabled ? 'is-on' : ''}`}
-          onClick={toggleSound}
-          title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
-        >
-          {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          <PanelRight size={14} />
         </button>
 
         {onEnterFullscreen && (
@@ -364,7 +349,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             onClick={onEnterFullscreen}
             title={t.tools.enterFullscreen}
           >
-            <Maximize2 size={15} />
+            <Maximize2 size={14} />
           </button>
         )}
 
@@ -374,7 +359,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           onClick={() => setSettingsOpen(true)}
           title={t.tools.settings}
         >
-          <Settings size={16} />
+          <Settings size={14} />
         </button>
       </div>
     </header>

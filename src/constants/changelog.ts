@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.6.10';
-export const CURRENT_PATCH = 'PATCH 6J';
+export const APP_VERSION = 'v0.6.11';
+export const CURRENT_PATCH = 'PATCH 6K';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6K',
+    version: 'v0.6.11',
+    titleTh: 'จัดวาง TopBar ให้สมดุลกระชับ & เปลี่ยน Waypoint เป็น “หมุด”',
+    titleEn: 'Balanced compact TopBar & localized Thai “หมุด” terminology',
+    notesTh: [
+      'ย่อขนาดแถบและปุ่มเครื่องมือด้านบน (เลือก / วาดสาย / หมุด) ให้กะทัดรัด สมดุล ไม่อึดอัด',
+      'ย้ายแถบปรับความเร็วเข้าไปไว้ในป๊อปอัปนาฬิกา 24 ชม. และเอาปุ่มปิดเสียงที่ซ้ำซ้อนออกจาก TopBar',
+      'เปลี่ยนคำว่า Waypoint ในเมนูภาษาไทยทั้งหมดเป็นคำว่า “หมุด” ที่เข้าใจง่ายเป็นธรรมชาติ',
+    ],
+    notesEn: [
+      'Streamlined TopBar height, spacing, and tool pill sizing',
+      'Moved simulation speed slider inside the 24h clock popover and removed duplicate mute toggle from TopBar',
+      'Replaced Thai “Waypoint” strings with natural Thai “หมุด”',
+    ],
+  },
   {
     patch: 'PATCH 6J',
     version: 'v0.6.10',
