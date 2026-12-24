@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.16.3';
-export const CURRENT_PATCH = 'PATCH 16B';
+export const APP_VERSION = 'v0.16.4';
+export const CURRENT_PATCH = 'PATCH 16C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 16C',
+    version: 'v0.16.4',
+    titleTh: 'ให้การ์ดสถานีชิดขอบขวาในโหมด Fullscreen และเลื่อนหลบเฉพาะตอนเปิดแท็บขวา',
+    titleEn: 'Dock StationCard at right edge in fullscreen until right drawer opens',
+    notesTh: [
+      'ซิงค์สถานะแท็บขวา (rightPanelOpen) ในโหมด Fullscreen ให้ซ่อนไว้ตอนเข้าโหมดเต็มจอและเปิด–ปิดผ่านปุ่มบนแถบเครื่องมือได้',
+      'การ์ดสถานีจะชิดขอบขวา (right: 14px) ตั้งแต่แรก และเลื่อนออกทางซ้ายอย่างนุ่มนวลเฉพาะเมื่อเปิดแท็บขวาเท่านั้น',
+    ],
+    notesEn: [
+      'Wired rightPanelOpen in App.tsx so the right inspector drawer starts closed in fullscreen and toggles cleanly via the toolbar',
+      'StationCard now rests at the right edge (right: 14px) by default in fullscreen and slides left smoothly only when the right drawer is open',
+    ],
+  },
   {
     patch: 'PATCH 16B',
     version: 'v0.16.3',

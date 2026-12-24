@@ -22,6 +22,7 @@ export function App() {
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
   const isFullscreen = useTransitStore((s) => s.isFullscreen);
   const fullscreenLinesOpen = useTransitStore((s) => s.fullscreenLinesOpen);
+  const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
 
   const triggerMapResize = useCallback(() => {
@@ -144,7 +145,7 @@ export function App() {
     <div
       className={`mp-app theme-${theme} ${isFullscreen ? 'is-fullscreen' : ''} ${
         isFullscreen && fullscreenLinesOpen ? 'has-fs-left-open' : ''
-      }`}
+      } ${isFullscreen && rightPanelOpen ? 'has-fs-right-open' : ''}`}
     >
       {!isFullscreen && <TopBar onEnterFullscreen={enterFullscreen} />}
       <main className="mp-workspace">
@@ -160,9 +161,11 @@ export function App() {
           <MultiSelectBar />
           <StationCard />
         </div>
-        <div className={isFullscreen ? 'mp-fs-drawer is-right' : 'mp-panel-slot'}>
-          <RouteInspector />
-        </div>
+        {(!isFullscreen || rightPanelOpen) && (
+          <div className={isFullscreen ? 'mp-fs-drawer is-right' : 'mp-panel-slot'}>
+            <RouteInspector />
+          </div>
+        )}
       </main>
       <SettingsModal />
       <TimetableModal />

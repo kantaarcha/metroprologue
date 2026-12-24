@@ -4024,15 +4024,20 @@ textarea {
   justify-content: center;
 }
 
-/* PATCH 15D: Keep StationCard clear of right inspector drawer & top floating toolbar in fullscreen */
+/* PATCH 15D/16C: Dock StationCard at right edge in fullscreen; slide left only when right drawer is open */
 .mp-app.is-fullscreen .mp-station-card {
   top: 70px;
-  right: 326px;
+  right: 14px;
   max-height: calc(100% - 88px);
+  transition: right 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mp-app.is-fullscreen.has-fs-right-open .mp-station-card {
+  right: 326px;
 }
 
 @media (max-width: 1024px) {
-  .mp-app.is-fullscreen .mp-station-card {
+  .mp-app.is-fullscreen.has-fs-right-open .mp-station-card {
     right: 286px;
   }
 }
