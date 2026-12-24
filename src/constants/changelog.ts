@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.21.2';
-export const CURRENT_PATCH = 'PATCH 21C';
+export const APP_VERSION = 'v0.21.3';
+export const CURRENT_PATCH = 'PATCH 21D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 21D',
+    version: 'v0.21.3',
+    titleTh: 'แก้ LED Follow เลือกขบวนที่ใกล้สถานีจริง & ลบปุ่มลูกศรซ้ำซ้อนในป้ายไฟ',
+    titleEn: 'Follow the nearest matching vehicle from LED rows & remove redundant follow icon',
+    notesTh: [
+      'แก้บัคเดิมที่สายรถไฟฟ้า/รถราง/รถเมล์/เรือทุกแถวล็อกไปที่ขบวน __v_0 (อาจอยู่ไกลคนละฝั่งของสาย) มาเป็นค้นหาขบวนที่ใกล้สถานีนั้นที่สุดและวิ่งถูกทิศทาง (ขาไป/ขากลับ) ทันทีภายในเฟรมเดียว',
+      'ลบปุ่มไอคอนลูกศร (Navigation) ด้านข้างสถานะในป้ายไฟ LED ออก เพราะคลิกทั้งแถวก็ติดตามขบวนรถได้โดยตรง ทำให้ตารางโล่งและสมมาตรขึ้น',
+    ],
+    notesEn: [
+      'Fixed hardcoded __v_0 vehicle follow target on non-scheduled lines by picking the nearest live vehicle matching the clicked direction right inside the animation frame',
+      'Removed the redundant Navigation icon button beside LED status pills since clicking any row already follows the vehicle directly',
+    ],
+  },
   {
     patch: 'PATCH 21C',
     version: 'v0.21.2',

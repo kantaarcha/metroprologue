@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock, Flag, Monitor, Navigation, X } from 'lucide-react';
+import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
@@ -40,6 +40,7 @@ interface BoardRow {
   key: string;
   lineId: string;
   vehicleKey?: string;
+  followDirection?: 'outbound' | 'return';
   sortMin: number;
   timeDisplay: string;
   delayedFrom?: string;
@@ -312,7 +313,7 @@ export function DepartureBoardModal({
           out.push({
             key: `${line.id}_${dir}_${idx}_${tStr}`,
             lineId: line.id,
-            vehicleKey: `${line.id}__v_0`,
+            followDirection: dir,
             sortMin: diff,
             timeDisplay: formatClockHHMM(m),
             countdown,
@@ -482,10 +483,10 @@ export function DepartureBoardModal({
                   role="button"
                   tabIndex={0}
                   title={
-                    r.vehicleKey
+                    r.vehicleKey || r.followDirection
                       ? boardLang === 'th'
-                        ? 'คลิกเพื่อตามขบวนนี้บนแผนที่'
-                        : 'Click to follow this live vehicle on the map'
+                        ? 'คลิกเพื่อตามขบวนที่ใกล้ที่สุดบนแผนที่'
+                        : 'Click to follow the nearest live vehicle on the map'
                       : boardLang === 'th'
                         ? 'คลิกเพื่อโฟกัสสายนี้ที่สถานี (ไม่ซูมออก)'
                         : 'Click to focus this line at the station'
@@ -494,6 +495,14 @@ export function DepartureBoardModal({
                     setActiveLineId(r.lineId);
                     if (r.vehicleKey) {
                       useFollowStore.getState().followVehicle(r.vehicleKey);
+                    } else if (r.followDirection) {
+                      useFollowStore
+                        .getState()
+                        .followNearestVehicle(
+                          r.lineId,
+                          station.coordinates,
+                          r.followDirection === 'outbound'
+                        );
                     } else {
                       panToKeepingZoom(station.coordinates, 13.5);
                     }
@@ -505,6 +514,14 @@ export function DepartureBoardModal({
                       setActiveLineId(r.lineId);
                       if (r.vehicleKey) {
                         useFollowStore.getState().followVehicle(r.vehicleKey);
+                      } else if (r.followDirection) {
+                        useFollowStore
+                          .getState()
+                          .followNearestVehicle(
+                            r.lineId,
+                            station.coordinates,
+                            r.followDirection === 'outbound'
+                          );
                       } else {
                         panToKeepingZoom(station.coordinates, 13.5);
                       }
@@ -538,29 +555,8 @@ export function DepartureBoardModal({
 
                   <div className="mp-pid-dest">{r.destination}</div>
                   <div className="mp-pid-plat">{r.platform}</div>
-                  <div className="mp-pid-status-wrap">
-                    {r.vehicleKey && (
-                      <button
-                        type="button"
-                        className="mp-pid-follow-btn"
-                        title={
-                          boardLang === 'th'
-                            ? 'ตามขบวนนี้บนแผนที่'
-                            : 'Follow this vehicle on map'
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveLineId(r.lineId);
-                          useFollowStore.getState().followVehicle(r.vehicleKey!);
-                          onClose();
-                        }}
-                      >
-                        <Navigation size={11} />
-                      </button>
-                    )}
-                    <div className={`mp-pid-status is-${r.statusKind}`}>
-                      {r.statusText}
-                    </div>
+                  <div className={`mp-pid-status is-${r.statusKind}`}>
+                    {r.statusText}
                   </div>
                 </div>
               ))

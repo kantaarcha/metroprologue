@@ -1177,8 +1177,12 @@ export function TransitMap() {
         const existing = vehicleMarkersRef.current;
         const validKeys = new Set<string>();
         const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
-        const followKey = useFollowStore.getState().followedVehicleKey;
+        const followState = useFollowStore.getState();
+        const followKey = followState.followedVehicleKey;
+        const pendingNearest = followState.pendingNearest;
         let followedSnap: FollowedVehicleSnapshot | null = null;
+        let bestNearestSnap: FollowedVehicleSnapshot | null = null;
+        let bestNearestScore = Infinity;
 
         const zoom = map.getZoom();
         const lanePx = zoom < 8 ? 0.9 : zoom < 11 ? 1.5 : 2.1;
@@ -1421,6 +1425,28 @@ export function TransitMap() {
               rt.label = label;
             }
 
+            if (pendingNearest && pendingNearest.lineId === line.id) {
+              const dLng = laneCoord[0] - pendingNearest.stationCoord[0];
+              const dLat = laneCoord[1] - pendingNearest.stationCoord[1];
+              const distSq = dLng * dLng + dLat * dLat;
+              // Strongly prefer vehicles moving in the clicked direction
+              const score = goingForward === pendingNearest.goingForward ? distSq : distSq + 100;
+              if (score < bestNearestScore) {
+                bestNearestScore = score;
+                bestNearestSnap = {
+                  key,
+                  lineId: line.id,
+                  mode: line.mode,
+                  goingForward,
+                  u,
+                  startIdx: span.startIdx,
+                  endIdx: span.endIdx,
+                  stationFracs,
+                  coord: laneCoord,
+                };
+              }
+            }
+
             if (followKey === key) {
               followedSnap = {
                 key,
@@ -1502,9 +1528,24 @@ export function TransitMap() {
           vehSource.setData({ type: 'FeatureCollection', features });
         }
 
+        // Resolve nearest-vehicle follow request from LED Departure Board
+        let activeFollowKey = followKey;
+        if (pendingNearest) {
+          const nearest = bestNearestSnap as FollowedVehicleSnapshot | null;
+          if (nearest) {
+            activeFollowKey = nearest.key;
+            followedSnap = nearest;
+            lastFollowSnapRef.current = now;
+            useFollowStore.getState().followVehicle(nearest.key);
+            useFollowStore.getState().updateSnapshot(nearest);
+          } else {
+            useFollowStore.getState().clearPendingNearest();
+          }
+        }
+
         // Lock camera directly to the followed vehicle coordinate (prevents frame-chasing jitter;
         // moveend viewport ticks are throttled during follow; drag cancels follow immediately)
-        if (followKey) {
+        if (activeFollowKey) {
           const snap = followedSnap as FollowedVehicleSnapshot | null;
           if (snap) {
             const cur = map.getCenter();
