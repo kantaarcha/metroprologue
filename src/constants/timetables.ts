@@ -178,7 +178,7 @@ export const MODE_TIMETABLE_PROFILES: Record<TransitMode, TimetableProfile> = {
   },
   subaru: {
     firstDepartureMin: 6 * 60, // 06:00
-    lastDepartureMin: 21 * 60 + 30, // 21:30
+    lastDepartureMin: 24 * 60, // 00:00
     peakWindows: [
       { startMin: 6 * 60 + 30, endMin: 9 * 60 },
       { startMin: 16 * 60 + 30, endMin: 19 * 60 + 30 },
@@ -186,12 +186,12 @@ export const MODE_TIMETABLE_PROFILES: Record<TransitMode, TimetableProfile> = {
     peakHeadwayMin: 8,
     offPeakHeadwayMin: 15,
     lateHeadwayMin: 25,
-    lateStartMin: 20 * 60,
+    lateStartMin: 21 * 60,
     weekendHeadwayMin: 15,
     dwellSec: 15,
     operatesWeekend: true,
-    referenceTh: 'มาตรฐานรถกระป๋อง / ซูบารุ (06:00–21:30)',
-    referenceEn: 'Ref: Subaru Feeder (06:00–21:30)',
+    referenceTh: 'มาตรฐานรถกระป๋อง / ซูบารุ (06:00–00:00)',
+    referenceEn: 'Ref: Subaru Feeder (06:00–00:00)',
   },
   popbus: {
     firstDepartureMin: 7 * 60, // 07:00

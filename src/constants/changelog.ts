@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.0';
-export const CURRENT_PATCH = 'PATCH 14A';
+export const APP_VERSION = 'v0.14.1';
+export const CURRENT_PATCH = 'PATCH 14B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14B',
+    version: 'v0.14.1',
+    titleTh: 'ปรับตารางเดินรถ “รถกระป๋อง” ให้เปิดถึงเที่ยงคืน (06:00–00:00)',
+    titleEn: 'Extended Subaru Feeder (รถกระป๋อง) service hours to midnight',
+    notesTh: [
+      'ปรับเวลาเที่ยวสุดท้ายของรถกระป๋อง (subaru) จาก 21:30 เป็น 00:00 (เที่ยงคืน) พร้อมปรับช่วงเวลาดึกเริ่ม 21:00 น.',
+    ],
+    notesEn: [
+      'Extended Subaru Feeder (subaru) last departure from 21:30 to 00:00 (midnight) and moved late-night headway start to 21:00',
+    ],
+  },
   {
     patch: 'PATCH 14A',
     version: 'v0.14.0',
