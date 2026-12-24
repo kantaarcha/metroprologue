@@ -406,7 +406,20 @@ export function TransitMap() {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const stationMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const waypointMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
-  const vehicleMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
+  const vehicleMarkersRef = useRef<
+    Map<
+      string,
+      {
+        marker: maplibregl.Marker;
+        lineId: string;
+        goingForward: boolean;
+        u: number;
+        oneWayDuration: number;
+        draining: boolean;
+        lastPolyline: LngLat[];
+      }
+    >
+  >(new Map());
   const loadedMapStyleRef = useRef<MapStyle | null>(null);
   const simTimeRef = useRef<number>(0);
 
@@ -599,7 +612,7 @@ export function TransitMap() {
       stationMarkersRef.current.clear();
       waypointMarkersRef.current.forEach((m) => m.remove());
       waypointMarkersRef.current.clear();
-      vehicleMarkersRef.current.forEach((m) => m.remove());
+      vehicleMarkersRef.current.forEach((rt) => rt.marker.remove());
       vehicleMarkersRef.current.clear();
       map.remove();
       mapRef.current = null;
@@ -1039,14 +1052,14 @@ export function TransitMap() {
             const { coord, bearing } = samplePolylineAt(polyline, u);
             const heading = goingForward ? bearing : (bearing + 180) % 360;
 
-            let marker = existing.get(key);
-            if (!marker) {
+            let rt = existing.get(key);
+            if (!rt) {
               const el = document.createElement('div');
               el.className = `mp-vehicle-marker is-${line.mode}`;
               if (line.mode === 'ferry') {
                 el.innerHTML = `<span class="mp-vehicle-flag" style="background:${line.flagColor || line.color}"></span>`;
               }
-              marker = new maplibregl.Marker({
+              const marker = new maplibregl.Marker({
                 element: el,
                 anchor: 'center',
                 rotationAlignment: 'map',
@@ -1054,14 +1067,29 @@ export function TransitMap() {
                 .setLngLat(coord)
                 .setRotation(heading)
                 .addTo(map);
-              existing.set(key, marker);
+              rt = {
+                marker,
+                lineId: line.id,
+                goingForward,
+                u,
+                oneWayDuration,
+                draining: false,
+                lastPolyline: polyline,
+              };
+              existing.set(key, rt);
             } else {
-              marker.setLngLat(coord);
-              marker.setRotation(heading);
+              rt.goingForward = goingForward;
+              rt.u = u;
+              rt.oneWayDuration = oneWayDuration;
+              rt.draining = false;
+              rt.lastPolyline = polyline;
+              rt.marker.setLngLat(coord);
+              rt.marker.setRotation(heading);
             }
 
-            const el = marker.getElement();
+            const el = rt.marker.getElement();
             el.style.setProperty('--v-color', line.color);
+            el.classList.remove('is-draining');
             el.title = `${line.code} · ${state.language === 'th' ? line.nameTh : line.nameEn}`;
             if (line.mode === 'ferry') {
               const flag = el.querySelector('.mp-vehicle-flag') as HTMLElement | null;
@@ -1072,11 +1100,35 @@ export function TransitMap() {
           }
         });
 
-        existing.forEach((marker, key) => {
-          if (!validKeys.has(key)) {
-            marker.remove();
+        existing.forEach((rt, key) => {
+          if (validKeys.has(key)) return;
+
+          const line = state.lines[rt.lineId];
+          // If the line itself was deleted or hidden via filter/visibility, remove immediately
+          if (!line || !isLineShown(line, state.modeFilters) || rt.lastPolyline.length < 2) {
+            rt.marker.remove();
             existing.delete(key);
+            return;
           }
+
+          // Graceful drain: continue traveling to the terminus before disappearing
+          rt.draining = true;
+          const el = rt.marker.getElement();
+          el.classList.add('is-draining');
+
+          const stepU = (dt * Math.max(1, state.simSpeed)) / Math.max(4, rt.oneWayDuration);
+          rt.u += rt.goingForward ? stepU : -stepU;
+
+          if (rt.u <= 0 || rt.u >= 1) {
+            rt.marker.remove();
+            existing.delete(key);
+            return;
+          }
+
+          const { coord, bearing } = samplePolylineAt(rt.lastPolyline, rt.u);
+          const heading = rt.goingForward ? bearing : (bearing + 180) % 360;
+          rt.marker.setLngLat(coord);
+          rt.marker.setRotation(heading);
         });
       }
 

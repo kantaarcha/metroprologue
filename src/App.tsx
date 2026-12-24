@@ -141,7 +141,11 @@ export function App() {
   }, [exitFullscreen]);
 
   return (
-    <div className={`mp-app theme-${theme} ${isFullscreen ? 'is-fullscreen' : ''}`}>
+    <div
+      className={`mp-app theme-${theme} ${isFullscreen ? 'is-fullscreen' : ''} ${
+        isFullscreen && fullscreenLinesOpen ? 'has-fs-left-open' : ''
+      }`}
+    >
       {!isFullscreen && <TopBar onEnterFullscreen={enterFullscreen} />}
       <main className="mp-workspace">
         {(!isFullscreen || fullscreenLinesOpen) && (

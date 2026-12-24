@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, CalendarClock, Clock, Info, X } from 'lucide-react';
+import { ArrowLeftRight, CalendarClock, Clock, Info, Plus, Trash2, X } from 'lucide-react';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import {
   computeStationOffsetMin,
@@ -9,13 +9,28 @@ import {
   getActiveLineSpan,
   getServicePeriod,
   isLineClosedByTerminus,
+  parseHHMMToMinutes,
 } from '../utils/clock';
 import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
-import { formatSystemLabel } from '../types/transit';
+import { formatSystemLabel, type ScheduledTrip } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
+
+function computeTripDurationLabel(departTime: string, arriveTime: string, lang: 'th' | 'en'): string | null {
+  const d = parseHHMMToMinutes(departTime);
+  const a = parseHHMMToMinutes(arriveTime);
+  if (d === null || a === null) return null;
+  const diff = a >= d ? a - d : a + 1440 - d;
+  if (diff <= 0) return null;
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  if (lang === 'th') {
+    return h > 0 ? (m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`) : `${m} น.`;
+  }
+  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
 
 export function TimetableModal() {
   const language = useTransitStore((s) => s.language);
@@ -23,6 +38,7 @@ export function TimetableModal() {
   const timetableLineId = useTransitStore((s) => s.timetableLineId);
   const closeTimetable = useTransitStore((s) => s.closeTimetable);
   const openTimetable = useTransitStore((s) => s.openTimetable);
+  const updateLine = useTransitStore((s) => s.updateLine);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
@@ -31,11 +47,42 @@ export function TimetableModal() {
   const [dayType, setDayType] = useState<DayType>('weekday');
   const [reverseDir, setReverseDir] = useState(false);
   const [stationId, setStationId] = useState<string>('');
+  const [tripLabel, setTripLabel] = useState('');
+  const [tripDepart, setTripDepart] = useState('06:30');
+  const [tripArrive, setTripArrive] = useState('08:15');
+  const [showCustomForOther, setShowCustomForOther] = useState(false);
 
   const t = TRANSLATIONS[language];
   const lineList = Object.values(lines);
   const activeLine =
     (timetableLineId && lines[timetableLineId]) || lineList[0] || undefined;
+
+  const customTrips = useMemo(() => {
+    const raw = activeLine?.customTrips ?? [];
+    return [...raw].sort((a, b) => (a.departTime || '').localeCompare(b.departTime || ''));
+  }, [activeLine?.customTrips]);
+
+  const handleAddTrip = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeLine || !tripDepart || !tripArrive) return;
+    const nextTrip: ScheduledTrip = {
+      id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: tripLabel.trim() || undefined,
+      departTime: tripDepart,
+      arriveTime: tripArrive,
+    };
+    updateLine(activeLine.id, {
+      customTrips: [...(activeLine.customTrips ?? []), nextTrip],
+    });
+    setTripLabel('');
+  };
+
+  const handleRemoveTrip = (tripId: string) => {
+    if (!activeLine) return;
+    updateLine(activeLine.id, {
+      customTrips: (activeLine.customTrips ?? []).filter((tr) => tr.id !== tripId),
+    });
+  };
 
   const orderedStationIds = useMemo(() => {
     if (!activeLine) return [];
@@ -317,6 +364,111 @@ export function TimetableModal() {
                   : ''}
               </span>
             </div>
+
+            {/* Custom Origin -> Destination Scheduled Trips (Required/Default for Train) */}
+            {(activeLine.mode === 'train' || showCustomForOther || customTrips.length > 0) ? (
+              <div className="mp-tt-custom-box">
+                <div className="mp-tt-custom-head">
+                  <strong>
+                    {language === 'th'
+                      ? activeLine.mode === 'train'
+                        ? 'ตารางเวลารถไฟ (ออกต้นทาง → ถึงปลายทาง)'
+                        : 'ตารางเวลาแบบกำหนดเอง (ออกต้นทาง → ถึงปลายทาง)'
+                      : activeLine.mode === 'train'
+                        ? 'Train Schedule (Origin Departure → Arrival)'
+                        : 'Custom Trips (Origin → Destination)'}
+                  </strong>
+                  <span className="mp-tt-custom-count">
+                    {customTrips.length} {language === 'th' ? 'เที่ยว' : 'trips'}
+                  </span>
+                </div>
+
+                <form className="mp-tt-custom-form" onSubmit={handleAddTrip}>
+                  <input
+                    type="text"
+                    className="mp-input mp-tt-trip-label"
+                    placeholder={language === 'th' ? 'เลขขบวน/ชื่อเที่ยว (ไม่บังคับ)' : 'Train no. / label (opt.)'}
+                    value={tripLabel}
+                    onChange={(e) => setTripLabel(e.target.value)}
+                    maxLength={24}
+                  />
+                  <label className="mp-tt-time-field">
+                    <span>{language === 'th' ? 'ออกต้นทาง' : 'Depart'}</span>
+                    <input
+                      type="time"
+                      className="mp-input"
+                      value={tripDepart}
+                      onChange={(e) => setTripDepart(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="mp-tt-time-field">
+                    <span>{language === 'th' ? 'ถึงปลายทาง' : 'Arrive'}</span>
+                    <input
+                      type="time"
+                      className="mp-input"
+                      value={tripArrive}
+                      onChange={(e) => setTripArrive(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <button type="submit" className="mp-btn-primary mp-tt-add-trip">
+                    <Plus size={14} />
+                    <span>{language === 'th' ? 'เพิ่มเที่ยว' : 'Add'}</span>
+                  </button>
+                </form>
+
+                {customTrips.length === 0 ? (
+                  <div className="mp-tt-custom-empty">
+                    {language === 'th'
+                      ? 'ยังไม่ได้กำหนดเที่ยวรถไฟ — ใส่เวลาออกต้นทางและเวลาถึงปลายทางด้านบนเพื่อเพิ่ม'
+                      : 'No scheduled train trips yet — enter origin departure and arrival times above.'}
+                  </div>
+                ) : (
+                  <div className="mp-tt-trip-list">
+                    {customTrips.map((tr) => {
+                      const dur = computeTripDurationLabel(tr.departTime, tr.arriveTime, language);
+                      return (
+                        <div key={tr.id} className="mp-tt-trip-row">
+                          <span className="mp-tt-trip-name">
+                            {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}
+                          </span>
+                          <span className="mp-tt-trip-times">
+                            <strong>{tr.departTime}</strong>
+                            <span className="mp-tt-arrow">→</span>
+                            <strong>{tr.arriveTime}</strong>
+                          </span>
+                          <span className="mp-tt-trip-dur">{dur || '—'}</span>
+                          <button
+                            type="button"
+                            className="mp-mini-btn mp-danger-btn"
+                            onClick={() => handleRemoveTrip(tr.id)}
+                            title={language === 'th' ? 'ลบเที่ยวนี้' : 'Delete trip'}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mp-tt-custom-toggle-row">
+                <button
+                  type="button"
+                  className="mp-link-btn"
+                  onClick={() => setShowCustomForOther(true)}
+                >
+                  <Plus size={12} />
+                  <span>
+                    {language === 'th'
+                      ? 'กำหนดเวลาออกต้นทาง → ถึงปลายทางเอง'
+                      : 'Add custom departure → arrival times'}
+                  </span>
+                </button>
+              </div>
+            )}
 
             {/* Hour-by-hour Departure Grid */}
             <div className="mp-tt-table-wrap">

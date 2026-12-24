@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   CalendarClock,
+  ChevronRight,
   Clock,
   Flag,
   Link2,
   Trash2,
   X,
 } from 'lucide-react';
+import { PipeText } from './PipeText';
 import { type DoorSide, type StationServiceStatus } from '../types/transit';
 import {
   getActiveStationList,
@@ -52,6 +55,11 @@ export function StationCard() {
   const [targetStationId, setTargetStationId] = useState('');
   const [targetLineId, setTargetLineId] = useState('');
   const [linkLabel, setLinkLabel] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
+
+  useEffect(() => {
+    setShowDetails(false);
+  }, [selectedStationId]);
 
   const t = TRANSLATIONS[language];
   const station = selectedStationId ? stations[selectedStationId] : undefined;
@@ -63,6 +71,94 @@ export function StationCard() {
   );
   const isInterchange = passingLines.length >= 2 || stationTransfers.length > 0;
   const primaryColor = passingLines[0]?.color || '#2563eb';
+  const stationOpen = isStationOpenAt(station, clockMinutes);
+
+  if (!showDetails) {
+    const primaryName =
+      (language === 'th' ? station.nameTh : station.nameEn) ||
+      station.nameTh ||
+      station.nameEn ||
+      station.code ||
+      (language === 'th' ? 'สถานีใหม่ (ยังไม่ตั้งชื่อ)' : 'Unnamed station');
+    const secondaryName =
+      language === 'th'
+        ? station.nameEn && station.nameEn !== primaryName
+          ? station.nameEn
+          : ''
+        : station.nameTh && station.nameTh !== primaryName
+          ? station.nameTh
+          : '';
+
+    return (
+      <div className="mp-station-card is-preview" role="dialog" aria-label={t.stationCard.title}>
+        <div className="mp-station-card-accent" style={{ backgroundColor: primaryColor }} />
+
+        <div className="mp-station-card-head">
+          <div className="mp-station-card-badges">
+            <span className="mp-line-badge" style={getLineBadgeStyle(primaryColor)}>
+              {station.code || '—'}
+            </span>
+            <span className={`mp-tt-status ${stationOpen ? 'is-off-peak' : 'is-closed'}`}>
+              {stationOpen
+                ? language === 'th'
+                  ? 'เปิดให้บริการ'
+                  : 'Open'
+                : language === 'th'
+                  ? 'ปิดให้บริการ'
+                  : 'Closed'}
+            </span>
+            {isInterchange && (
+              <span className="mp-interchange-tag">{t.stationCard.interchangeBadge}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="mp-mini-btn"
+            onClick={() => setSelectedStationId(null)}
+            title={t.stationCard.close}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="mp-st-sign-body">
+          <div className="mp-st-sign-names">
+            <div className="mp-st-sign-title">
+              <PipeText text={primaryName} />
+            </div>
+            {secondaryName && (
+              <div className="mp-st-sign-sub">
+                <PipeText text={secondaryName} />
+              </div>
+            )}
+          </div>
+
+          {passingLines.length > 0 && (
+            <div className="mp-passing-list">
+              {passingLines.map((line) => (
+                <span
+                  key={line.id}
+                  className="mp-passing-chip"
+                  style={getLineBadgeStyle(line.color)}
+                >
+                  {line.code || line.nameTh.slice(0, 4)}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="mp-btn-primary mp-st-check-btn"
+            onClick={() => setShowDetails(true)}
+          >
+            <span>{language === 'th' ? 'เช็ครายละเอียด' : 'Check Details'}</span>
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Other active stations sorted by distance from this station (nearest first!)
   const otherStations = getActiveStationList(stations, lines)
@@ -90,6 +186,14 @@ export function StationCard() {
 
       <div className="mp-station-card-head">
         <div className="mp-station-card-badges">
+          <button
+            type="button"
+            className="mp-mini-btn"
+            onClick={() => setShowDetails(false)}
+            title={language === 'th' ? 'กลับไปป้ายสถานี' : 'Back to signpost'}
+          >
+            <ArrowLeft size={15} />
+          </button>
           <span
             className="mp-line-badge"
             style={getLineBadgeStyle(primaryColor)}

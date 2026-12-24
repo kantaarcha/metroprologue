@@ -62,6 +62,15 @@ export interface RouteSegment {
   grade: TrackGrade;
 }
 
+export interface ScheduledTrip {
+  id: string;
+  label?: string;
+  /** Origin departure time in HH:MM */
+  departTime: string;
+  /** Destination arrival time in HH:MM */
+  arriveTime: string;
+}
+
 export interface TransitLine {
   id: string;
   code: string;
@@ -77,6 +86,8 @@ export interface TransitLine {
   vehicleCount?: number;
   /** Geometry smoothing mode */
   lineStyle?: LineStyle;
+  /** Optional user-defined origin departure -> destination arrival trips (primarily for train lines) */
+  customTrips?: ScheduledTrip[];
   segments: RouteSegment[];
   visible: boolean;
 }

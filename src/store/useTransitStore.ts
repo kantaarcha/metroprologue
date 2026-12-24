@@ -162,7 +162,9 @@ interface TransitState {
   createLine: (input: CreateLineInput) => string;
   updateLine: (
     lineId: string,
-    patch: Partial<Pick<TransitLine, 'code' | 'nameTh' | 'nameEn' | 'mode' | 'system'>>
+    patch: Partial<
+      Pick<TransitLine, 'code' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips'>
+    >
   ) => void;
   deleteLine: (lineId: string) => void;
   toggleLineVisibility: (lineId: string) => void;

@@ -1425,6 +1425,7 @@ textarea {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+  transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mp-legend-toggle {
@@ -3484,14 +3485,175 @@ textarea {
   color: var(--text-primary);
 }
 
+/* PATCH 15A: Fullscreen legend offset when left drawer is open */
+.mp-app.is-fullscreen.has-fs-left-open .mp-legend {
+  left: 322px;
+}
 
+@media (max-width: 1024px) {
+  .mp-app.is-fullscreen.has-fs-left-open .mp-legend {
+    left: 266px;
+  }
+}
 
+/* PATCH 15A: Draining vehicle subtle cue while finishing trip to terminus */
+.mp-vehicle-marker.is-draining {
+  opacity: 0.72;
+}
 
+/* PATCH 15A: Compact Station Signpost preview card */
+.mp-station-card.is-preview {
+  max-height: none;
+}
 
+.mp-st-sign-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
+.mp-st-sign-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
+.mp-st-sign-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+}
 
+.mp-st-sign-sub {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
 
+.mp-st-check-btn {
+  width: 100%;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+}
 
+/* PATCH 15A: Custom Train / Origin->Destination Scheduled Trips */
+.mp-tt-custom-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
+.mp-tt-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
 
+.mp-tt-custom-count {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-tt-custom-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.mp-tt-trip-label {
+  flex: 1 1 130px;
+  min-width: 110px;
+}
+
+.mp-tt-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.mp-tt-time-field .mp-input {
+  width: 104px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-tt-add-trip {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 12px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mp-tt-custom-empty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 4px 2px;
+}
+
+.mp-tt-trip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.mp-tt-trip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.mp-tt-trip-name {
+  flex: 1 1 auto;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.mp-tt-trip-times {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.mp-tt-arrow {
+  color: var(--text-muted);
+}
+
+.mp-tt-trip-dur {
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 62px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-tt-custom-toggle-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 2px;
+}

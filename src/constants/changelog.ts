@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.5';
-export const CURRENT_PATCH = 'PATCH 14F';
+export const APP_VERSION = 'v0.15.0';
+export const CURRENT_PATCH = 'PATCH 15A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15A',
+    version: 'v0.15.0',
+    titleTh: 'ขบวนรถวิ่งถึงปลายทางก่อนหาย, ตารางเวลารถไฟกำหนดเอง, ป้ายสถานีก่อนดูรายละเอียด & แก้ Legend บังในโหมดเต็มจอ',
+    titleEn: 'Graceful terminus draining, custom train schedules, station signpost card & fullscreen legend fix',
+    notesTh: [
+      'เมื่อหมดเวลาเดินรถหรือปิดเส้นทาง ขบวนรถ/เรือที่กำลังวิ่งอยู่จะเดินทางต่อจนถึงสถานีปลายทางก่อน แล้วจึงหายไป (ไม่หายกลางทาง)',
+      'เพิ่มตารางเที่ยวรถแบบกำหนดเวลาออกต้นทาง → เวลาถึงปลายทาง (รองรับเลขขบวน/ชื่อเที่ยวและคำนวณระยะเวลาอัตโนมัติ) โดยแสดงเด่นสำหรับสายรถไฟ (Train)',
+      'เมื่อคลิกสถานีบนแผนที่ จะแสดงการ์ดป้ายสถานีก่อน พร้อมปุ่ม “เช็ครายละเอียด” เพื่อเปิดหน้าต่างแก้ไขเต็มรูปแบบ',
+      'แก้ไขตำแหน่งกล่องสัญลักษณ์ Legend ในโหมด Fullscreen ให้เลื่อนหลบเมื่อเปิดแถบสายด้านซ้าย',
+    ],
+    notesEn: [
+      'Vehicles already in transit now finish their trip to the terminus before despawning when service hours end or a line suspends',
+      'Added custom origin-departure to destination-arrival scheduled trips (with optional train label and auto-computed duration), highlighted for train lines in TimetableModal',
+      'Clicking a station now shows a compact station signpost card first with a "Check Details" button to open the full editor',
+      'Fixed NetworkLegend shifting cleanly to the right of the left sidebar drawer when opened in fullscreen mode',
+    ],
+  },
   {
     patch: 'PATCH 14F',
     version: 'v0.14.5',
