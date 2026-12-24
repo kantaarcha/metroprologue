@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.20.3';
-export const CURRENT_PATCH = 'PATCH 20D';
+export const APP_VERSION = 'v0.20.4';
+export const CURRENT_PATCH = 'PATCH 20E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 20E',
+    version: 'v0.20.4',
+    titleTh: 'ปรับดีไซน์การ์ด Cloud Sync — ปุ่มบันทึก/โหลดแยกเป็น 2 บรรทัดชัดเจน',
+    titleEn: 'Polished Cloud Sync modal with 2 clear full-width stacked action buttons',
+    notesTh: [
+      'จัดสถิติ “ในเครื่องนี้” และ “บน Cloud” เป็นการ์ดคู่เทียบข้างกัน มองเห็นภาพรวมได้ทันที',
+      'แยกปุ่ม “บันทึกลง Cloud” และ “โหลดจาก Cloud” เป็น 2 บรรทัดเต็มความกว้างพร้อมคำอธิบายสั้น ๆ ใต้ปุ่ม เพื่อป้องกันการกดสับสน',
+    ],
+    notesEn: [
+      'Grouped local and Cloud counts into crisp side-by-side summary tiles',
+      'Stacked Save to Cloud and Load from Cloud as 2 full-width buttons with short subtitles to prevent confusion',
+    ],
+  },
   {
     patch: 'PATCH 20D',
     version: 'v0.20.3',

@@ -417,27 +417,33 @@ export function CloudSyncModal({
                 </button>
               </div>
 
-              <div className="mp-cloud-status-row">
-                <span>{language === 'th' ? 'ในเครื่องนี้' : 'On this device'}</span>
-                <strong>
-                  {localLines} {language === 'th' ? 'สาย' : 'lines'} · {localStations}{' '}
-                  {language === 'th' ? 'สถานี' : 'stations'}
-                </strong>
-              </div>
+              <div className="mp-cloud-compare">
+                <div className="mp-cloud-stat-tile">
+                  <span className="mp-cloud-stat-label">
+                    {language === 'th' ? 'ในเครื่องนี้' : 'On this device'}
+                  </span>
+                  <strong className="mp-cloud-stat-val">
+                    {localLines} {language === 'th' ? 'สาย' : 'lines'} · {localStations}{' '}
+                    {language === 'th' ? 'สถานี' : 'st.'}
+                  </strong>
+                </div>
 
-              <div className="mp-cloud-status-row">
-                <span>{language === 'th' ? 'บน Cloud' : 'In Cloud'}</span>
-                <strong>
-                  {cloudMeta
-                    ? `${cloudMeta.lineCount} ${language === 'th' ? 'สาย' : 'lines'} · ${cloudMeta.stationCount} ${language === 'th' ? 'สถานี' : 'stations'}`
-                    : language === 'th'
-                      ? 'ยังไม่มีข้อมูล'
-                      : 'Empty'}
-                </strong>
+                <div className="mp-cloud-stat-tile">
+                  <span className="mp-cloud-stat-label">
+                    {language === 'th' ? 'บน Cloud' : 'In Cloud'}
+                  </span>
+                  <strong className="mp-cloud-stat-val">
+                    {cloudMeta
+                      ? `${cloudMeta.lineCount} ${language === 'th' ? 'สาย' : 'lines'} · ${cloudMeta.stationCount} ${language === 'th' ? 'สถานี' : 'st.'}`
+                      : language === 'th'
+                        ? 'ยังไม่มีข้อมูล'
+                        : 'Empty'}
+                  </strong>
+                </div>
               </div>
 
               {cloudMeta && (
-                <div className="mp-cloud-note">
+                <div className="mp-cloud-saved-at">
                   {language === 'th'
                     ? `บันทึกล่าสุด: ${cloudMeta.updatedLabel}`
                     : `Last saved: ${cloudMeta.updatedLabel}`}
@@ -447,23 +453,35 @@ export function CloudSyncModal({
               <div className="mp-cloud-actions">
                 <button
                   type="button"
-                  className="mp-btn-primary"
+                  className="mp-cloud-action-btn is-primary"
                   onClick={handleSaveToCloud}
                   disabled={busy}
-                  style={{ justifyContent: 'center', height: 38 }}
                 >
-                  <CloudUpload size={14} />
-                  <span>{language === 'th' ? 'บันทึกลง Cloud' : 'Save to Cloud'}</span>
+                  <CloudUpload size={17} />
+                  <span className="mp-cloud-action-text">
+                    <strong>{language === 'th' ? 'บันทึกลง Cloud' : 'Save to Cloud'}</strong>
+                    <small>
+                      {language === 'th'
+                        ? 'อัปโหลดข้อมูลจากเครื่องนี้ไปเก็บไว้บน Cloud'
+                        : 'Upload this device’s network to Cloud'}
+                    </small>
+                  </span>
                 </button>
                 <button
                   type="button"
-                  className="mp-btn-secondary"
+                  className="mp-cloud-action-btn is-secondary"
                   onClick={handleLoadFromCloud}
                   disabled={busy || !cloudMeta}
-                  style={{ justifyContent: 'center', height: 38 }}
                 >
-                  <CloudDownload size={14} />
-                  <span>{language === 'th' ? 'โหลดจาก Cloud' : 'Load from Cloud'}</span>
+                  <CloudDownload size={17} />
+                  <span className="mp-cloud-action-text">
+                    <strong>{language === 'th' ? 'โหลดจาก Cloud' : 'Load from Cloud'}</strong>
+                    <small>
+                      {language === 'th'
+                        ? 'ดึงข้อมูลล่าสุดจาก Cloud มาเปิดในเครื่องนี้'
+                        : 'Download the latest Cloud snapshot here'}
+                    </small>
+                  </span>
                 </button>
               </div>
             </>
