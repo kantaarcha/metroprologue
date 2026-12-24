@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.15.3';
-export const CURRENT_PATCH = 'PATCH 15D';
+export const APP_VERSION = 'v0.15.4';
+export const CURRENT_PATCH = 'PATCH 15E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15E',
+    version: 'v0.15.4',
+    titleTh: 'การ์ดสถานีร่วม/จุดเชื่อมต่อ แสดงสีและข้อมูลครบทุกสายที่เชื่อมกัน',
+    titleEn: 'Show all connected lines, colors & live data on interchange station cards',
+    notesTh: [
+      'หากเป็นสถานีร่วมหรือจุดเชื่อมต่อ (Interchange) แถบหัวการ์ด, เส้นคั่นกลาง และแถบสีด้านบนของหน้าแก้ไขจะไล่/แบ่งสีครบทุกสายที่ผ่าน ไม่ยึดเพียงสายแรก',
+      'แสดงข้อมูลครบทุกสายที่ผ่านในลักษณะการ์ดย่อยรายสาย: หมายเลขสาย/รหัส, ชื่อสาย, ประเภท/ระบบ, ระดับทาง (ยกระดับ/พื้นดิน/ใต้ดิน), เวลาออกถัดไป และทิศทาง ← ก่อนหน้า | ถัดไป → ของแต่ละสายแยกกัน',
+      'แสดงรายการสถานีเชื่อมแบบคนละสถานี (Transfer Links) พร้อมทุกสายที่เชื่อมในสถานีปลายทาง',
+    ],
+    notesEn: [
+      'Interchange/shared stations now render multi-color bands combining every connected line color across the signboard header, divider rule, and editor top accent',
+      'Displays per-line info blocks for ALL passing lines: route badge/number, line name, mode/system, track grade, next departure time, and individual ← Prev | Next → directions',
+      'Includes linked separate-station transfers and all lines passing through those linked stations on the signboard card',
+    ],
+  },
   {
     patch: 'PATCH 15D',
     version: 'v0.15.3',

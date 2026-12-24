@@ -75,12 +75,24 @@ export function StationCard() {
     (tr) => tr.stationAId === station.id || tr.stationBId === station.id
   );
   const isInterchange = passingLines.length >= 2 || stationTransfers.length > 0;
+  const isMultiLine = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
   const stationOpen = isStationOpenAt(station, clockMinutes);
 
+  const buildColorBand = (colors: string[]) => {
+    if (colors.length === 0) return '#2563eb';
+    if (colors.length === 1) return colors[0];
+    const step = 100 / colors.length;
+    const stops = colors
+      .map((c, i) => `${c} ${(i * step).toFixed(1)}% ${((i + 1) * step).toFixed(1)}%`)
+      .join(', ');
+    return `linear-gradient(90deg, ${stops})`;
+  };
+  const multiColorBand = buildColorBand(passingLines.map((l) => l.color));
+
   if (!showDetails) {
     const primaryLine = passingLines[0];
-    const headerTextColor = getContrastTextColor(primaryColor);
+    const headerTextColor = isMultiLine ? '#ffffff' : getContrastTextColor(primaryColor);
     const primaryName =
       (language === 'th' ? station.nameTh : station.nameEn) ||
       station.nameTh ||
@@ -96,17 +108,12 @@ export function StationCard() {
           ? station.nameTh
           : '';
 
-    // Prev / Next station along primary line for real wayfinding sign
-    let prevStName = '';
-    let nextStName = '';
-    let trackGradeLabel = '';
-    let trackGradeColor = '#64748b';
-    let nextDepText = '—';
-    let isTerminus = false;
-
-    if (primaryLine) {
-      const orderedIds = getLineStationIds(primaryLine);
+    const lineInfos = passingLines.map((line) => {
+      const orderedIds = getLineStationIds(line);
       const stIdx = orderedIds.indexOf(station.id);
+      let prevStName = '';
+      let nextStName = '';
+      let isTerminus = false;
       if (stIdx >= 0) {
         isTerminus = orderedIds.length >= 2 && (stIdx === 0 || stIdx === orderedIds.length - 1);
         const prevSt = stIdx > 0 ? stations[orderedIds[stIdx - 1]] : undefined;
@@ -122,8 +129,9 @@ export function StationCard() {
         }
       }
 
-      // Track grade at this station from adjacent segment
-      const adjSeg = primaryLine.segments.find(
+      let trackGradeLabel = '';
+      let trackGradeColor = '#64748b';
+      const adjSeg = line.segments.find(
         (seg) =>
           seg.fromStationId !== seg.toStationId &&
           (seg.fromStationId === station.id || seg.toStationId === station.id)
@@ -141,21 +149,21 @@ export function StationCard() {
         }
       }
 
-      // Next departure time at this station
+      let nextDepText = '—';
       if (!stationOpen) {
         nextDepText = language === 'th' ? 'ปิด' : 'Closed';
       } else {
-        const profile = resolveTimetableProfile(primaryLine);
+        const profile = resolveTimetableProfile(line);
         const offsetMin = computeStationOffsetMin(
-          primaryLine,
+          line,
           stations,
           orderedIds,
           station.id,
           profile
         );
-        const distKm = lineDistanceKm(primaryLine, stations);
+        const distKm = lineDistanceKm(line, stations);
         const dep = computeNextDepartures(
-          primaryLine,
+          line,
           distKm,
           clockMinutes,
           1,
@@ -169,12 +177,26 @@ export function StationCard() {
               : 'Off hrs'
             : dep.times[0] || dep.firstDeparture;
       }
-    } else if (!stationOpen) {
-      nextDepText = language === 'th' ? 'ปิด' : 'Closed';
-    }
 
-    const heroBadgeText =
-      station.code || primaryLine?.routeNumber || primaryLine?.code || '•';
+      return {
+        line,
+        prevStName,
+        nextStName,
+        isTerminus,
+        trackGradeLabel,
+        trackGradeColor,
+        nextDepText,
+      };
+    });
+
+    const singleInfo = lineInfos.length === 1 ? lineInfos[0] : null;
+    const distinctLabels = Array.from(
+      new Set(
+        passingLines.map((l) =>
+          l.system ? formatSystemLabel(l.system, language) : t.modes[l.mode]
+        )
+      )
+    );
     const connectionCount = passingLines.length + stationTransfers.length;
 
     return (
@@ -183,40 +205,58 @@ export function StationCard() {
         role="dialog"
         aria-label={t.stationCard.title}
       >
-        {/* Dimensional textured gradient header band */}
+        {/* Multi-color dimensional gradient header band */}
         <div
           className="mp-st-sign-banner"
           style={{
-            background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
+            background: isMultiLine
+              ? multiColorBand
+              : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
             color: headerTextColor,
           }}
         >
           <div className="mp-st-sign-banner-left">
-            {primaryLine && <ModeIcon mode={primaryLine.mode} size={13} />}
-            <span className="mp-st-sign-banner-label">
-              {primaryLine
-                ? primaryLine.system
-                  ? formatSystemLabel(primaryLine.system, language)
-                  : t.modes[primaryLine.mode]
-                : language === 'th'
-                  ? 'สถานีอิสระ'
-                  : 'Standalone'}
-            </span>
-            {isTerminus && (
-              <span className="mp-st-sign-pill-light">
-                {language === 'th' ? 'สถานีปลายทาง' : 'Terminus'}
+            {isMultiLine ? (
+              <span className="mp-st-banner-frosted">
+                <span className="mp-st-sign-banner-label">
+                  {distinctLabels.join(' · ')}
+                </span>
+                <span className="mp-st-sign-pill-light">
+                  {language === 'th'
+                    ? `จุดเชื่อมต่อ · ${passingLines.length} สาย`
+                    : `Interchange · ${passingLines.length} lines`}
+                </span>
               </span>
-            )}
-            {isInterchange && (
-              <span className="mp-st-sign-pill-light">
-                {language === 'th' ? 'จุดเชื่อมต่อ' : 'Interchange'}
-              </span>
+            ) : (
+              <>
+                {primaryLine && <ModeIcon mode={primaryLine.mode} size={13} />}
+                <span className="mp-st-sign-banner-label">
+                  {primaryLine
+                    ? distinctLabels[0]
+                    : language === 'th'
+                      ? 'สถานีอิสระ'
+                      : 'Standalone'}
+                </span>
+                {singleInfo?.isTerminus && (
+                  <span className="mp-st-sign-pill-light">
+                    {language === 'th' ? 'สถานีปลายทาง' : 'Terminus'}
+                  </span>
+                )}
+                {isInterchange && (
+                  <span className="mp-st-sign-pill-light">
+                    {language === 'th' ? 'จุดเชื่อมต่อ' : 'Interchange'}
+                  </span>
+                )}
+              </>
             )}
           </div>
           <button
             type="button"
             className="mp-st-sign-close"
-            style={{ color: headerTextColor }}
+            style={{
+              color: headerTextColor,
+              background: isMultiLine ? 'rgba(15, 23, 42, 0.54)' : undefined,
+            }}
             onClick={() => setSelectedStationId(null)}
             title={t.stationCard.close}
           >
@@ -226,12 +266,27 @@ export function StationCard() {
 
         {/* Centered hero signboard */}
         <div className="mp-st-sign-hero">
-          <div
-            className="mp-st-hero-circle"
-            style={getLineBadgeStyle(primaryColor)}
-          >
-            {heroBadgeText}
-          </div>
+          {isMultiLine ? (
+            <div className="mp-st-hero-circles-row">
+              {passingLines.map((line) => (
+                <div
+                  key={line.id}
+                  className="mp-st-hero-circle is-multi"
+                  style={getLineBadgeStyle(line.color)}
+                  title={(language === 'th' ? line.nameTh : line.nameEn) || line.code}
+                >
+                  {line.routeNumber || line.code || '•'}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="mp-st-hero-circle"
+              style={getLineBadgeStyle(primaryColor)}
+            >
+              {station.code || primaryLine?.routeNumber || primaryLine?.code || '•'}
+            </div>
+          )}
 
           <div className="mp-st-sign-title is-centered">
             <PipeText text={primaryName} />
@@ -257,101 +312,243 @@ export function StationCard() {
 
           <div
             className="mp-st-sign-rule"
-            style={{ backgroundColor: primaryColor }}
+            style={{
+              background: multiColorBand,
+              width: isMultiLine ? `${Math.min(120, passingLines.length * 32)}px` : undefined,
+            }}
           />
         </div>
 
-        {/* Real Wayfinding Direction Strip: <- Prev | Next -> */}
-        {(prevStName || nextStName) && (
-          <div className="mp-st-dir-strip">
-            <div className={`mp-st-dir-side is-left ${!prevStName ? 'is-empty' : ''}`}>
-              {prevStName ? (
-                <>
-                  <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>←</span>
-                  <span className="mp-st-dir-name">{prevStName}</span>
-                </>
-              ) : (
-                <span className="mp-st-dir-name is-end">
-                  {language === 'th' ? 'ต้นทาง' : 'Origin'}
+        {/* Single-line view vs. Multi-line interchange view showing ALL connected lines */}
+        {isMultiLine ? (
+          <div className="mp-st-line-blocks">
+            {lineInfos.map((info) => {
+              const lName =
+                (language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code;
+              return (
+                <div
+                  key={info.line.id}
+                  className="mp-st-line-block"
+                  style={{ borderLeftColor: info.line.color }}
+                >
+                  <div className="mp-st-line-block-head">
+                    <div className="mp-st-line-block-id">
+                      <span
+                        className={
+                          info.line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'
+                        }
+                        style={getLineBadgeStyle(info.line.color)}
+                      >
+                        {info.line.routeNumber || info.line.code || '•'}
+                      </span>
+                      <div className="mp-st-line-block-title">
+                        <span className="mp-st-line-block-name">{lName}</span>
+                        <span className="mp-st-line-block-meta">
+                          <ModeIcon mode={info.line.mode} size={10} />
+                          <span>
+                            {info.line.system
+                              ? formatSystemLabel(info.line.system, language)
+                              : t.modes[info.line.mode]}
+                          </span>
+                          {info.trackGradeLabel && (
+                            <>
+                              <span>·</span>
+                              <i
+                                className="mp-st-grade-dot"
+                                style={{ backgroundColor: info.trackGradeColor }}
+                              />
+                              <span>{info.trackGradeLabel}</span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mp-st-line-block-dep">
+                      <strong>{info.nextDepText}</strong>
+                      <span>{language === 'th' ? 'ออกถัดไป' : 'Next'}</span>
+                    </div>
+                  </div>
+                  {(info.prevStName || info.nextStName) && (
+                    <div className="mp-st-line-block-dir">
+                      <span className={`mp-st-dir-side is-left ${!info.prevStName ? 'is-empty' : ''}`}>
+                        {info.prevStName ? (
+                          <>
+                            <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>←</span>
+                            <span className="mp-st-dir-name">{info.prevStName}</span>
+                          </>
+                        ) : (
+                          <span className="mp-st-dir-name is-end">
+                            {language === 'th' ? 'ต้นทาง' : 'Origin'}
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className="mp-st-dir-sep"
+                        style={{ backgroundColor: info.line.color }}
+                      />
+                      <span className={`mp-st-dir-side is-right ${!info.nextStName ? 'is-empty' : ''}`}>
+                        {info.nextStName ? (
+                          <>
+                            <span className="mp-st-dir-name">{info.nextStName}</span>
+                            <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>→</span>
+                          </>
+                        ) : (
+                          <span className="mp-st-dir-name is-end">
+                            {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {(singleInfo?.prevStName || singleInfo?.nextStName) && (
+              <div className="mp-st-dir-strip">
+                <div className={`mp-st-dir-side is-left ${!singleInfo?.prevStName ? 'is-empty' : ''}`}>
+                  {singleInfo?.prevStName ? (
+                    <>
+                      <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>←</span>
+                      <span className="mp-st-dir-name">{singleInfo.prevStName}</span>
+                    </>
+                  ) : (
+                    <span className="mp-st-dir-name is-end">
+                      {language === 'th' ? 'ต้นทาง' : 'Origin'}
+                    </span>
+                  )}
+                </div>
+                <span className="mp-st-dir-sep" style={{ backgroundColor: primaryColor }} />
+                <div className={`mp-st-dir-side is-right ${!singleInfo?.nextStName ? 'is-empty' : ''}`}>
+                  {singleInfo?.nextStName ? (
+                    <>
+                      <span className="mp-st-dir-name">{singleInfo.nextStName}</span>
+                      <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>→</span>
+                    </>
+                  ) : (
+                    <span className="mp-st-dir-name is-end">
+                      {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="mp-st-kpi-strip">
+              <div className="mp-st-kpi-tile">
+                <span className="mp-st-kpi-label">
+                  {language === 'th' ? 'ออกถัดไป' : 'Next'}
                 </span>
-              )}
+                <strong className="mp-st-kpi-value">
+                  {singleInfo?.nextDepText || (stationOpen ? '—' : language === 'th' ? 'ปิด' : 'Closed')}
+                </strong>
+              </div>
+              <div className="mp-st-kpi-tile">
+                <span className="mp-st-kpi-label">
+                  {language === 'th' ? 'ระดับทาง' : 'Grade'}
+                </span>
+                <strong className="mp-st-kpi-value mp-st-grade-val">
+                  {singleInfo?.trackGradeLabel ? (
+                    <>
+                      <i
+                        className="mp-st-grade-dot"
+                        style={{ backgroundColor: singleInfo.trackGradeColor }}
+                      />
+                      {singleInfo.trackGradeLabel}
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </strong>
+              </div>
+              <div className="mp-st-kpi-tile">
+                <span className="mp-st-kpi-label">
+                  {language === 'th' ? 'สาย/เชื่อม' : 'Links'}
+                </span>
+                <strong className="mp-st-kpi-value">{connectionCount}</strong>
+              </div>
             </div>
-            <span className="mp-st-dir-sep" style={{ backgroundColor: primaryColor }} />
-            <div className={`mp-st-dir-side is-right ${!nextStName ? 'is-empty' : ''}`}>
-              {nextStName ? (
-                <>
-                  <span className="mp-st-dir-name">{nextStName}</span>
-                  <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>→</span>
-                </>
-              ) : (
-                <span className="mp-st-dir-name is-end">
-                  {language === 'th' ? 'ปลายทาง' : 'Terminus'}
-                </span>
-              )}
+          </>
+        )}
+
+        {/* Linked separate-station transfers (showing ALL lines at linked station) */}
+        {stationTransfers.length > 0 && (
+          <div className="mp-st-transfer-section">
+            <span className="mp-st-transfer-section-title">
+              {language === 'th' ? 'สถานีเชื่อมต่อเนื่อง' : 'Connected Transfers'}
+            </span>
+            <div className="mp-wf-list">
+              {stationTransfers.flatMap((tr) => {
+                const otherId =
+                  tr.stationAId === station.id ? tr.stationBId : tr.stationAId;
+                const otherSt = stations[otherId];
+                if (!otherSt) return [];
+                const otherName =
+                  (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code;
+                const otherLines = getLinesPassingStation(lines, otherId);
+                if (otherLines.length === 0) {
+                  return [
+                    <span
+                      key={tr.id}
+                      className="mp-wf-pill"
+                      style={{ borderLeftColor: '#0f172a' }}
+                    >
+                      <span className="mp-wf-text">
+                        <strong className="mp-wf-line">
+                          {language === 'th' ? 'เปลี่ยนสถานี' : 'Transfer'}
+                        </strong>
+                        <span className="mp-wf-station">
+                          {otherSt.code ? `${otherSt.code} ` : ''}
+                          {otherName}
+                        </span>
+                      </span>
+                    </span>,
+                  ];
+                }
+                return otherLines.map((ol) => (
+                  <span
+                    key={`${tr.id}-${ol.id}`}
+                    className="mp-wf-pill"
+                    style={{ borderLeftColor: ol.color }}
+                  >
+                    <span
+                      className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                      style={getLineBadgeStyle(ol.color)}
+                    >
+                      {ol.routeNumber || ol.code || '•'}
+                    </span>
+                    <span className="mp-wf-text">
+                      <strong className="mp-wf-line">
+                        {(language === 'th' ? ol.nameTh : ol.nameEn) || ol.code}
+                      </strong>
+                      <span className="mp-wf-station">
+                        {language === 'th' ? 'เชื่อม' : 'Transfer:'}{' '}
+                        {otherSt.code ? `${otherSt.code} ` : ''}
+                        {otherName}
+                      </span>
+                    </span>
+                  </span>
+                ));
+              })}
             </div>
           </div>
         )}
 
-        {/* 3-tile Live Info Strip */}
-        <div className="mp-st-kpi-strip">
-          <div className="mp-st-kpi-tile">
-            <span className="mp-st-kpi-label">
-              {language === 'th' ? 'ออกถัดไป' : 'Next'}
-            </span>
-            <strong className="mp-st-kpi-value">{nextDepText}</strong>
-          </div>
-          <div className="mp-st-kpi-tile">
-            <span className="mp-st-kpi-label">
-              {language === 'th' ? 'ระดับทาง' : 'Grade'}
-            </span>
-            <strong className="mp-st-kpi-value mp-st-grade-val">
-              {trackGradeLabel ? (
-                <>
-                  <i
-                    className="mp-st-grade-dot"
-                    style={{ backgroundColor: trackGradeColor }}
-                  />
-                  {trackGradeLabel}
-                </>
-              ) : (
-                '—'
-              )}
-            </strong>
-          </div>
-          <div className="mp-st-kpi-tile">
-            <span className="mp-st-kpi-label">
-              {language === 'th' ? 'สาย/เชื่อม' : 'Links'}
-            </span>
-            <strong className="mp-st-kpi-value">{connectionCount}</strong>
-          </div>
-        </div>
-
         <div className="mp-st-sign-body is-compact">
-          {passingLines.length > 0 && (
-            <div className="mp-passing-list is-centered">
-              {passingLines.map((line) => (
-                <span
-                  key={line.id}
-                  className="mp-passing-chip"
-                  style={getLineBadgeStyle(line.color)}
-                >
-                  {line.routeNumber && (
-                    <span className="mp-chip-num">{line.routeNumber}</span>
-                  )}
-                  {line.code || (!line.routeNumber ? line.nameTh.slice(0, 4) : '')}
-                </span>
-              ))}
-            </div>
-          )}
-
           <button
             type="button"
             className="mp-btn-primary mp-st-check-btn"
-            style={{
-              backgroundColor: primaryColor,
-              color: headerTextColor,
-              borderColor: 'rgba(15, 23, 42, 0.14)',
-            }}
+            style={
+              isMultiLine
+                ? undefined
+                : {
+                    backgroundColor: primaryColor,
+                    color: headerTextColor,
+                    borderColor: 'rgba(15, 23, 42, 0.14)',
+                  }
+            }
             onClick={() => setShowDetails(true)}
           >
             <span>{language === 'th' ? 'เช็ครายละเอียด' : 'Check Details'}</span>
@@ -384,7 +581,7 @@ export function StationCard() {
 
   return (
     <div className="mp-station-card" role="dialog" aria-label={t.stationCard.title}>
-      <div className="mp-station-card-accent" style={{ backgroundColor: primaryColor }} />
+      <div className="mp-station-card-accent" style={{ background: multiColorBand }} />
 
       <div className="mp-station-card-head">
         <div className="mp-station-card-badges">
