@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.8';
-export const CURRENT_PATCH = 'PATCH 19I';
+export const APP_VERSION = 'v0.19.9';
+export const CURRENT_PATCH = 'PATCH 19J';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19J',
+    version: 'v0.19.9',
+    titleTh: 'ซิงก์ขบวนสุดท้ายหลัง 00:00 บนแผนที่ให้ตรงกับป้ายไฟ LED 100%',
+    titleEn: 'Sync post-midnight last trains on the map with the LED Departure Board',
+    notesTh: [
+      'เพิ่ม getTailWindowState คำนวณช่วงเวลาหลังปิดต้นทางจนถึงเวลาที่ขบวนสุดท้ายวิ่งถึงปลายสายจริง (เช่น สายสุขุมวิทออก 00:00 ถึงปลายทาง ~01:20)',
+      'แม้ผู้ใช้จะลากนาฬิกากระโดดข้ามมาหลัง 00:00 โดยตรง แผนที่ก็จะยังแสดงขบวนสุดท้ายทั้งขาไปและขากลับกำลังวิ่งเข้าสู่ปลายทางพร้อม Tooltip “· ขบวนสุดท้าย” ตรงกับป้ายไฟ LED',
+      'เมื่อเลยเวลาที่ขบวนสุดท้ายถึงปลายสายแล้ว รถจึงจะหยุดให้บริการทั้งหมดอย่างสมเหตุสมผล',
+    ],
+    notesEn: [
+      'Added getTailWindowState to keep lines active on the map between origin closing time and when the final train actually reaches the opposite terminus (e.g., 00:00 → ~01:20)',
+      'Scrubbing the clock directly past midnight now accurately shows the final outbound and return trains en route with the “· Last service” tooltip, synced with the LED board',
+      'All vehicles cleanly clear once the tail window completes at the terminus',
+    ],
+  },
   {
     patch: 'PATCH 19I',
     version: 'v0.19.8',

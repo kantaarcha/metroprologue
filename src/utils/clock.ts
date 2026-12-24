@@ -248,6 +248,29 @@ export function isServiceOperating(
   return norm >= profile.firstDepartureMin && norm <= last;
 }
 
+/**
+ * Checks whether clockMinutes falls inside the post-closing "tail window" where the
+ * final train(s) departed origin at or before lastDepartureMin and are still en route
+ * to the opposite terminus (e.g. Sukhumvit 00:00 → ~01:20).
+ */
+export function getTailWindowState(
+  profile: TimetableProfile,
+  clockMinutes: number,
+  totalTravelMin: number
+): { inTail: boolean; elapsedMin: number; progress: number } {
+  const travel = Math.max(0, totalTravelMin);
+  if (travel <= 0) {
+    return { inTail: false, elapsedMin: 0, progress: 1 };
+  }
+  const norm = ((clockMinutes % 1440) + 1440) % 1440;
+  const lastMod = ((profile.lastDepartureMin % 1440) + 1440) % 1440;
+  const elapsed = (norm - lastMod + 1440) % 1440;
+  if (elapsed > 0 && elapsed <= travel) {
+    return { inTail: true, elapsedMin: elapsed, progress: elapsed / travel };
+  }
+  return { inTail: false, elapsedMin: elapsed, progress: 1 };
+}
+
 export function getServicePeriod(
   profile: TimetableProfile,
   clockMinutes: number,

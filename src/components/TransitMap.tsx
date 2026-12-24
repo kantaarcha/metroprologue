@@ -36,8 +36,10 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
+  computeStationOffsetMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
+  getTailWindowState,
   isServiceOperating,
   isStationOpenAt,
 } from '../utils/clock';
@@ -1318,23 +1320,47 @@ export function TransitMap() {
           }
 
           const profile = resolveTimetableProfile(line);
-          if (!isServiceOperating(profile, state.clockMinutes)) return;
-          const count = line.vehicleCount ?? 2;
-          if (count <= 0) return;
-
-          const label = baseLabel;
+          const isOperating = isServiceOperating(profile, state.clockMinutes);
+          let label = baseLabel;
           const rawPositions: Array<{ i: number; goingForward: boolean; u: number }> = [];
 
-          for (let i = 0; i < count; i++) {
-            const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
-            const goingForward = phase <= 1;
-            const rawU = goingForward ? phase : 2 - phase;
-            const u = applyStationDwell(rawU, stationFracs);
-            rawPositions.push({ i, goingForward, u });
+          if (!isOperating) {
+            const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
+            if (orderedIds.length < 2) return;
+            const totalTravelMin = computeStationOffsetMin(
+              line,
+              state.stations,
+              orderedIds,
+              orderedIds[orderedIds.length - 1],
+              profile
+            );
+            const tail = getTailWindowState(profile, state.clockMinutes, totalTravelMin);
+            if (!tail.inTail) return;
+
+            const lastTag = state.language === 'th' ? ' · ขบวนสุดท้าย' : ' · Last service';
+            label = `${baseLabel}${lastTag}`;
+            const p = Math.max(0, Math.min(1, tail.progress));
+            rawPositions.push({ i: 0, goingForward: true, u: applyStationDwell(p, stationFracs) });
+            rawPositions.push({
+              i: 1,
+              goingForward: false,
+              u: applyStationDwell(1 - p, stationFracs),
+            });
+          } else {
+            const count = line.vehicleCount ?? 2;
+            if (count <= 0) return;
+
+            for (let i = 0; i < count; i++) {
+              const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
+              const goingForward = phase <= 1;
+              const rawU = goingForward ? phase : 2 - phase;
+              const u = applyStationDwell(rawU, stationFracs);
+              rawPositions.push({ i, goingForward, u });
+            }
           }
 
           // Silent same-direction anti-overlap spacing (prevents vehicles stacking/ghosting)
-          const minGap = Math.min(0.06, 0.55 / Math.max(2, count));
+          const minGap = Math.min(0.06, 0.55 / Math.max(2, rawPositions.length));
           (['forward', 'reverse'] as const).forEach((dir) => {
             const group = rawPositions
               .filter((p) => (dir === 'forward' ? p.goingForward : !p.goingForward))
