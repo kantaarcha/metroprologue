@@ -29,6 +29,9 @@ export const TRANSLATIONS: Record<
       jumpCity: string;
       importError: string;
       settings: string;
+      undo: string;
+      redo: string;
+      fileMenu: string;
     };
     settings: {
       title: string;
@@ -161,6 +164,9 @@ export const TRANSLATIONS: Record<
       jumpCity: 'ไปที่เมือง',
       importError: 'ไฟล์ JSON ไม่ถูกต้อง หรือไม่ตรงรูปแบบ metroprologue (schemaVersion: 1)',
       settings: 'ผู้ใช้ & ตั้งค่า',
+      undo: 'ย้อนกลับ (Ctrl+Z)',
+      redo: 'ทำซ้ำ (Ctrl+Shift+Z)',
+      fileMenu: 'ไฟล์ / ส่งออก',
     },
     settings: {
       title: 'โปรไฟล์ผู้ใช้ & การตั้งค่า',
@@ -315,6 +321,9 @@ export const TRANSLATIONS: Record<
       jumpCity: 'Jump to city',
       importError: 'Invalid JSON file or unsupported metroprologue schema (expected schemaVersion: 1).',
       settings: 'User & Settings',
+      undo: 'Undo (Ctrl+Z)',
+      redo: 'Redo (Ctrl+Shift+Z)',
+      fileMenu: 'File / Export',
     },
     settings: {
       title: 'User Profile & Settings',

@@ -7,6 +7,7 @@ import type {
   MapTheme,
   RouteSegment,
   Station,
+  StationFacility,
   ToolMode,
   TrackGrade,
   TransitLine,
@@ -25,6 +26,32 @@ const DEFAULT_MODE_FILTERS: Record<TransitMode, boolean> = {
   ferry: true,
   van: true,
 };
+
+const MAX_HISTORY = 40;
+
+interface HistorySnapshot {
+  stations: Record<string, Station>;
+  lines: Record<string, TransitLine>;
+}
+
+function cloneSnapshot(
+  stations: Record<string, Station>,
+  lines: Record<string, TransitLine>
+): HistorySnapshot {
+  return {
+    stations: structuredClone(stations),
+    lines: structuredClone(lines),
+  };
+}
+
+function pushPast(
+  past: HistorySnapshot[],
+  stations: Record<string, Station>,
+  lines: Record<string, TransitLine>
+): HistorySnapshot[] {
+  const next = [...past, cloneSnapshot(stations, lines)];
+  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+}
 
 interface CreateLineInput {
   code: string;
@@ -58,6 +85,10 @@ interface TransitState {
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
 
+  // History (ephemeral, not persisted)
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
+
   // UI Actions
   setLanguage: (lang: Language) => void;
   toggleTheme: () => void;
@@ -78,6 +109,10 @@ interface TransitState {
   toggleSelectStation: (id: string) => void;
   clearSelectedStations: () => void;
 
+  // History Actions
+  undo: () => void;
+  redo: () => void;
+
   // Line Actions
   createLine: (input: CreateLineInput) => string;
   deleteLine: (lineId: string) => void;
@@ -95,8 +130,8 @@ interface TransitState {
     stationId: string,
     patch: Partial<Pick<Station, 'code' | 'nameTh' | 'nameEn'>>
   ) => void;
-  toggleStationFacility: (stationId: string, facility: import('../types/transit').StationFacility) => void;
-  addFacilityToSelectedStations: (facility: import('../types/transit').StationFacility) => void;
+  toggleStationFacility: (stationId: string, facility: StationFacility) => void;
+  addFacilityToSelectedStations: (facility: StationFacility) => void;
   addStationExit: (stationId: string, label: string, description?: string) => void;
   quickAddExits1234: (stationId: string) => void;
   removeStationExit: (stationId: string, exitId: string) => void;
@@ -156,6 +191,62 @@ export function isLineShown(
   modeFilters: Record<TransitMode, boolean>
 ): boolean {
   return line.visible && (modeFilters[line.mode] ?? true);
+}
+
+function removeStationsFromState(
+  stations: Record<string, Station>,
+  lines: Record<string, TransitLine>,
+  removeIds: Set<string>,
+  defaultGrade: TrackGrade
+): { nextStations: Record<string, Station>; nextLines: Record<string, TransitLine> } {
+  const nextStations: Record<string, Station> = {};
+  Object.entries(stations).forEach(([id, st]) => {
+    if (!removeIds.has(id)) nextStations[id] = st;
+  });
+
+  const nextLines: Record<string, TransitLine> = {};
+  Object.entries(lines).forEach(([lineId, line]) => {
+    const remainingIds = getLineStationIds(line).filter((id) => !removeIds.has(id));
+    if (remainingIds.length === 0) {
+      nextLines[lineId] = { ...line, segments: [] };
+      return;
+    }
+    if (remainingIds.length === 1) {
+      nextLines[lineId] = {
+        ...line,
+        segments: [
+          {
+            id: createId('seg'),
+            fromStationId: remainingIds[0],
+            toStationId: remainingIds[0],
+            waypoints: [],
+            grade: line.segments[0]?.grade ?? defaultGrade,
+          },
+        ],
+      };
+      return;
+    }
+    const rebuilt: RouteSegment[] = [];
+    for (let i = 0; i < remainingIds.length - 1; i++) {
+      const fromId = remainingIds[i];
+      const toId = remainingIds[i + 1];
+      const match = line.segments.find(
+        (seg) => seg.fromStationId === fromId && seg.toStationId === toId
+      );
+      rebuilt.push(
+        match ?? {
+          id: createId('seg'),
+          fromStationId: fromId,
+          toStationId: toId,
+          waypoints: [],
+          grade: defaultGrade,
+        }
+      );
+    }
+    nextLines[lineId] = { ...line, segments: rebuilt };
+  });
+
+  return { nextStations, nextLines };
 }
 
 function appendStationIdToSegments(
@@ -220,6 +311,8 @@ export const useTransitStore = create<TransitState>()(
       speedUnit: 'kmh',
       stations: {},
       lines: {},
+      past: [],
+      future: [],
 
       setLanguage: (language) => set({ language }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
@@ -261,6 +354,55 @@ export const useTransitStore = create<TransitState>()(
       clearSelectedStations: () =>
         set({ selectedStationId: null, selectedStationIds: [] }),
 
+      undo: () =>
+        set((s) => {
+          if (s.past.length === 0) return s;
+          const previous = s.past[s.past.length - 1];
+          const nextPast = s.past.slice(0, -1);
+          const nextFuture = [cloneSnapshot(s.stations, s.lines), ...s.future].slice(
+            0,
+            MAX_HISTORY
+          );
+          return {
+            stations: previous.stations,
+            lines: previous.lines,
+            past: nextPast,
+            future: nextFuture,
+            activeLineId:
+              s.activeLineId && previous.lines[s.activeLineId]
+                ? s.activeLineId
+                : Object.keys(previous.lines)[0] ?? null,
+            selectedStationId:
+              s.selectedStationId && previous.stations[s.selectedStationId]
+                ? s.selectedStationId
+                : null,
+            selectedStationIds: s.selectedStationIds.filter((id) => previous.stations[id]),
+          };
+        }),
+
+      redo: () =>
+        set((s) => {
+          if (s.future.length === 0) return s;
+          const nextSnap = s.future[0];
+          const nextFuture = s.future.slice(1);
+          const nextPast = pushPast(s.past, s.stations, s.lines);
+          return {
+            stations: nextSnap.stations,
+            lines: nextSnap.lines,
+            past: nextPast,
+            future: nextFuture,
+            activeLineId:
+              s.activeLineId && nextSnap.lines[s.activeLineId]
+                ? s.activeLineId
+                : Object.keys(nextSnap.lines)[0] ?? null,
+            selectedStationId:
+              s.selectedStationId && nextSnap.stations[s.selectedStationId]
+                ? s.selectedStationId
+                : null,
+            selectedStationIds: s.selectedStationIds.filter((id) => nextSnap.stations[id]),
+          };
+        }),
+
       createLine: (input) => {
         const id = createId('line');
         const newLine: TransitLine = {
@@ -277,6 +419,8 @@ export const useTransitStore = create<TransitState>()(
           visible: true,
         };
         set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
           lines: { ...s.lines, [id]: newLine },
           activeLineId: id,
           toolMode: 'draw',
@@ -286,6 +430,7 @@ export const useTransitStore = create<TransitState>()(
 
       deleteLine: (lineId) => {
         set((s) => {
+          if (!s.lines[lineId]) return s;
           const nextLines = { ...s.lines };
           delete nextLines[lineId];
 
@@ -298,12 +443,12 @@ export const useTransitStore = create<TransitState>()(
           });
           const nextStations: Record<string, Station> = {};
           Object.entries(s.stations).forEach(([id, st]) => {
-            if (usedStationIds.has(id)) {
-              nextStations[id] = st;
-            }
+            if (usedStationIds.has(id)) nextStations[id] = st;
           });
 
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             lines: nextLines,
             stations: nextStations,
             activeLineId:
@@ -312,6 +457,7 @@ export const useTransitStore = create<TransitState>()(
               s.selectedStationId && !nextStations[s.selectedStationId]
                 ? null
                 : s.selectedStationId,
+            selectedStationIds: s.selectedStationIds.filter((id) => nextStations[id]),
           };
         });
       },
@@ -373,6 +519,8 @@ export const useTransitStore = create<TransitState>()(
           const line = s.lines[lineId];
           if (!line) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, lineStyle },
@@ -397,6 +545,7 @@ export const useTransitStore = create<TransitState>()(
           nameEn: `Station ${nextIndex}`,
           coordinates,
           exits: [],
+          facilities: [],
         };
 
         const nextSegments = appendStationIdToSegments(
@@ -406,6 +555,8 @@ export const useTransitStore = create<TransitState>()(
         );
 
         set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
           stations: { ...s.stations, [stationId]: newStation },
           lines: {
             ...s.lines,
@@ -415,6 +566,7 @@ export const useTransitStore = create<TransitState>()(
             },
           },
           selectedStationId: stationId,
+          selectedStationIds: [stationId],
         }));
 
         return newStation;
@@ -432,8 +584,11 @@ export const useTransitStore = create<TransitState>()(
           stationId,
           state.defaultGrade
         );
+        if (nextSegments === activeLine.segments) return;
 
         set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
           lines: {
             ...s.lines,
             [activeLine.id]: {
@@ -442,6 +597,7 @@ export const useTransitStore = create<TransitState>()(
             },
           },
           selectedStationId: stationId,
+          selectedStationIds: [stationId],
         }));
       },
 
@@ -480,6 +636,8 @@ export const useTransitStore = create<TransitState>()(
             ? cur.filter((f) => f !== facility)
             : [...cur, facility];
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             stations: {
               ...s.stations,
               [stationId]: { ...st, facilities: next },
@@ -500,15 +658,12 @@ export const useTransitStore = create<TransitState>()(
               nextStations[id] = { ...st, facilities: [...cur, facility] };
             }
           });
-          return { stations: nextStations };
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: nextStations,
+          };
         });
-      },
-
-      deleteSelectedStations: () => {
-        const ids = get().selectedStationIds;
-        if (ids.length === 0) return;
-        ids.forEach((id) => get().deleteStation(id));
-        set({ selectedStationId: null, selectedStationIds: [] });
       },
 
       addStationExit: (stationId, label, description) => {
@@ -518,6 +673,8 @@ export const useTransitStore = create<TransitState>()(
           const st = s.stations[stationId];
           if (!st) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             stations: {
               ...s.stations,
               [stationId]: {
@@ -546,6 +703,8 @@ export const useTransitStore = create<TransitState>()(
             .map((lbl) => ({ id: createId('exit'), label: lbl }));
           if (toAdd.length === 0) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             stations: {
               ...s.stations,
               [stationId]: { ...st, exits: [...st.exits, ...toAdd] },
@@ -559,6 +718,8 @@ export const useTransitStore = create<TransitState>()(
           const st = s.stations[stationId];
           if (!st) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             stations: {
               ...s.stations,
               [stationId]: {
@@ -572,56 +733,41 @@ export const useTransitStore = create<TransitState>()(
 
       deleteStation: (stationId) => {
         set((s) => {
-          const nextStations = { ...s.stations };
-          delete nextStations[stationId];
-
-          const nextLines: Record<string, TransitLine> = {};
-          Object.entries(s.lines).forEach(([lineId, line]) => {
-            const remainingIds = getLineStationIds(line).filter((id) => id !== stationId);
-            if (remainingIds.length === 0) {
-              nextLines[lineId] = { ...line, segments: [] };
-              return;
-            }
-            if (remainingIds.length === 1) {
-              nextLines[lineId] = {
-                ...line,
-                segments: [
-                  {
-                    id: createId('seg'),
-                    fromStationId: remainingIds[0],
-                    toStationId: remainingIds[0],
-                    waypoints: [],
-                    grade: line.segments[0]?.grade ?? 'at-grade',
-                  },
-                ],
-              };
-              return;
-            }
-            const rebuilt: RouteSegment[] = [];
-            for (let i = 0; i < remainingIds.length - 1; i++) {
-              const fromId = remainingIds[i];
-              const toId = remainingIds[i + 1];
-              const match = line.segments.find(
-                (seg) => seg.fromStationId === fromId && seg.toStationId === toId
-              );
-              rebuilt.push(
-                match ?? {
-                  id: createId('seg'),
-                  fromStationId: fromId,
-                  toStationId: toId,
-                  waypoints: [],
-                  grade: s.defaultGrade,
-                }
-              );
-            }
-            nextLines[lineId] = { ...line, segments: rebuilt };
-          });
-
+          if (!s.stations[stationId]) return s;
+          const { nextStations, nextLines } = removeStationsFromState(
+            s.stations,
+            s.lines,
+            new Set([stationId]),
+            s.defaultGrade
+          );
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             stations: nextStations,
             lines: nextLines,
             selectedStationId:
               s.selectedStationId === stationId ? null : s.selectedStationId,
+            selectedStationIds: s.selectedStationIds.filter((id) => id !== stationId),
+          };
+        });
+      },
+
+      deleteSelectedStations: () => {
+        set((s) => {
+          if (s.selectedStationIds.length === 0) return s;
+          const { nextStations, nextLines } = removeStationsFromState(
+            s.stations,
+            s.lines,
+            new Set(s.selectedStationIds),
+            s.defaultGrade
+          );
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: nextStations,
+            lines: nextLines,
+            selectedStationId: null,
+            selectedStationIds: [],
           };
         });
       },
@@ -631,6 +777,8 @@ export const useTransitStore = create<TransitState>()(
           const line = s.lines[lineId];
           if (!line) return s;
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: {
@@ -663,6 +811,8 @@ export const useTransitStore = create<TransitState>()(
             return { ...seg, waypoints };
           });
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, segments },
@@ -701,6 +851,8 @@ export const useTransitStore = create<TransitState>()(
             return { ...seg, waypoints };
           });
           return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
             lines: {
               ...s.lines,
               [lineId]: { ...line, segments },
@@ -723,22 +875,28 @@ export const useTransitStore = create<TransitState>()(
         }
         const stations = data.stations as Record<string, Station>;
         const lines = data.lines as Record<string, TransitLine>;
-        set({
+        set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
           stations,
           lines,
           activeLineId: Object.keys(lines)[0] ?? null,
           selectedStationId: null,
-        });
+          selectedStationIds: [],
+        }));
         return true;
       },
 
       clearAll: () =>
-        set({
+        set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
           stations: {},
           lines: {},
           activeLineId: null,
           selectedStationId: null,
-        }),
+          selectedStationIds: [],
+        })),
     }),
     {
       name: 'metroprologue_state_v1',

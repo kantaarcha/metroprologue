@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ChevronDown,
   Download,
   Eye,
   EyeOff,
+  FolderDown,
   GitBranch,
-  Globe,
   ImageDown,
   MapPin,
   Moon,
@@ -13,8 +14,10 @@ import {
   Pause,
   Play,
   PlusCircle,
+  Redo2,
   Settings,
   Sun,
+  Undo2,
   Upload,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
@@ -26,6 +29,8 @@ import type { ToolMode, TransitProjectData } from '../types/transit';
 
 export function TopBar() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
   const theme = useTransitStore((s) => s.theme);
@@ -34,8 +39,9 @@ export function TopBar() {
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
+  const canUndo = useTransitStore((s) => s.past.length > 0);
+  const canRedo = useTransitStore((s) => s.future.length > 0);
 
-  const setLanguage = useTransitStore((s) => s.setLanguage);
   const toggleTheme = useTransitStore((s) => s.toggleTheme);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
@@ -44,8 +50,21 @@ export function TopBar() {
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
+  const undo = useTransitStore((s) => s.undo);
+  const redo = useTransitStore((s) => s.redo);
 
   const t = TRANSLATIONS[language];
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (ev: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [menuOpen]);
 
   const tools: { id: ToolMode; label: string; icon: React.ReactNode }[] = [
     { id: 'select', label: t.tools.select, icon: <MousePointer2 size={16} /> },
@@ -54,6 +73,7 @@ export function TopBar() {
   ];
 
   const handleExportPng = () => {
+    setMenuOpen(false);
     const map = getMapInstance();
     if (!map) return;
     const state = useTransitStore.getState();
@@ -67,6 +87,7 @@ export function TopBar() {
   };
 
   const handleExportJson = () => {
+    setMenuOpen(false);
     const state = useTransitStore.getState();
     const payload: TransitProjectData = {
       schemaVersion: 1,
@@ -85,6 +106,7 @@ export function TopBar() {
   };
 
   const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMenuOpen(false);
     const file = e.target.files?.[0];
     if (!file) return;
     try {
@@ -175,29 +197,53 @@ export function TopBar() {
         <button
           type="button"
           className="mp-icon-btn"
-          onClick={handleExportPng}
-          title={t.tools.exportPng}
+          onClick={undo}
+          disabled={!canUndo}
+          title={t.tools.undo}
         >
-          <ImageDown size={16} />
+          <Undo2 size={15} />
         </button>
 
         <button
           type="button"
           className="mp-icon-btn"
-          onClick={handleExportJson}
-          title={t.tools.exportJson}
+          onClick={redo}
+          disabled={!canRedo}
+          title={t.tools.redo}
         >
-          <Download size={16} />
+          <Redo2 size={15} />
         </button>
 
-        <button
-          type="button"
-          className="mp-icon-btn"
-          onClick={() => fileInputRef.current?.click()}
-          title={t.tools.importJson}
-        >
-          <Upload size={16} />
-        </button>
+        <div className="mp-dropdown-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className={`mp-icon-btn ${menuOpen ? 'is-on' : ''}`}
+            onClick={() => setMenuOpen((v) => !v)}
+            title={t.tools.fileMenu}
+          >
+            <FolderDown size={15} />
+            <ChevronDown size={13} />
+          </button>
+          {menuOpen && (
+            <div className="mp-dropdown-menu">
+              <button type="button" onClick={handleExportPng}>
+                <ImageDown size={14} />
+                <span>{t.tools.exportPng}</span>
+              </button>
+              <button type="button" onClick={handleExportJson}>
+                <Download size={14} />
+                <span>{t.tools.exportJson}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} />
+                <span>{t.tools.importJson}</span>
+              </button>
+            </div>
+          )}
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -227,11 +273,10 @@ export function TopBar() {
         <button
           type="button"
           className="mp-icon-btn"
-          onClick={() => setLanguage(language === 'th' ? 'en' : 'th')}
-          title="Switch language"
+          onClick={toggleTheme}
+          title={theme === 'light' ? t.tools.darkMode : t.tools.lightMode}
         >
-          <Globe size={16} />
-          <span>{language === 'th' ? 'TH' : 'EN'}</span>
+          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
 
         <button
@@ -241,15 +286,6 @@ export function TopBar() {
           title={t.tools.settings}
         >
           <Settings size={16} />
-        </button>
-
-        <button
-          type="button"
-          className="mp-icon-btn"
-          onClick={toggleTheme}
-          title={theme === 'light' ? t.tools.darkMode : t.tools.lightMode}
-        >
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
       </div>
     </header>
