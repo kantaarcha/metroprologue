@@ -15,3 +15,9 @@ export function flyToLocation(center: LngLat, zoom: number) {
   if (!activeMapInstance) return;
   activeMapInstance.flyTo({ center, zoom, speed: 1.4, curve: 1.25 });
 }
+
+export function panToKeepingZoom(center: LngLat, minZoom = 13.5) {
+  if (!activeMapInstance) return;
+  const zoom = Math.max(activeMapInstance.getZoom(), minZoom);
+  activeMapInstance.easeTo({ center, zoom, duration: 380 });
+}

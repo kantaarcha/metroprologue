@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.19.2';
-export const CURRENT_PATCH = 'PATCH 19C';
+export const APP_VERSION = 'v0.19.3';
+export const CURRENT_PATCH = 'PATCH 19D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 19D',
+    version: 'v0.19.3',
+    titleTh: 'คลิกแถวบนป้ายไฟ LED ไปตามขบวนรถจริงทันที (ไม่ซูมออก)',
+    titleEn: 'Clicking LED board rows directly follows live vehicles without zooming out',
+    notesTh: [
+      'ตรวจสอบขบวนที่กำลังวิ่งจริงผ่าน getActiveScheduledTrips แบบ O(1) ไม่เพิ่มภาระ CPU หรือ ping',
+      'คลิกแถวบนป้ายไฟ LED จะเข้าโหมด Follow ไปหาขบวนนั้นทันทีสำหรับทั้งรถไฟและรถไฟฟ้า/รถเมล์/เรือ',
+      'หากขบวนนั้นยังไม่ถึงเวลาออก จะเลื่อนกล้องมาที่สถานีโดยคงระดับซูมเดิม (ไม่เด้งซูมออก)',
+    ],
+    notesEn: [
+      'Checked currently active scheduled trips cleanly via getActiveScheduledTrips with zero extra timers or overhead',
+      'Clicking any row on the LED board immediately follows the live vehicle across trains, metro, tram, bus, and ferry',
+      'For not-yet-departed trips, smoothly pans to the station while preserving current zoom if already zoomed in',
+    ],
+  },
   {
     patch: 'PATCH 19C',
     version: 'v0.19.2',

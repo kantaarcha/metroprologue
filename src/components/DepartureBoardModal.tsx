@@ -10,6 +10,7 @@ import {
   computeNextDepartures,
   computeStationOffsetMin,
   formatClockHHMM,
+  getActiveScheduledTrips,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { lineDistanceKm } from '../utils/geometry';
@@ -21,7 +22,7 @@ import {
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 
-import { flyToLocation } from '../utils/mapBridge';
+import { panToKeepingZoom } from '../utils/mapBridge';
 
 interface DepartureBoardModalProps {
   open: boolean;
@@ -122,6 +123,9 @@ export function DepartureBoardModal({
 
       // Scheduled trips (Train or any line with customTrips)
       if (line.customTrips && line.customTrips.length > 0) {
+        const liveTripIds = new Set(
+          getActiveScheduledTrips(line, normClock).map((at) => at.tripId)
+        );
         const profile = resolveTimetableProfile(line);
         const outOffset = computeStationOffsetMin(
           line,
@@ -217,10 +221,9 @@ export function DepartureBoardModal({
           out.push({
             key: `${line.id}_${tr.id}_${direction}`,
             lineId: line.id,
-            vehicleKey:
-              statusKind !== 'departed'
-                ? `${line.id}__trip_${tr.id}`
-                : undefined,
+            vehicleKey: liveTripIds.has(tr.id)
+              ? `${line.id}__trip_${tr.id}`
+              : undefined,
             sortMin: diff,
             timeDisplay: formatClockHHMM(effMinHere),
             delayedFrom: delay > 0 ? formatClockHHMM(schedMinHere) : undefined,
@@ -296,6 +299,7 @@ export function DepartureBoardModal({
           out.push({
             key: `${line.id}_${dir}_${idx}_${tStr}`,
             lineId: line.id,
+            vehicleKey: `${line.id}__v_0`,
             sortMin: diff,
             timeDisplay: formatClockHHMM(m),
             countdown,
@@ -463,21 +467,33 @@ export function DepartureBoardModal({
                   role="button"
                   tabIndex={0}
                   title={
-                    boardLang === 'th'
-                      ? 'คลิกเพื่อเลือกสายนี้และโฟกัสบนแผนที่'
-                      : 'Click to select this line on the map'
+                    r.vehicleKey
+                      ? boardLang === 'th'
+                        ? 'คลิกเพื่อตามขบวนนี้บนแผนที่'
+                        : 'Click to follow this live vehicle on the map'
+                      : boardLang === 'th'
+                        ? 'คลิกเพื่อโฟกัสสายนี้ที่สถานี (ไม่ซูมออก)'
+                        : 'Click to focus this line at the station'
                   }
                   onClick={() => {
                     setActiveLineId(r.lineId);
+                    if (r.vehicleKey) {
+                      useFollowStore.getState().followVehicle(r.vehicleKey);
+                    } else {
+                      panToKeepingZoom(station.coordinates, 13.5);
+                    }
                     onClose();
-                    flyToLocation(station.coordinates, 13.5);
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       setActiveLineId(r.lineId);
+                      if (r.vehicleKey) {
+                        useFollowStore.getState().followVehicle(r.vehicleKey);
+                      } else {
+                        panToKeepingZoom(station.coordinates, 13.5);
+                      }
                       onClose();
-                      flyToLocation(station.coordinates, 13.5);
                     }
                   }}
                 >
