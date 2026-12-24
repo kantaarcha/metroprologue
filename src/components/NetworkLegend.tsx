@@ -4,13 +4,16 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import { polylineDistanceKm } from '../utils/geometry';
+import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
+import { AnimatedNumber } from './AnimatedNumber';
 
 export function NetworkLegend() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const legendOpen = useTransitStore((s) => s.legendOpen);
+  const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const toggleLegendOpen = useTransitStore((s) => s.toggleLegendOpen);
 
   const t = TRANSLATIONS[language];
@@ -33,6 +36,9 @@ export function NetworkLegend() {
     });
   });
 
+  const distVal = formatDistanceValue(totalKm, distanceUnit);
+  const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
+
   const hubCount = stationList.filter(
     (st) => getLinesPassingStation(lines, st.id).length >= 2
   ).length;
@@ -47,9 +53,18 @@ export function NetworkLegend() {
       >
         <Map size={14} />
         <span className="mp-legend-summary">
-          <strong>{lineList.length}</strong> {t.legend.lines} ·{' '}
-          <strong>{stationList.length}</strong> {t.legend.stations} ·{' '}
-          <strong>{totalKm.toFixed(1)}</strong> {t.inspector.distanceUnit}
+          <strong>
+            <AnimatedNumber value={lineList.length} />
+          </strong>{' '}
+          {t.legend.lines} ·{' '}
+          <strong>
+            <AnimatedNumber value={stationList.length} />
+          </strong>{' '}
+          {t.legend.stations} ·{' '}
+          <strong>
+            <AnimatedNumber value={distVal} decimals={1} />
+          </strong>{' '}
+          {distUnitLabel}
         </span>
         {legendOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
       </button>
@@ -58,20 +73,20 @@ export function NetworkLegend() {
         <div className="mp-legend-body">
           <div className="mp-legend-stats">
             <div className="mp-stat-box">
-              <span className="mp-stat-num">{lineList.length}</span>
+              <AnimatedNumber value={lineList.length} className="mp-stat-num" />
               <span className="mp-stat-lbl">{t.legend.lines}</span>
             </div>
             <div className="mp-stat-box">
-              <span className="mp-stat-num">{stationList.length}</span>
+              <AnimatedNumber value={stationList.length} className="mp-stat-num" />
               <span className="mp-stat-lbl">{t.legend.stations}</span>
             </div>
             <div className="mp-stat-box">
-              <span className="mp-stat-num">{hubCount}</span>
+              <AnimatedNumber value={hubCount} className="mp-stat-num" />
               <span className="mp-stat-lbl">{t.legend.hubs}</span>
             </div>
             <div className="mp-stat-box">
-              <span className="mp-stat-num">{totalKm.toFixed(1)}</span>
-              <span className="mp-stat-lbl">{t.inspector.distanceUnit}</span>
+              <AnimatedNumber value={distVal} decimals={1} className="mp-stat-num" />
+              <span className="mp-stat-lbl">{distUnitLabel}</span>
             </div>
           </div>
 

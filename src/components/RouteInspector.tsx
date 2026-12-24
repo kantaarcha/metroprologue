@@ -14,8 +14,19 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import { polylineDistanceKm } from '../utils/geometry';
+import {
+  formatDistanceValue,
+  formatSpeed,
+  getDistanceUnitLabel,
+} from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { TrackGrade, TransitLine, TransitMode } from '../types/transit';
+import {
+  MODE_META,
+  type TrackGrade,
+  type TransitLine,
+  type TransitMode,
+} from '../types/transit';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
 
@@ -43,6 +54,8 @@ export function RouteInspector() {
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const defaultGrade = useTransitStore((s) => s.defaultGrade);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
+  const distanceUnit = useTransitStore((s) => s.distanceUnit);
+  const speedUnit = useTransitStore((s) => s.speedUnit);
 
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
@@ -59,17 +72,18 @@ export function RouteInspector() {
   const activeLine: TransitLine | undefined = activeLineId
     ? lines[activeLineId]
     : undefined;
+  const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
 
-  const computeLineDistanceKm = (line: TransitLine): number => {
-    let total = 0;
+  const computeLineDistance = (line: TransitLine): number => {
+    let totalKm = 0;
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       const fromSt = stations[seg.fromStationId];
       const toSt = stations[seg.toStationId];
       if (!fromSt || !toSt) return;
-      total += polylineDistanceKm([fromSt.coordinates, ...seg.waypoints, toSt.coordinates]);
+      totalKm += polylineDistanceKm([fromSt.coordinates, ...seg.waypoints, toSt.coordinates]);
     });
-    return total;
+    return formatDistanceValue(totalKm, distanceUnit);
   };
 
   return (
@@ -128,7 +142,12 @@ export function RouteInspector() {
                   <span>{t.modes[activeLine.mode]}</span>
                   <span>·</span>
                   <span>
-                    {computeLineDistanceKm(activeLine).toFixed(2)} {t.inspector.distanceUnit}
+                    <AnimatedNumber value={computeLineDistance(activeLine)} decimals={2} />{' '}
+                    {distUnitLabel}
+                  </span>
+                  <span>·</span>
+                  <span>
+                    {formatSpeed(MODE_META[activeLine.mode].defaultSpeedKmh, speedUnit, language)}
                   </span>
                 </div>
               </div>
@@ -207,11 +226,14 @@ export function RouteInspector() {
                     const fromSt = stations[seg.fromStationId];
                     const toSt = stations[seg.toStationId];
                     if (!fromSt || !toSt) return null;
-                    const segDist = polylineDistanceKm([
-                      fromSt.coordinates,
-                      ...seg.waypoints,
-                      toSt.coordinates,
-                    ]);
+                    const segDist = formatDistanceValue(
+                      polylineDistanceKm([
+                        fromSt.coordinates,
+                        ...seg.waypoints,
+                        toSt.coordinates,
+                      ]),
+                      distanceUnit
+                    );
                     return (
                       <div key={seg.id} className="mp-segment-item">
                         <div className="mp-segment-route">
@@ -219,7 +241,7 @@ export function RouteInspector() {
                             {fromSt.code} → {toSt.code}
                           </strong>
                           <span>
-                            {segDist.toFixed(2)} {t.inspector.distanceUnit}
+                            {segDist.toFixed(2)} {distUnitLabel}
                             {seg.waypoints.length > 0
                               ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
                               : ''}
@@ -247,7 +269,7 @@ export function RouteInspector() {
           <div className="mp-route-summary-list">
             {lineList.map((line) => {
               const stCount = getLineStationIds(line).length;
-              const dist = computeLineDistanceKm(line);
+              const dist = computeLineDistance(line);
               const realSegs = line.segments.filter(
                 (s) => s.fromStationId !== s.toStationId
               );
@@ -289,10 +311,10 @@ export function RouteInspector() {
                   </div>
                   <div className="mp-summary-stats">
                     <span>
-                      {stCount} {t.sidebar.stationsCount}
+                      <AnimatedNumber value={stCount} /> {t.sidebar.stationsCount}
                     </span>
                     <span>
-                      {dist.toFixed(2)} {t.inspector.distanceUnit}
+                      <AnimatedNumber value={dist} decimals={2} /> {distUnitLabel}
                     </span>
                   </div>
                   {realSegs.length > 0 && (

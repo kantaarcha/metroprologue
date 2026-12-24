@@ -6,6 +6,7 @@ import { RouteInspector } from './components/RouteInspector';
 import { StationCard } from './components/StationCard';
 import { NetworkLegend } from './components/NetworkLegend';
 import { MultiSelectBar } from './components/MultiSelectBar';
+import { SettingsModal } from './components/SettingsModal';
 import { useTransitStore } from './store/useTransitStore';
 
 export function App() {
@@ -28,6 +29,7 @@ export function App() {
         </div>
         <RouteInspector />
       </main>
+      <SettingsModal />
     </div>
   );
 }

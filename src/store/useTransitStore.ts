@@ -50,6 +50,11 @@ interface TransitState {
   selectedStationId: string | null;
   selectedStationIds: string[];
   legendOpen: boolean;
+  settingsOpen: boolean;
+  userName: string;
+  userRole: string;
+  distanceUnit: 'km' | 'mi';
+  speedUnit: 'kmh' | 'mph';
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
 
@@ -61,6 +66,10 @@ interface TransitState {
   toggleShowWaypoints: () => void;
   toggleRightPanel: () => void;
   toggleLegendOpen: () => void;
+  setSettingsOpen: (open: boolean) => void;
+  setUserProfile: (name: string, role: string) => void;
+  setDistanceUnit: (unit: 'km' | 'mi') => void;
+  setSpeedUnit: (unit: 'kmh' | 'mph') => void;
   togglePlaying: () => void;
   setSimSpeed: (speed: number) => void;
   toggleModeFilter: (mode: TransitMode) => void;
@@ -204,6 +213,11 @@ export const useTransitStore = create<TransitState>()(
       selectedStationId: null,
       selectedStationIds: [],
       legendOpen: false,
+      settingsOpen: false,
+      userName: 'Transit Planner',
+      userRole: 'Bangkok Sandbox',
+      distanceUnit: 'km',
+      speedUnit: 'kmh',
       stations: {},
       lines: {},
 
@@ -214,6 +228,10 @@ export const useTransitStore = create<TransitState>()(
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
       toggleLegendOpen: () => set((s) => ({ legendOpen: !s.legendOpen })),
+      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      setUserProfile: (userName, userRole) => set({ userName, userRole }),
+      setDistanceUnit: (distanceUnit) => set({ distanceUnit }),
+      setSpeedUnit: (speedUnit) => set({ speedUnit }),
       togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
       setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
       toggleModeFilter: (mode) =>
@@ -732,6 +750,10 @@ export const useTransitStore = create<TransitState>()(
         showWaypoints: state.showWaypoints,
         rightPanelOpen: state.rightPanelOpen,
         modeFilters: state.modeFilters,
+        userName: state.userName,
+        userRole: state.userRole,
+        distanceUnit: state.distanceUnit,
+        speedUnit: state.speedUnit,
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,

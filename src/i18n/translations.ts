@@ -28,6 +28,24 @@ export const TRANSLATIONS: Record<
       importJson: string;
       jumpCity: string;
       importError: string;
+      settings: string;
+    };
+    settings: {
+      title: string;
+      profileTitle: string;
+      displayName: string;
+      displayRole: string;
+      unitsTitle: string;
+      distanceUnit: string;
+      speedUnit: string;
+      kmLabel: string;
+      miLabel: string;
+      kmhLabel: string;
+      mphLabel: string;
+      appearanceTitle: string;
+      statsTitle: string;
+      localNotice: string;
+      close: string;
     };
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
@@ -142,6 +160,24 @@ export const TRANSLATIONS: Record<
       importJson: 'นำเข้า JSON',
       jumpCity: 'ไปที่เมือง',
       importError: 'ไฟล์ JSON ไม่ถูกต้อง หรือไม่ตรงรูปแบบ metroprologue (schemaVersion: 1)',
+      settings: 'ผู้ใช้ & ตั้งค่า',
+    },
+    settings: {
+      title: 'โปรไฟล์ผู้ใช้ & การตั้งค่า',
+      profileTitle: 'ข้อมูลนักออกแบบ (Local)',
+      displayName: 'ชื่อที่แสดง',
+      displayRole: 'เมือง / ฉายาโปรเจกต์',
+      unitsTitle: 'หน่วยการวัด',
+      distanceUnit: 'หน่วยระยะทาง',
+      speedUnit: 'หน่วยความเร็ว',
+      kmLabel: 'กิโลเมตร (กม.)',
+      miLabel: 'ไมล์ (mi)',
+      kmhLabel: 'กม./ชม. (km/h)',
+      mphLabel: 'ไมล์/ชม. (mph)',
+      appearanceTitle: 'ภาษา & ธีม',
+      statsTitle: 'สรุปโครงข่ายของคุณ',
+      localNotice: 'ข้อมูลทั้งหมดถูกเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น (LocalStorage)',
+      close: 'ปิด',
     },
     modes: {
       train: 'รถไฟ',
@@ -278,6 +314,24 @@ export const TRANSLATIONS: Record<
       importJson: 'Import JSON',
       jumpCity: 'Jump to city',
       importError: 'Invalid JSON file or unsupported metroprologue schema (expected schemaVersion: 1).',
+      settings: 'User & Settings',
+    },
+    settings: {
+      title: 'User Profile & Settings',
+      profileTitle: 'Planner Profile (Local)',
+      displayName: 'Display Name',
+      displayRole: 'City / Project Note',
+      unitsTitle: 'Measurement Units',
+      distanceUnit: 'Distance Unit',
+      speedUnit: 'Speed Unit',
+      kmLabel: 'Kilometers (km)',
+      miLabel: 'Miles (mi)',
+      kmhLabel: 'km/h',
+      mphLabel: 'mph',
+      appearanceTitle: 'Language & Theme',
+      statsTitle: 'Your Network Summary',
+      localNotice: 'All data is stored locally in your browser (LocalStorage).',
+      close: 'Close',
     },
     modes: {
       train: 'Train',

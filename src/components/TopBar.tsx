@@ -13,8 +13,8 @@ import {
   Pause,
   Play,
   PlusCircle,
+  Settings,
   Sun,
-  TrainFront,
   Upload,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
@@ -42,6 +42,7 @@ export function TopBar() {
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
+  const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
 
   const t = TRANSLATIONS[language];
@@ -110,9 +111,7 @@ export function TopBar() {
   return (
     <header className="mp-topbar">
       <div className="mp-brand">
-        <span className="mp-brand-icon">
-          <TrainFront size={18} />
-        </span>
+        <img src="/logo.svg" alt="metroprologue" className="mp-brand-logo" />
         <div>
           <div className="mp-brand-title">{t.appName}</div>
           <div className="mp-brand-sub">{t.tagline}</div>
@@ -233,6 +232,15 @@ export function TopBar() {
         >
           <Globe size={16} />
           <span>{language === 'th' ? 'TH' : 'EN'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          onClick={() => setSettingsOpen(true)}
+          title={t.tools.settings}
+        >
+          <Settings size={16} />
         </button>
 
         <button

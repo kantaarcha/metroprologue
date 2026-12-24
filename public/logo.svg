@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="mpGrad" x1="16" y1="10" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="mpGlow" x1="40" y1="24" x2="88" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.96"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle pin drop shadow -->
+  <ellipse cx="64" cy="117" rx="22" ry="5" fill="#0F172A" opacity="0.16"/>
+
+  <!-- Outer Map Pin silhouette (transparent background around it) -->
+  <path
+    d="M64 8C37.49 8 16 29.27 16 55.5C16 82.8 49.6 105.7 59.8 112.9C62.3 114.7 65.7 114.7 68.2 112.9C78.4 105.7 112 82.8 112 55.5C112 29.27 90.51 8 64 8Z"
+    fill="url(#mpGrad)"
+  />
+
+  <!-- Inner subtle transit ring -->
+  <circle cx="64" cy="54" r="35" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2.5"/>
+
+  <!-- Metro Train Body -->
+  <rect x="40" y="25" width="48" height="49" rx="14" fill="url(#mpGlow)"/>
+
+  <!-- Top destination light bar -->
+  <rect x="52" y="30" width="24" height="4.5" rx="2.25" fill="#0EA5E9"/>
+
+  <!-- Train Windshield -->
+  <rect x="46" y="38" width="36" height="20" rx="6" fill="#0F172A"/>
+  <!-- Subtle windshield reflection -->
+  <path d="M51 42L60 42L53 54H48L51 42Z" fill="#38BDF8" opacity="0.38"/>
+
+  <!-- Headlights -->
+  <circle cx="50.5" cy="65.5" r="3.5" fill="#F59E0B"/>
+  <circle cx="77.5" cy="65.5" r="3.5" fill="#F59E0B"/>
+
+  <!-- Center coupler line -->
+  <rect x="58" y="64" width="12" height="3" rx="1.5" fill="#94A3B8"/>
+
+  <!-- Rail lines converging slightly at bottom of pin -->
+  <path d="M50 76L44 86" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M78 76L84 86" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M48 81.5H80" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+</svg>
