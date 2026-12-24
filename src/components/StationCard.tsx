@@ -25,6 +25,7 @@ import {
   isStationOpenAt,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
+import { getContrastTextColor, getLineBadgeStyle } from '../utils/color';
 import { TRANSLATIONS } from '../i18n/translations';
 
 type TransferChoice = 'same-station' | 'separate-diff-name' | 'separate-same-name';
@@ -91,7 +92,7 @@ export function StationCard() {
         <div className="mp-station-card-badges">
           <span
             className="mp-line-badge"
-            style={{ backgroundColor: primaryColor }}
+            style={getLineBadgeStyle(primaryColor)}
           >
             {station.code || '?'}
           </span>
@@ -263,7 +264,7 @@ export function StationCard() {
                 <span
                   key={line.id}
                   className="mp-passing-chip"
-                  style={{ backgroundColor: line.color }}
+                  style={getLineBadgeStyle(line.color)}
                 >
                   {line.mode === 'ferry' && (
                     <Flag
@@ -272,7 +273,7 @@ export function StationCard() {
                         color:
                           line.flagColor && line.flagColor !== line.color
                             ? line.flagColor
-                            : '#fff',
+                            : getContrastTextColor(line.color),
                       }}
                     />
                   )}
@@ -363,7 +364,7 @@ export function StationCard() {
                   <div className="mp-pf-line-head">
                     <span
                       className="mp-passing-chip"
-                      style={{ backgroundColor: line.color }}
+                      style={getLineBadgeStyle(line.color)}
                     >
                       {line.code}
                     </span>

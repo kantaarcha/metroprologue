@@ -31,6 +31,7 @@ import {
 } from '../types/transit';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { isServiceOperating, isStationOpenAt } from '../utils/clock';
+import { getLineBadgeStyle } from '../utils/color';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -274,7 +275,7 @@ export function RouteInspector() {
                             <span
                               key={ol.id}
                               className="mp-vline-link-badge"
-                              style={{ backgroundColor: ol.color }}
+                              style={getLineBadgeStyle(ol.color)}
                             >
                               {ol.code}
                             </span>
@@ -350,7 +351,7 @@ export function RouteInspector() {
             <div className="mp-detail-head">
               <span
                 className="mp-line-badge"
-                style={{ backgroundColor: activeLine.color }}
+                style={getLineBadgeStyle(activeLine.color)}
               >
                 {activeLine.code}
               </span>

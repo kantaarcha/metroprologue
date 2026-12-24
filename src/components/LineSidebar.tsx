@@ -18,6 +18,7 @@ import {
 } from '../types/transit';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
+import { getLineBadgeStyle } from '../utils/color';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 import { SystemPicker } from './SystemPicker';
@@ -386,7 +387,7 @@ export function LineSidebar() {
                               </span>
                               <span
                                 className="mp-line-badge"
-                                style={{ backgroundColor: line.color }}
+                                style={getLineBadgeStyle(line.color)}
                               >
                                 {line.code}
                               </span>

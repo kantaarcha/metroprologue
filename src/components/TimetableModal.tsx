@@ -11,6 +11,7 @@ import {
 import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
 import { formatSystemLabel } from '../types/transit';
+import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 
@@ -210,7 +211,7 @@ export function TimetableModal() {
               <div className="mp-tt-banner-main">
                 <span
                   className="mp-line-badge"
-                  style={{ backgroundColor: activeLine.color }}
+                  style={getLineBadgeStyle(activeLine.color)}
                 >
                   {activeLine.code}
                 </span>

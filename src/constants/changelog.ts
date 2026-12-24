@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.14.1';
-export const CURRENT_PATCH = 'PATCH 14B';
+export const APP_VERSION = 'v0.14.2';
+export const CURRENT_PATCH = 'PATCH 14C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14C',
+    version: 'v0.14.2',
+    titleTh: 'ปรับสีตัวอักษรป้ายตัวย่อสายอัตโนมัติ (รองรับสีขาวและสีโทนสว่าง)',
+    titleEn: 'Auto contrast text & subtle border for white/light line-code badges',
+    notesTh: [
+      'เพิ่มตัวคำนวณความสว่างสี (relative luminance) ใน badge ตัวย่อสายทุกจุด (แถบซ้าย, หน้ารายละเอียดสาย, การ์ดสถานี, แผนผังแนวตั้ง และตารางเดินรถ) ให้ใช้ตัวอักษรสีเข้ม (#0f172a) บนพื้นหลังโทนขาว/สว่าง/เหลือง',
+      'เพิ่มกรอบบาง ๆ รอบป้ายตัวย่อเมื่อพื้นหลังเป็นสีขาวหรือสว่างมาก เพื่อให้มองเห็นขอบเขตป้ายชัดเจนในทุกธีม',
+      'ปรับไอคอนธงเรือในชิปสายบนการ์ดสถานีให้เปลี่ยนสีตามความคมชัดของพื้นหลังอัตโนมัติ',
+    ],
+    notesEn: [
+      'Added relative-luminance contrast helper for all line-code badges (sidebar, route inspector, station card, vertical schematic, and timetable modal) to switch text to dark (#0f172a) on white/light/yellow colors',
+      'Added a subtle inset border on very light/white badges so their bounds remain clear across themes',
+      'Updated ferry flag icon fallback color in StationCard chips to match background contrast',
+    ],
+  },
   {
     patch: 'PATCH 14B',
     version: 'v0.14.1',
