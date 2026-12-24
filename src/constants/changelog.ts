@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.8.0';
-export const CURRENT_PATCH = 'PATCH 8A';
+export const APP_VERSION = 'v0.9.0';
+export const CURRENT_PATCH = 'PATCH 9A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 9A',
+    version: 'v0.9.0',
+    titleTh: 'ตั้งค่าระดับทางแบบเลือกช่วง (Range) & เพิ่มขอบว่างหน้าต่างตารางเดินรถ',
+    titleEn: 'Station-range track grade editor & improved TimetableModal padding',
+    notesTh: [
+      'เปลี่ยนการตั้งค่า ยกระดับ / พื้นดิน / ใต้ดิน ในหน้าต่างรายละเอียดสายเป็นแบบเลือกช่วงสถานี (จาก → ถึง) หรือทั้งสาย พร้อมสรุปช่วงระดับทางต่อเนื่องให้อ่านง่ายไม่รก',
+      'เพิ่มปุ่มเปิด/ปิดดูรายช่วงแบบย่อได้เผื่อต้องการเช็กระยะทางหรือจำนวนหมุดแต่ละช่วง',
+      'เพิ่มระยะห่างขอบซ้าย–ขวา–ล่าง (padding) ให้หน้าต่างตารางการเดินรถดูโปร่งและอ่านสบายตาขึ้น',
+    ],
+    notesEn: [
+      'Replaced the bulky per-segment grade list with a compact station-range selector (From → To / Entire line) plus merged consecutive grade range summaries',
+      'Kept individual segment details in a collapsible toggle when needed',
+      'Added comfortable inner padding around the Operating Timetable modal',
+    ],
+  },
   {
     patch: 'PATCH 8A',
     version: 'v0.8.0',

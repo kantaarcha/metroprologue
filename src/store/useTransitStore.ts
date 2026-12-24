@@ -183,6 +183,12 @@ interface TransitState {
   deleteStation: (stationId: string) => void;
   deleteSelectedStations: () => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
+  setSegmentGradeRange: (
+    lineId: string,
+    fromStationId: string,
+    toStationId: string,
+    grade: TrackGrade
+  ) => void;
 
   // Waypoint Actions
   addWaypointToSegment: (
@@ -992,6 +998,45 @@ export const useTransitStore = create<TransitState>()(
                   seg.id === segmentId ? { ...seg, grade } : seg
                 ),
               },
+            },
+          };
+        });
+      },
+
+      setSegmentGradeRange: (lineId, fromStationId, toStationId, grade) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          const realSegs = line.segments.filter(
+            (seg) => seg.fromStationId !== seg.toStationId
+          );
+          if (realSegs.length === 0) return s;
+
+          const orderedIds = getLineStationIds(line);
+          const idxA = orderedIds.indexOf(fromStationId);
+          const idxB = orderedIds.indexOf(toStationId);
+          if (idxA === -1 || idxB === -1) return s;
+          const startIdx = Math.min(idxA, idxB);
+          const endIdx = Math.max(idxA, idxB);
+          if (startIdx === endIdx) return s;
+
+          if (s.soundEnabled) sfx.click();
+          let realCursor = -1;
+          const nextSegments = line.segments.map((seg) => {
+            if (seg.fromStationId === seg.toStationId) return seg;
+            realCursor++;
+            if (realCursor >= startIdx && realCursor < endIdx) {
+              return { ...seg, grade };
+            }
+            return seg;
+          });
+
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: { ...line, segments: nextSegments },
             },
           };
         });

@@ -1,4 +1,12 @@
-import { ArrowLeft, CalendarClock, Flag, Layers } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Layers,
+} from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
@@ -38,12 +46,40 @@ export function RouteInspector() {
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
+  const setSegmentGradeRange = useTransitStore((s) => s.setSegmentGradeRange);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
   const updateLineVehicleCount = useTransitStore((s) => s.updateLineVehicleCount);
   const updateLineStyle = useTransitStore((s) => s.updateLineStyle);
   const openTimetable = useTransitStore((s) => s.openTimetable);
+
+  const [rangeFromId, setRangeFromId] = useState('');
+  const [rangeToId, setRangeToId] = useState('');
+  const [rangeGrade, setRangeGrade] = useState<TrackGrade>('elevated');
+  const [showPerSegment, setShowPerSegment] = useState(false);
+
+  const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
+  const activeStationIdsKey = activeLineForEffect
+    ? getLineStationIds(activeLineForEffect).join('|')
+    : '';
+
+  useEffect(() => {
+    if (!activeLineForEffect) {
+      setRangeFromId('');
+      setRangeToId('');
+      return;
+    }
+    const ids = getLineStationIds(activeLineForEffect);
+    if (ids.length >= 2) {
+      if (!ids.includes(rangeFromId)) setRangeFromId(ids[0]);
+      if (!ids.includes(rangeToId)) setRangeToId(ids[ids.length - 1]);
+    } else {
+      setRangeFromId(ids[0] ?? '');
+      setRangeToId('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLineId, activeStationIdsKey]);
 
   const t = TRANSLATIONS[language];
   if (!rightPanelOpen) return null;
@@ -346,55 +382,219 @@ export function RouteInspector() {
 
             <div className="mp-section-label">{t.inspector.segmentsTitle}</div>
 
-            {activeLine.segments.filter((s) => s.fromStationId !== s.toStationId).length ===
-            0 ? (
-              <div className="mp-list-empty">{t.inspector.noSegments}</div>
-            ) : (
-              <div className="mp-segment-list">
-                {activeLine.segments
-                  .filter((seg) => seg.fromStationId !== seg.toStationId)
-                  .map((seg) => {
-                    const fromSt = stations[seg.fromStationId];
-                    const toSt = stations[seg.toStationId];
-                    if (!fromSt || !toSt) return null;
-                    const segDist = formatDistanceValue(
-                      polylineDistanceKm([
-                        fromSt.coordinates,
-                        ...seg.waypoints,
-                        toSt.coordinates,
-                      ]),
-                      distanceUnit
-                    );
-                    return (
-                      <div key={seg.id} className="mp-segment-item">
-                        <div className="mp-segment-route">
+            {(() => {
+              const realSegs = activeLine.segments.filter(
+                (s) => s.fromStationId !== s.toStationId
+              );
+              if (realSegs.length === 0) {
+                return <div className="mp-list-empty">{t.inspector.noSegments}</div>;
+              }
+              const orderedIds = getLineStationIds(activeLine);
+
+              // Merge consecutive segments with the same grade into clean readable ranges
+              const mergedRanges: Array<{
+                fromId: string;
+                toId: string;
+                grade: TrackGrade;
+                count: number;
+              }> = [];
+              realSegs.forEach((seg) => {
+                const last = mergedRanges[mergedRanges.length - 1];
+                if (last && last.grade === seg.grade) {
+                  last.toId = seg.toStationId;
+                  last.count += 1;
+                } else {
+                  mergedRanges.push({
+                    fromId: seg.fromStationId,
+                    toId: seg.toStationId,
+                    grade: seg.grade,
+                    count: 1,
+                  });
+                }
+              });
+
+              const effFrom = orderedIds.includes(rangeFromId)
+                ? rangeFromId
+                : orderedIds[0];
+              const effTo = orderedIds.includes(rangeToId)
+                ? rangeToId
+                : orderedIds[orderedIds.length - 1];
+
+              return (
+                <div className="mp-control-block mp-grade-range-card">
+                  {/* Merged grade range summary */}
+                  <div className="mp-grade-range-summary">
+                    {mergedRanges.map((r, idx) => {
+                      const fSt = stations[r.fromId];
+                      const tSt = stations[r.toId];
+                      if (!fSt || !tSt) return null;
+                      return (
+                        <button
+                          key={`${r.fromId}-${r.toId}-${idx}`}
+                          type="button"
+                          className="mp-range-chip"
+                          onClick={() => {
+                            setRangeFromId(r.fromId);
+                            setRangeToId(r.toId);
+                            setRangeGrade(r.grade);
+                          }}
+                          title={
+                            language === 'th'
+                              ? 'คลิกเพื่อเลือกช่วงนี้แก้ไข'
+                              : 'Click to edit this range'
+                          }
+                        >
                           <strong>
-                            {fromSt.code} → {toSt.code}
+                            {fSt.code} → {tSt.code}
                           </strong>
-                          <span>
-                            {segDist.toFixed(2)} {distUnitLabel}
-                            {seg.waypoints.length > 0
-                              ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
-                              : ''}
+                          <span className="mp-range-chip-meta">
+                            <span className={`mp-grade-chip is-${r.grade}`}>
+                              {t.grades[r.grade]}
+                            </span>
+                            <span>
+                              ({r.count} {language === 'th' ? 'ช่วง' : 'seg'})
+                            </span>
                           </span>
-                        </div>
-                        <div className="mp-grade-pills">
-                          {GRADES.map((g) => (
-                            <button
-                              key={g}
-                              type="button"
-                              className={`mp-grade-pill is-sm ${seg.grade === g ? 'is-active' : ''}`}
-                              onClick={() => setSegmentGrade(activeLine.id, seg.id, g)}
-                            >
-                              {t.grades[g]}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Range Picker */}
+                  <div className="mp-range-selects">
+                    <select
+                      className="mp-select-input"
+                      value={effFrom}
+                      onChange={(e) => setRangeFromId(e.target.value)}
+                    >
+                      {orderedIds.map((sid) => {
+                        const st = stations[sid];
+                        if (!st) return null;
+                        return (
+                          <option key={`from-${sid}`} value={sid}>
+                            {st.code}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <span className="mp-range-arrow">→</span>
+                    <select
+                      className="mp-select-input"
+                      value={effTo}
+                      onChange={(e) => setRangeToId(e.target.value)}
+                    >
+                      {orderedIds.map((sid) => {
+                        const st = stations[sid];
+                        if (!st) return null;
+                        return (
+                          <option key={`to-${sid}`} value={sid}>
+                            {st.code}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="mp-grade-pills">
+                    {GRADES.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`mp-grade-pill is-sm ${rangeGrade === g ? 'is-active' : ''}`}
+                        onClick={() => setRangeGrade(g)}
+                      >
+                        {t.grades[g]}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mp-range-actions">
+                    <button
+                      type="button"
+                      className="mp-btn-primary mp-range-apply-btn"
+                      disabled={effFrom === effTo}
+                      onClick={() =>
+                        setSegmentGradeRange(activeLine.id, effFrom, effTo, rangeGrade)
+                      }
+                    >
+                      {language === 'th' ? 'ใช้กับช่วงนี้' : 'Apply to range'}
+                    </button>
+                    <button
+                      type="button"
+                      className="mp-btn-ghost mp-range-all-btn"
+                      onClick={() =>
+                        setSegmentGradeRange(
+                          activeLine.id,
+                          orderedIds[0],
+                          orderedIds[orderedIds.length - 1],
+                          rangeGrade
+                        )
+                      }
+                    >
+                      {language === 'th' ? 'ทั้งสาย' : 'Whole line'}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="mp-seg-toggle-btn"
+                    onClick={() => setShowPerSegment((v) => !v)}
+                  >
+                    <span>
+                      {language === 'th'
+                        ? `ดูรายละเอียดรายช่วง (${realSegs.length})`
+                        : `Individual segments (${realSegs.length})`}
+                    </span>
+                    {showPerSegment ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  </button>
+
+                  {showPerSegment && (
+                    <div className="mp-segment-list">
+                      {realSegs.map((seg) => {
+                        const fromSt = stations[seg.fromStationId];
+                        const toSt = stations[seg.toStationId];
+                        if (!fromSt || !toSt) return null;
+                        const segDist = formatDistanceValue(
+                          polylineDistanceKm([
+                            fromSt.coordinates,
+                            ...seg.waypoints,
+                            toSt.coordinates,
+                          ]),
+                          distanceUnit
+                        );
+                        return (
+                          <div key={seg.id} className="mp-segment-item">
+                            <div className="mp-segment-route">
+                              <strong>
+                                {fromSt.code} → {toSt.code}
+                              </strong>
+                              <span>
+                                {segDist.toFixed(2)} {distUnitLabel}
+                                {seg.waypoints.length > 0
+                                  ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
+                                  : ''}
+                              </span>
+                            </div>
+                            <div className="mp-grade-pills">
+                              {GRADES.map((g) => (
+                                <button
+                                  key={g}
+                                  type="button"
+                                  className={`mp-grade-pill is-sm ${seg.grade === g ? 'is-active' : ''}`}
+                                  onClick={() => setSegmentGrade(activeLine.id, seg.id, g)}
+                                >
+                                  {t.grades[g]}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         ) : (
           <div className="mp-route-summary-list">

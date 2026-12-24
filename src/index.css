@@ -2096,11 +2096,16 @@ textarea {
 
 /* Operating Timetable Modal */
 .mp-tt-modal {
-  max-width: 680px;
+  max-width: 700px;
   width: 94vw;
 }
 
+.mp-tt-modal .mp-modal-head {
+  padding: 14px 20px;
+}
+
 .mp-tt-body {
+  padding: 16px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2415,6 +2420,101 @@ textarea {
   .mp-tt-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Compact Track Grade Range Selector */
+.mp-grade-range-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-grade-range-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-range-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s ease;
+}
+
+.mp-range-chip:hover {
+  border-color: var(--accent);
+}
+
+.mp-range-chip strong {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mp-range-chip-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.mp-range-selects {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-range-arrow {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.mp-range-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.mp-range-apply-btn {
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+.mp-range-all-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.mp-seg-toggle-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mp-seg-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
 }
 
 /* Brand Version Pill & TopBar Divider */
