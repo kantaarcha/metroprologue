@@ -14,7 +14,7 @@ import {
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { polylineDistanceKm } from '../utils/geometry';
+import { lineDistanceKm } from '../utils/geometry';
 import { computeNextDepartures } from '../utils/clock';
 import { TRANSLATIONS } from '../i18n/translations';
 import { PipeText } from './PipeText';
@@ -83,6 +83,16 @@ export function StationCard() {
       </div>
 
       <div className="mp-station-card-body">
+        <div className="mp-st-meta-strip">
+          <span>
+            {passingLines.length} {t.legend.lines} · {station.exits.length}{' '}
+            {language === 'th' ? 'ทางออก' : 'exits'} · {activeFacilities.length}{' '}
+            {language === 'th' ? 'สิ่งอำนวย' : 'fac.'}
+          </span>
+          <span className="mp-st-gps">
+            {station.coordinates[1].toFixed(4)}, {station.coordinates[0].toFixed(4)}
+          </span>
+        </div>
         <div className="mp-field-grid">
           <label className="mp-field">
             <span>{t.stationCard.code}</span>
@@ -158,14 +168,7 @@ export function StationCard() {
                 platform: '1',
                 doorSide: 'left' as DoorSide,
               };
-              let distKm = 0;
-              line.segments.forEach((seg) => {
-                if (seg.fromStationId === seg.toStationId) return;
-                const a = stations[seg.fromStationId];
-                const b = stations[seg.toStationId];
-                if (!a || !b) return;
-                distKm += polylineDistanceKm([a.coordinates, ...seg.waypoints, b.coordinates]);
-              });
+              const distKm = lineDistanceKm(line, stations);
               const deps = computeNextDepartures(line, distKm, clockMinutes, 3);
 
               return (

@@ -3,7 +3,7 @@ import {
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { polylineDistanceKm } from '../utils/geometry';
+import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -20,22 +20,7 @@ export function NetworkLegend() {
 
   const lineList = Object.values(lines);
   const stationList = Object.values(stations);
-
-  let totalKm = 0;
-  lineList.forEach((line) => {
-    line.segments.forEach((seg) => {
-      if (seg.fromStationId === seg.toStationId) return;
-      const fromSt = stations[seg.fromStationId];
-      const toSt = stations[seg.toStationId];
-      if (!fromSt || !toSt) return;
-      totalKm += polylineDistanceKm([
-        fromSt.coordinates,
-        ...seg.waypoints,
-        toSt.coordinates,
-      ]);
-    });
-  });
-
+  const totalKm = lineList.reduce((sum, line) => sum + lineDistanceKm(line, stations), 0);
   const distVal = formatDistanceValue(totalKm, distanceUnit);
   const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
 

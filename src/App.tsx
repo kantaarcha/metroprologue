@@ -9,6 +9,7 @@ import { MultiSelectBar } from './components/MultiSelectBar';
 import { SettingsModal } from './components/SettingsModal';
 import { FullscreenToolbar } from './components/FullscreenToolbar';
 import { WayfindingModal } from './components/WayfindingModal';
+import { ChangelogModal } from './components/ChangelogModal';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
 
@@ -77,6 +78,10 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         const s = useTransitStore.getState();
+        if (s.changelogOpen) {
+          s.setChangelogOpen(false);
+          return;
+        }
         if (s.wayfindingOpen) {
           s.setWayfindingOpen(false);
           return;
@@ -131,6 +136,7 @@ export function App() {
       </main>
       <SettingsModal />
       <WayfindingModal />
+      <ChangelogModal />
     </div>
   );
 }

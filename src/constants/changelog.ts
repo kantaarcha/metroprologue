@@ -1,0 +1,162 @@
+export const APP_VERSION = 'v0.6.9';
+export const CURRENT_PATCH = 'PATCH 6I';
+
+export interface PatchEntry {
+  patch: string;
+  version: string;
+  titleTh: string;
+  titleEn: string;
+  notesTh: string[];
+  notesEn: string[];
+}
+
+export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 6I',
+    version: 'v0.6.9',
+    titleTh: 'ระบบเสียง, เจาะลึกสาย/สถานี, หน้าอัปเดต & จัด TopBar ใหม่',
+    titleEn: 'Sound effects, deep line/station details, changelog & cleaner TopBar',
+    notesTh: [
+      'เพิ่มเสียง interact ด้วย Web Audio API (คลิก, วางสถานี, เชื่อม Hub, ปล่อยรถ, ลบ) พร้อมปุ่มปิด/เปิดเสียง',
+      'เพิ่มหน้าสรุปเจาะลึกสาย (ระยะทาง, เวลาวิ่งเฉลี่ย, Headway, สัดส่วนยกระดับ/ใต้ดิน, รายชื่อสถานีคลิกได้)',
+      'เปลี่ยนปุ่มดาวเทียมเป็น Dropdown แผนที่ฐาน (สว่าง / มืด / ดาวเทียม) และตัดปุ่มซ้ำซ้อนออก',
+      'เพิ่มหน้าข้อมูล Update Patch ให้เช็กเวอร์ชันและรายการเปลี่ยนแปลงย้อนหลังได้',
+    ],
+    notesEn: [
+      'Added Web Audio API sound effects (click, station place, interchange, dispatch, delete) with mute toggle',
+      'Added deep line analytics (travel time, headway, grade breakdown bar, clickable station list)',
+      'Replaced standalone Satellite & duplicate theme buttons with one clean Base Map dropdown',
+      'Added Update Patch changelog modal with full release history',
+    ],
+  },
+  {
+    patch: 'PATCH 6H',
+    version: 'v0.6.8',
+    titleTh: 'เวลาจำลอง 24 ชม., ขยายขบวน 30/สาย & Wayfinding Designer',
+    titleEn: '24h sim clock, 30/line (120 total) vehicle cap & Wayfinding Designer',
+    notesTh: [
+      'ขยายจำนวนรถสูงสุด 30 ขบวน/สาย (120 รวมทั้งแผนที่) พร้อมตัวนับรวมสด ๆ',
+      'เพิ่มเวลาจำลอง 00:00–24:00 และตารางเที่ยวรถถัดไปใน StationCard',
+      'เพิ่มตัวแก้ไขชานชาลา & ฝั่งประตูเปิด (ซ้าย/ขวา/ทั้งสองฝั่ง)',
+      'เพิ่มเครื่องมือออกแบบป้ายบอกทาง (BTS, MRT, SRT Aphiwat, LED Matrix) ส่งออก PNG ได้',
+    ],
+    notesEn: [
+      'Raised vehicle limit to 30 per line (120 global cap) with live counter',
+      'Added 00:00–24:00 sim clock and estimated next departures inside StationCard',
+      'Added platform number & door side editor per line',
+      'Added Wayfinding Sign Designer modal with 4 themes and PNG export',
+    ],
+  },
+  {
+    patch: 'PATCH 6G',
+    version: 'v0.6.7',
+    titleTh: 'ปรับระยะลูกศร Dropdown ทุกกล่อง',
+    titleEn: 'Uniform padded custom chevrons on all dropdowns',
+    notesTh: [
+      'เปลี่ยนลูกศร select ทุกกล่องให้รองรับ Light/Dark และเว้นระยะจากขอบขวาสบายตา',
+    ],
+    notesEn: ['Standardized padded SVG chevrons across every select input'],
+  },
+  {
+    patch: 'PATCH 6F',
+    version: 'v0.6.6',
+    titleTh: 'รองรับตัวคั่น | เพื่อขึ้นบรรทัดใหม่',
+    titleEn: 'Manual pipe (|) line breaks across labels & UI',
+    notesTh: ['พิมพ์เครื่องหมาย | ในชื่อสถานี, ชื่อสาย หรือทางออก เพื่อตัดบรรทัดได้เอง'],
+    notesEn: ['Type | anywhere in station names, line names, or exits for manual breaks'],
+  },
+  {
+    patch: 'PATCH 6E',
+    version: 'v0.6.5',
+    titleTh: 'ประเภทย่อย (BTS/MRT/ARL/BRT) & แก้ไขได้เกือบทุกอย่าง',
+    titleEn: 'System sub-types (BTS/MRT/ARL/BRT) & full line editor',
+    notesTh: [
+      'เพิ่มแท็กระบบ/ประเภทย่อยแยกในแต่ละหมวด พร้อมพรีเซ็ตและพิมพ์เองได้',
+      'ถอดการตัดข้อความด้วย ... ออก ให้แสดงชื่อเต็มแบบเป็นธรรมชาติ',
+    ],
+    notesEn: [
+      'Added system/sub-type presets & custom tags inside each transit mode',
+      'Removed awkward ellipsis truncation so full Thai/English names wrap cleanly',
+    ],
+  },
+  {
+    patch: 'PATCH 6D',
+    version: 'v0.6.4',
+    titleTh: 'โหมดแผนที่เต็มจอ (Fullscreen) พร้อมแถบเครื่องมือลอย',
+    titleEn: 'Fullscreen map mode with floating editing toolbar',
+    notesTh: ['เข้าโหมดเต็มจอได้โดยยังสร้าง แก้ไข และลบสาย/สถานีได้ครบ'],
+    notesEn: ['Full-viewport map with floating tools and overlay drawers'],
+  },
+  {
+    patch: 'PATCH 6C',
+    version: 'v0.6.3',
+    titleTh: 'เพิ่มโหมดท้องถิ่นไทย (รถสองแถว, รถแดง, รถกระป๋อง, รถป๊อป)',
+    titleEn: 'Thai local modes: Songthaew, Red Truck, Subaru, Pop Bus',
+    notesTh: ['ขยายเป็น 10 โหมดขนส่งพร้อมไอคอนและรูปทรงรถวิ่งแยกชัดเจน'],
+    notesEn: ['Expanded to 10 transit modes with shared ModeIcon component'],
+  },
+  {
+    patch: 'PATCH 6B',
+    version: 'v0.6.2',
+    titleTh: 'มุมมองแผนที่ดาวเทียม (Esri Satellite)',
+    titleEn: 'Esri Satellite imagery view & balanced labels',
+    notesTh: ['เพิ่มแผนที่ดาวเทียมฟรี ยก Legend พ้นปุ่ม i และจัดบรรทัดป้ายชื่อสมดุล'],
+    notesEn: ['Added Esri World Imagery, lifted legend above attribution, balanced label wrap'],
+  },
+  {
+    patch: 'PATCH 6A',
+    version: 'v0.6.1',
+    titleTh: 'Undo/Redo (Ctrl+Z) & แยก Bundle ด้วย manualChunks',
+    titleEn: 'Undo/Redo history & Vite code-splitting',
+    notesTh: ['ย้อนกลับได้สูงสุด 40 สเตป และลดขนาดไฟล์แอปหลักเหลือ ~92 kB'],
+    notesEn: ['Added 40-step Undo/Redo history and split maplibre/react chunks'],
+  },
+  {
+    patch: 'PATCH 5B',
+    version: 'v0.5.2',
+    titleTh: 'โลโก้รถไฟฟ้า+ปักหมุด, AnimatedNumber & หน้าตั้งค่าผู้ใช้',
+    titleEn: 'Transparent logo, animated counters & User/Settings modal',
+    notesTh: ['เพิ่มโลโก้ SVG โปร่งใส ตัวเลขไหลลื่น และเลือกหน่วย km/mi หรือ km/h/mph'],
+    notesEn: ['Added transparent SVG brand logo, easing stats, and unit settings'],
+  },
+  {
+    patch: 'PATCH 5A',
+    version: 'v0.5.1',
+    titleTh: 'Legend, ป้ายชื่อ 2 ภาษาอัจฉริยะ, สิ่งอำนวยความสะดวก & Multi-select',
+    titleEn: 'Legend, smart bilingual LOD labels, facilities & multi-select',
+    notesTh: ['เพิ่ม Shift+คลิก เลือกหลายสถานี และถามยืนยันก่อนลบสาย/สถานี'],
+    notesEn: ['Added Shift+Click multi-select, facility chips, and delete confirmations'],
+  },
+  {
+    patch: 'PATCH 4A',
+    version: 'v0.4.0',
+    titleTh: 'Export PNG, Export/Import JSON & ปุ่มลัดจังหวัด',
+    titleEn: 'PNG export, JSON schema v1 & Thai city quick-jump',
+    notesTh: ['ส่งออกภาพแผนที่คมชัดโดยซ่อน Waypoint อัตโนมัติ'],
+    notesEn: ['Direct Canvas PNG export without waypoints and v1 JSON save/load'],
+  },
+  {
+    patch: 'PATCH 3A',
+    version: 'v0.3.0',
+    titleTh: 'รถ/เรือวิ่งจริง, ฟิลเตอร์แยกโหมด & เส้นโค้ง Smooth',
+    titleEn: 'Live vehicles, mode filters & smooth Catmull-Rom curves',
+    notesTh: ['รถวิ่งไปกลับตามเส้นทางและ Waypoint ปรับ Play/Pause และความเร็วได้'],
+    notesEn: ['Animated ping-pong vehicles along waypoints with ferry flags'],
+  },
+  {
+    patch: 'PATCH 2A',
+    version: 'v0.2.0',
+    titleTh: 'ระดับทาง, RouteInspector, StationCard & ทางออก',
+    titleEn: 'Track grades, RouteInspector, StationCard & custom exits',
+    notesTh: ['แยกระดับยกระดับ/พื้นดิน/ใต้ดิน และป้าย Auto-Interchange'],
+    notesEn: ['Elevated/at-grade/underground styling, hub badges, and exit editor'],
+  },
+  {
+    patch: 'PATCH 1A',
+    version: 'v0.1.0',
+    titleTh: 'แผนที่เปล่ากรุงเทพฯ, วาดสาย & Waypoint',
+    titleEn: 'Empty Bangkok MapLibre canvas, line drawing & waypoints',
+    notesTh: ['โครงโปรเจกต์เริ่มต้น พร้อมบันทึกอัตโนมัติลง LocalStorage'],
+    notesEn: ['Initial Vite + React + MapLibre GL JS transit sandbox'],
+  },
+];

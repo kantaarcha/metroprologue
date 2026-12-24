@@ -1,9 +1,10 @@
 import { ArrowLeft, Flag, Layers } from 'lucide-react';
 import {
   getLineStationIds,
+  getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { polylineDistanceKm } from '../utils/geometry';
+import { lineDistanceKm, polylineDistanceKm } from '../utils/geometry';
 import {
   formatDistanceValue,
   formatSpeed,
@@ -34,6 +35,7 @@ export function RouteInspector() {
   const speedUnit = useTransitStore((s) => s.speedUnit);
 
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
   const updateLine = useTransitStore((s) => s.updateLine);
@@ -51,16 +53,86 @@ export function RouteInspector() {
     : undefined;
   const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
 
-  const computeLineDistance = (line: TransitLine): number => {
-    let totalKm = 0;
-    line.segments.forEach((seg) => {
-      if (seg.fromStationId === seg.toStationId) return;
-      const fromSt = stations[seg.fromStationId];
-      const toSt = stations[seg.toStationId];
-      if (!fromSt || !toSt) return;
-      totalKm += polylineDistanceKm([fromSt.coordinates, ...seg.waypoints, toSt.coordinates]);
-    });
-    return formatDistanceValue(totalKm, distanceUnit);
+  const computeLineDistance = (line: TransitLine): number =>
+    formatDistanceValue(lineDistanceKm(line, stations), distanceUnit);
+
+  const renderActiveLineAnalytics = (line: TransitLine) => {
+    const stationIds = getLineStationIds(line);
+    const totalKm = lineDistanceKm(line, stations);
+    const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
+    const travelMin = totalKm > 0 ? Math.max(1, Math.round((totalKm / speedKmh) * 60)) : 0;
+    const vehicles = line.vehicleCount ?? 2;
+    const roundTripMin = Math.max(6, ((Math.max(1, totalKm) * 2) / speedKmh) * 60);
+    const headwayMin = vehicles > 0 ? Math.max(2, Math.round(roundTripMin / vehicles)) : 0;
+    const hubsOnLine = stationIds.filter(
+      (id) => getLinesPassingStation(lines, id).length >= 2
+    ).length;
+    const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
+    const totalWaypoints = realSegs.reduce((s, seg) => s + seg.waypoints.length, 0);
+    const elCount = realSegs.filter((s) => s.grade === 'elevated').length;
+    const agCount = realSegs.filter((s) => s.grade === 'at-grade').length;
+    const ugCount = realSegs.filter((s) => s.grade === 'underground').length;
+    const segTotal = Math.max(1, realSegs.length);
+
+    return (
+      <div className="mp-control-block mp-analytics-card">
+        <div className="mp-analytics-grid">
+          <div className="mp-stat-box">
+            <span className="mp-stat-num">{stationIds.length}</span>
+            <span className="mp-stat-lbl">{t.sidebar.stationsCount}</span>
+          </div>
+          <div className="mp-stat-box">
+            <span className="mp-stat-num">{hubsOnLine}</span>
+            <span className="mp-stat-lbl">{t.legend.hubs}</span>
+          </div>
+          <div className="mp-stat-box">
+            <span className="mp-stat-num">{travelMin > 0 ? `${travelMin}m` : '—'}</span>
+            <span className="mp-stat-lbl">{language === 'th' ? 'เวลาเดินทาง' : 'Travel'}</span>
+          </div>
+          <div className="mp-stat-box">
+            <span className="mp-stat-num">{headwayMin > 0 ? `${headwayMin}m` : '—'}</span>
+            <span className="mp-stat-lbl">{language === 'th' ? 'ความถี่' : 'Headway'}</span>
+          </div>
+        </div>
+        {realSegs.length > 0 && (
+          <div className="mp-grade-bar-visual" title={`Elevated ${elCount} · At-grade ${agCount} · Underground ${ugCount}`}>
+            {elCount > 0 && (
+              <span className="mp-gb-el" style={{ width: `${(elCount / segTotal) * 100}%` }} />
+            )}
+            {agCount > 0 && (
+              <span className="mp-gb-ag" style={{ width: `${(agCount / segTotal) * 100}%` }} />
+            )}
+            {ugCount > 0 && (
+              <span className="mp-gb-ug" style={{ width: `${(ugCount / segTotal) * 100}%` }} />
+            )}
+          </div>
+        )}
+        <div className="mp-analytics-foot">
+          <span>
+            {totalWaypoints} {t.inspector.waypointsCount}
+          </span>
+          {stationIds.length > 0 && (
+            <div className="mp-st-seq">
+              {stationIds.map((sid) => {
+                const st = stations[sid];
+                if (!st) return null;
+                return (
+                  <button
+                    key={sid}
+                    type="button"
+                    className="mp-seq-chip"
+                    onClick={() => setSelectedStationId(sid)}
+                    title={`${st.code} · ${st.nameTh}`}
+                  >
+                    {st.code}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -132,6 +204,8 @@ export function RouteInspector() {
                 </div>
               </div>
             </div>
+
+            {renderActiveLineAnalytics(activeLine)}
 
             {/* Full Editable Line Details */}
             <div className="mp-control-block">

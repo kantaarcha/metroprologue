@@ -1,18 +1,19 @@
-import { Globe, Moon, Ruler, Sun, User, X } from 'lucide-react';
+import { Globe, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { polylineDistanceKm } from '../utils/geometry';
+import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { TRANSLATIONS } from '../i18n/translations';
+import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { AnimatedNumber } from './AnimatedNumber';
 
 export function SettingsModal() {
   const settingsOpen = useTransitStore((s) => s.settingsOpen);
   const language = useTransitStore((s) => s.language);
-  const theme = useTransitStore((s) => s.theme);
   const mapStyle = useTransitStore((s) => s.mapStyle);
+  const soundEnabled = useTransitStore((s) => s.soundEnabled);
   const userName = useTransitStore((s) => s.userName);
   const userRole = useTransitStore((s) => s.userRole);
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
@@ -21,12 +22,13 @@ export function SettingsModal() {
   const stations = useTransitStore((s) => s.stations);
 
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
+  const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
   const setUserProfile = useTransitStore((s) => s.setUserProfile);
   const setDistanceUnit = useTransitStore((s) => s.setDistanceUnit);
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
   const setLanguage = useTransitStore((s) => s.setLanguage);
-  const toggleTheme = useTransitStore((s) => s.toggleTheme);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
+  const toggleSound = useTransitStore((s) => s.toggleSound);
 
   if (!settingsOpen) return null;
 
@@ -36,18 +38,7 @@ export function SettingsModal() {
   const hubCount = stationList.filter(
     (st) => getLinesPassingStation(lines, st.id).length >= 2
   ).length;
-
-  let totalKm = 0;
-  lineList.forEach((line) => {
-    line.segments.forEach((seg) => {
-      if (seg.fromStationId === seg.toStationId) return;
-      const fromSt = stations[seg.fromStationId];
-      const toSt = stations[seg.toStationId];
-      if (!fromSt || !toSt) return;
-      totalKm += polylineDistanceKm([fromSt.coordinates, ...seg.waypoints, toSt.coordinates]);
-    });
-  });
-
+  const totalKm = lineList.reduce((sum, line) => sum + lineDistanceKm(line, stations), 0);
   const distVal = formatDistanceValue(totalKm, distanceUnit);
   const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
 
@@ -180,7 +171,7 @@ export function SettingsModal() {
             </div>
           </section>
 
-          {/* Appearance */}
+          {/* Appearance & Audio */}
           <section className="mp-modal-section">
             <div className="mp-section-head">
               <Globe size={14} />
@@ -232,13 +223,40 @@ export function SettingsModal() {
               </div>
             </div>
             <div className="mp-setting-row">
-              <span>{theme === 'light' ? t.tools.lightMode : t.tools.darkMode}</span>
-              <button type="button" className="mp-icon-btn" onClick={toggleTheme}>
-                {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-                <span>{theme === 'light' ? t.tools.darkMode : t.tools.lightMode}</span>
+              <span>{language === 'th' ? 'เสียงเอฟเฟกต์' : 'Sound Effects'}</span>
+              <button
+                type="button"
+                className={`mp-icon-btn ${soundEnabled ? 'is-on' : ''}`}
+                onClick={toggleSound}
+              >
+                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                <span>
+                  {soundEnabled
+                    ? language === 'th'
+                      ? 'เปิดเสียง'
+                      : 'On'
+                    : language === 'th'
+                      ? 'ปิดเสียง'
+                      : 'Muted'}
+                </span>
               </button>
             </div>
           </section>
+
+          <button
+            type="button"
+            className="mp-btn-ghost mp-cl-open-btn"
+            onClick={() => {
+              setSettingsOpen(false);
+              setChangelogOpen(true);
+            }}
+          >
+            <Sparkles size={14} />
+            <span>
+              {language === 'th' ? 'ประวัติการอัปเดต' : 'Update Patches'} ·{' '}
+              {CURRENT_PATCH} ({APP_VERSION})
+            </span>
+          </button>
 
           <div className="mp-local-notice">{t.settings.localNotice}</div>
         </div>

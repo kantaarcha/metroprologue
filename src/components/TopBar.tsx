@@ -8,28 +8,29 @@ import {
   FolderDown,
   GitBranch,
   ImageDown,
+  Layers,
   MapPin,
   Maximize2,
-  Moon,
   MousePointer2,
   PanelRight,
   Pause,
   Play,
   PlusCircle,
   Redo2,
-  Satellite,
   Settings,
-  Sun,
   Undo2,
   Upload,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
 import { CITY_PRESETS } from '../constants/places';
+import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
 import { flyToLocation, getMapInstance } from '../utils/mapBridge';
 import { formatClockHHMM } from '../utils/clock';
-import type { ToolMode, TransitProjectData } from '../types/transit';
+import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
 export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -39,7 +40,6 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const [clockOpen, setClockOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
-  const theme = useTransitStore((s) => s.theme);
   const mapStyle = useTransitStore((s) => s.mapStyle);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
@@ -47,10 +47,10 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const soundEnabled = useTransitStore((s) => s.soundEnabled);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
-  const toggleTheme = useTransitStore((s) => s.toggleTheme);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
@@ -59,6 +59,8 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
   const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
+  const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
+  const toggleSound = useTransitStore((s) => s.toggleSound);
   const importProjectData = useTransitStore((s) => s.importProjectData);
   const undo = useTransitStore((s) => s.undo);
   const redo = useTransitStore((s) => s.redo);
@@ -126,9 +128,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
       const text = await file.text();
       const parsed = JSON.parse(text);
       const ok = importProjectData(parsed);
-      if (!ok) {
-        window.alert(t.tools.importError);
-      }
+      if (!ok) window.alert(t.tools.importError);
     } catch {
       window.alert(t.tools.importError);
     } finally {
@@ -138,21 +138,31 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
 
   const handleJumpCity = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const city = CITY_PRESETS.find((c) => c.id === e.target.value);
-    if (city) {
-      flyToLocation(city.center, city.zoom);
-    }
+    if (city) flyToLocation(city.center, city.zoom);
   };
 
   return (
     <header className="mp-topbar">
+      {/* Left: Brand + Version pill */}
       <div className="mp-brand">
         <img src="/logo.svg" alt="metroprologue" className="mp-brand-logo" />
         <div>
-          <div className="mp-brand-title">{t.appName}</div>
+          <div className="mp-brand-row">
+            <span className="mp-brand-title">{t.appName}</span>
+            <button
+              type="button"
+              className="mp-ver-pill"
+              onClick={() => setChangelogOpen(true)}
+              title={CURRENT_PATCH}
+            >
+              {APP_VERSION}
+            </button>
+          </div>
           <div className="mp-brand-sub">{t.tagline}</div>
         </div>
       </div>
 
+      {/* Center: Core Editing Tools */}
       <div className="mp-tool-group" role="group" aria-label="Map tools">
         {tools.map((tool) => (
           <button
@@ -168,6 +178,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
         ))}
       </div>
 
+      {/* Right: Organized Map, Sim & System Controls */}
       <div className="mp-topbar-actions">
         <div className="mp-city-select-wrap mp-hide-md" title={t.tools.jumpCity}>
           <MapPin size={14} />
@@ -185,6 +196,22 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           </select>
         </div>
 
+        <div className="mp-city-select-wrap" title={t.tools.mapStyleLabel}>
+          <Layers size={14} />
+          <select
+            className="mp-city-select"
+            value={mapStyle}
+            onChange={(e) => setMapStyle(e.target.value as MapStyle)}
+            aria-label={t.tools.mapStyleLabel}
+          >
+            <option value="light">{t.tools.lightMode}</option>
+            <option value="dark">{t.tools.darkMode}</option>
+            <option value="satellite">{t.tools.satelliteMode}</option>
+          </select>
+        </div>
+
+        <div className="mp-tb-divider mp-hide-sm" />
+
         <div className="mp-sim-control">
           <button
             type="button"
@@ -196,7 +223,7 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           </button>
           <input
             type="range"
-            className="mp-speed-slider mp-hide-sm"
+            className="mp-speed-slider mp-hide-md"
             min={0.5}
             max={4}
             step={0.5}
@@ -204,7 +231,6 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
             title={`${t.tools.speed}: ${simSpeed}x`}
           />
-          <span className="mp-speed-label mp-hide-sm">{simSpeed}x</span>
         </div>
 
         <div className="mp-dropdown-wrap" ref={clockRef}>
@@ -243,6 +269,8 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             </div>
           )}
         </div>
+
+        <div className="mp-tb-divider mp-hide-sm" />
 
         <button
           type="button"
@@ -320,6 +348,15 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
           <PanelRight size={16} />
         </button>
 
+        <button
+          type="button"
+          className={`mp-icon-btn ${soundEnabled ? 'is-on' : ''}`}
+          onClick={toggleSound}
+          title={soundEnabled ? 'Mute sound' : 'Unmute sound'}
+        >
+          {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+        </button>
+
         {onEnterFullscreen && (
           <button
             type="button"
@@ -330,24 +367,6 @@ export function TopBar({ onEnterFullscreen }: { onEnterFullscreen?: () => void }
             <Maximize2 size={15} />
           </button>
         )}
-
-        <button
-          type="button"
-          className={`mp-icon-btn ${mapStyle === 'satellite' ? 'is-on' : ''}`}
-          onClick={() => setMapStyle(mapStyle === 'satellite' ? theme : 'satellite')}
-          title={t.tools.satelliteMode}
-        >
-          <Satellite size={16} />
-        </button>
-
-        <button
-          type="button"
-          className="mp-icon-btn"
-          onClick={toggleTheme}
-          title={theme === 'light' ? t.tools.darkMode : t.tools.lightMode}
-        >
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
 
         <button
           type="button"

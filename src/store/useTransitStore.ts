@@ -17,6 +17,7 @@ import {
   type TransitLine,
   type TransitMode,
 } from '../types/transit';
+import { sfx } from '../utils/sound';
 
 function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -84,6 +85,8 @@ interface TransitState {
   simSpeed: number;
   clockMinutes: number;
   wayfindingOpen: boolean;
+  changelogOpen: boolean;
+  soundEnabled: boolean;
   modeFilters: Record<TransitMode, boolean>;
   activeLineId: string | null;
   selectedStationId: string | null;
@@ -123,6 +126,8 @@ interface TransitState {
   setClockMinutes: (minutes: number) => void;
   advanceClock: (deltaMinutes: number) => void;
   setWayfindingOpen: (open: boolean) => void;
+  setChangelogOpen: (open: boolean) => void;
+  toggleSound: () => void;
   toggleModeFilter: (mode: TransitMode) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
@@ -332,6 +337,8 @@ export const useTransitStore = create<TransitState>()(
       simSpeed: 1,
       clockMinutes: 480,
       wayfindingOpen: false,
+      changelogOpen: false,
+      soundEnabled: true,
       modeFilters: { ...DEFAULT_MODE_FILTERS },
       activeLineId: null,
       selectedStationId: null,
@@ -359,16 +366,30 @@ export const useTransitStore = create<TransitState>()(
           };
         }),
       setMapStyle: (mapStyle) =>
-        set((s) => ({
-          mapStyle,
-          theme: mapStyle === 'satellite' ? s.theme : mapStyle,
-        })),
-      setToolMode: (toolMode) => set({ toolMode }),
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return {
+            mapStyle,
+            theme: mapStyle === 'satellite' ? s.theme : mapStyle,
+          };
+        }),
+      setToolMode: (toolMode) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return { toolMode };
+        }),
       setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
       toggleLegendOpen: () => set((s) => ({ legendOpen: !s.legendOpen })),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      setChangelogOpen: (changelogOpen) => set({ changelogOpen }),
+      toggleSound: () =>
+        set((s) => {
+          const next = !s.soundEnabled;
+          if (next) sfx.click();
+          return { soundEnabled: next };
+        }),
       setIsFullscreen: (isFullscreen) =>
         set((s) => ({
           isFullscreen,
@@ -380,7 +401,15 @@ export const useTransitStore = create<TransitState>()(
       setUserProfile: (userName, userRole) => set({ userName, userRole }),
       setDistanceUnit: (distanceUnit) => set({ distanceUnit }),
       setSpeedUnit: (speedUnit) => set({ speedUnit }),
-      togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
+      togglePlaying: () =>
+        set((s) => {
+          const next = !s.isPlaying;
+          if (s.soundEnabled) {
+            if (next) sfx.dispatch();
+            else sfx.click();
+          }
+          return { isPlaying: next };
+        }),
       setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
       setClockMinutes: (minutes) =>
         set({ clockMinutes: ((minutes % 1440) + 1440) % 1440 }),
@@ -419,6 +448,7 @@ export const useTransitStore = create<TransitState>()(
       undo: () =>
         set((s) => {
           if (s.past.length === 0) return s;
+          if (s.soundEnabled) sfx.undo();
           const previous = s.past[s.past.length - 1];
           const nextPast = s.past.slice(0, -1);
           const nextFuture = [cloneSnapshot(s.stations, s.lines), ...s.future].slice(
@@ -514,6 +544,7 @@ export const useTransitStore = create<TransitState>()(
       deleteLine: (lineId) => {
         set((s) => {
           if (!s.lines[lineId]) return s;
+          if (s.soundEnabled) sfx.delete();
           const nextLines = { ...s.lines };
           delete nextLines[lineId];
 
@@ -646,20 +677,23 @@ export const useTransitStore = create<TransitState>()(
           state.defaultGrade
         );
 
-        set((s) => ({
-          past: pushPast(s.past, s.stations, s.lines),
-          future: [],
-          stations: { ...s.stations, [stationId]: newStation },
-          lines: {
-            ...s.lines,
-            [activeLine.id]: {
-              ...activeLine,
-              segments: nextSegments,
+        set((s) => {
+          if (s.soundEnabled) sfx.placeStation();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: { ...s.stations, [stationId]: newStation },
+            lines: {
+              ...s.lines,
+              [activeLine.id]: {
+                ...activeLine,
+                segments: nextSegments,
+              },
             },
-          },
-          selectedStationId: stationId,
-          selectedStationIds: [stationId],
-        }));
+            selectedStationId: stationId,
+            selectedStationIds: [stationId],
+          };
+        });
 
         return newStation;
       },
@@ -678,19 +712,22 @@ export const useTransitStore = create<TransitState>()(
         );
         if (nextSegments === activeLine.segments) return;
 
-        set((s) => ({
-          past: pushPast(s.past, s.stations, s.lines),
-          future: [],
-          lines: {
-            ...s.lines,
-            [activeLine.id]: {
-              ...activeLine,
-              segments: nextSegments,
+        set((s) => {
+          if (s.soundEnabled) sfx.interchange();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            lines: {
+              ...s.lines,
+              [activeLine.id]: {
+                ...activeLine,
+                segments: nextSegments,
+              },
             },
-          },
-          selectedStationId: stationId,
-          selectedStationIds: [stationId],
-        }));
+            selectedStationId: stationId,
+            selectedStationIds: [stationId],
+          };
+        });
       },
 
       moveStation: (stationId, coordinates) => {
@@ -847,6 +884,7 @@ export const useTransitStore = create<TransitState>()(
       deleteStation: (stationId) => {
         set((s) => {
           if (!s.stations[stationId]) return s;
+          if (s.soundEnabled) sfx.delete();
           const { nextStations, nextLines } = removeStationsFromState(
             s.stations,
             s.lines,
@@ -909,6 +947,7 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           const line = s.lines[lineId];
           if (!line) return s;
+          if (s.soundEnabled) sfx.waypoint();
           const segments = line.segments.map((seg) => {
             if (seg.id !== segmentId) return seg;
             const waypoints = [...seg.waypoints];
@@ -958,6 +997,7 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           const line = s.lines[lineId];
           if (!line) return s;
+          if (s.soundEnabled) sfx.delete();
           const segments = line.segments.map((seg) => {
             if (seg.id !== segmentId) return seg;
             const waypoints = seg.waypoints.filter((_, idx) => idx !== waypointIndex);
@@ -1018,6 +1058,7 @@ export const useTransitStore = create<TransitState>()(
         language: state.language,
         theme: state.theme,
         mapStyle: state.mapStyle,
+        soundEnabled: state.soundEnabled,
         defaultGrade: state.defaultGrade,
         showWaypoints: state.showWaypoints,
         rightPanelOpen: state.rightPanelOpen,

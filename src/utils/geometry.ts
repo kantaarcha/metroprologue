@@ -1,4 +1,4 @@
-import type { LngLat } from '../types/transit';
+import type { LngLat, TransitLine } from '../types/transit';
 
 /**
  * Given a polyline of points [from, ...waypoints, to] and a clicked point P,
@@ -143,5 +143,21 @@ export function samplePolylineAt(
 
   return { coord: points[points.length - 1], bearing: 0 };
 }
+
+export function lineDistanceKm(
+  line: TransitLine,
+  stations: Record<string, { coordinates: LngLat }>
+): number {
+  let total = 0;
+  line.segments.forEach((seg) => {
+    if (seg.fromStationId === seg.toStationId) return;
+    const fromSt = stations[seg.fromStationId];
+    const toSt = stations[seg.toStationId];
+    if (!fromSt || !toSt) return;
+    total += polylineDistanceKm([fromSt.coordinates, ...seg.waypoints, toSt.coordinates]);
+  });
+  return total;
+}
+
 
 
