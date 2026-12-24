@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.20.0';
-export const CURRENT_PATCH = 'PATCH 20A';
+export const APP_VERSION = 'v0.20.1';
+export const CURRENT_PATCH = 'PATCH 20B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 20B',
+    version: 'v0.20.1',
+    titleTh: 'แก้สีธีมการ์ด Cloud Sync & อนุญาตโดเมน metroprologue.vercel.app ใน Firebase Auth',
+    titleEn: 'Fix Cloud Sync card theme surface & authorize Vercel domain in Firebase Auth',
+    notesTh: [
+      'เปลี่ยนสีพื้นหลังการ์ด Cloud Sync จากตัวแปรที่ไม่มีอยู่ (--bg-panel) มาเป็น --bg-surface-solid เพื่อให้ตรงกับธีมสว่าง/มืดจริงของเว็บ ไม่โปร่งทะลุฉากหลังสีเข้ม',
+      'เพิ่มโดเมน https://metroprologue.vercel.app เข้าในรายการ Authorized Domains ของ Firebase Auth เพื่อให้เข้าสู่ระบบด้วย Google บน Vercel และ iPad ได้ทันที',
+      'ปรับข้อความแจ้งเตือนเมื่อล็อกอินไม่สำเร็จให้แสดงรหัสสาเหตุชัดเจนขึ้น',
+    ],
+    notesEn: [
+      'Switched CloudSyncModal card background from undefined --bg-panel to --bg-surface-solid so it cleanly follows light and dark themes',
+      'Authorized https://metroprologue.vercel.app in Firebase Auth so Google Sign-In works seamlessly on Vercel and iPad',
+      'Improved sign-in error messages to surface the exact Firebase error code when needed',
+    ],
+  },
   {
     patch: 'PATCH 20A',
     version: 'v0.20.0',

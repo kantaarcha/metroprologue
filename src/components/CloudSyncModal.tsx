@@ -157,17 +157,23 @@ export function CloudSyncModal({
       if (
         isEmbedded ||
         code === 'auth/popup-blocked' ||
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/cancelled-popup-request' ||
-        code === 'auth/unauthorized-domain'
+        code === 'auth/cancelled-popup-request'
       ) {
         setShowBrowserLink(true);
       }
-      setErrorMsg(
-        language === 'th'
-          ? 'ไม่สามารถเปิดหน้าต่างเข้าสู่ระบบได้ ลองเปิดเว็บในแท็บเบราว์เซอร์ใหม่แล้วกดอีกครั้ง'
-          : 'Could not complete sign-in popup. Try opening this app in a standalone browser tab.'
-      );
+      if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          language === 'th'
+            ? `โดเมน ${window.location.hostname} ยังไม่ได้รับอนุญาตใน Firebase Auth กรุณารอ ~60 วินาทีแล้วรีเฟรชหน้าเว็บ`
+            : `Domain ${window.location.hostname} is not yet authorized in Firebase Auth. Please wait ~60s and reload.`
+        );
+      } else {
+        setErrorMsg(
+          language === 'th'
+            ? `ไม่สามารถเข้าสู่ระบบได้ (${code || 'error'}) กรุณาลองอีกครั้งหรือเปิดในแท็บเบราว์เซอร์ใหม่`
+            : `Could not sign in (${code || 'error'}). Please retry or open in a standalone browser tab.`
+        );
+      }
     } finally {
       setBusy(false);
     }

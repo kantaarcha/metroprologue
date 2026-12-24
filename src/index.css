@@ -5390,7 +5390,7 @@ button.mp-wf-pill:hover {
 
 .mp-cloud-card {
   width: min(440px, 92vw);
-  background: var(--bg-panel, #ffffff);
+  background: var(--bg-surface-solid);
   color: var(--text-primary);
   border: 1px solid var(--border);
   border-radius: 16px;
