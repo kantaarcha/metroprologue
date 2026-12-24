@@ -30,7 +30,7 @@ import {
   stripPipeBreaks,
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { isServiceOperating } from '../utils/clock';
+import { isServiceOperating, isStationOpenAt } from '../utils/clock';
 import { sfx } from '../utils/sound';
 
 const SATELLITE_STYLE: maplibregl.StyleSpecification = {
@@ -73,6 +73,7 @@ const LINES_HIT_LAYER_ID = 'transit-lines-hit-layer';
 const TRANSFERS_SOURCE_ID = 'transit-transfers-source';
 const TRANSFERS_CASING_ID = 'transit-transfers-casing';
 const TRANSFERS_LAYER_ID = 'transit-transfers-layer';
+const TRANSFERS_HIT_LAYER_ID = 'transit-transfers-hit-layer';
 
 function buildFullLinePolyline(
   line: TransitLine,
@@ -137,7 +138,13 @@ function buildLinesGeoJSON(
 }
 
 function buildTransfersGeoJSON(
-  transfers: Array<{ id: string; stationAId: string; stationBId: string; linkType: string }>,
+  transfers: Array<{
+    id: string;
+    stationAId: string;
+    stationBId: string;
+    linkType: string;
+    waypoints?: LngLat[];
+  }>,
   stations: Record<string, { coordinates: LngLat }>,
   lines: Record<string, TransitLine>,
   modeFilters: Record<TransitMode, boolean>
@@ -159,7 +166,7 @@ function buildTransfersGeoJSON(
       properties: { id: tr.id, linkType: tr.linkType },
       geometry: {
         type: 'LineString',
-        coordinates: [a.coordinates, b.coordinates],
+        coordinates: [a.coordinates, ...(tr.waypoints ?? []), b.coordinates],
       },
     });
   });
@@ -327,6 +334,20 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       theme === 'dark' ? '#f8fafc' : '#0f172a'
     );
   }
+
+  if (!map.getLayer(TRANSFERS_HIT_LAYER_ID)) {
+    map.addLayer({
+      id: TRANSFERS_HIT_LAYER_ID,
+      type: 'line',
+      source: TRANSFERS_SOURCE_ID,
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#000000',
+        'line-width': 18,
+        'line-opacity': 0,
+      },
+    });
+  }
 }
 
 interface LabelBox {
@@ -370,6 +391,7 @@ export function TransitMap() {
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const transfers = useTransitStore((s) => s.transfers);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const selectedStationIds = useTransitStore((s) => s.selectedStationIds);
 
@@ -423,7 +445,8 @@ export function TransitMap() {
         !map.getLayer(AT_GRADE_LAYER_ID) ||
         !map.getLayer(ELEVATED_LAYER_ID) ||
         !map.getSource(TRANSFERS_SOURCE_ID) ||
-        !map.getLayer(TRANSFERS_LAYER_ID)
+        !map.getLayer(TRANSFERS_LAYER_ID) ||
+        !map.getLayer(TRANSFERS_HIT_LAYER_ID)
       ) {
         syncSourceData();
       }
@@ -450,33 +473,64 @@ export function TransitMap() {
       }
 
       if (state.toolMode === 'waypoint') {
-        const hitFeatures = map.queryRenderedFeatures(e.point, {
-          layers: map.getLayer(LINES_HIT_LAYER_ID) ? [LINES_HIT_LAYER_ID] : [],
-        });
+        const layersToHit: string[] = [];
+        if (map.getLayer(LINES_HIT_LAYER_ID)) layersToHit.push(LINES_HIT_LAYER_ID);
+        if (map.getLayer(TRANSFERS_HIT_LAYER_ID)) layersToHit.push(TRANSFERS_HIT_LAYER_ID);
+        const hitFeatures =
+          layersToHit.length > 0
+            ? map.queryRenderedFeatures(e.point, { layers: layersToHit })
+            : [];
         if (hitFeatures.length > 0) {
-          const preferred =
-            (state.activeLineId &&
-              hitFeatures.find(
-                (f) => (f.properties as { lineId?: string }).lineId === state.activeLineId
-              )) ||
-            hitFeatures[0];
-          const props = preferred.properties as {
-            lineId?: string;
-            segmentId?: string;
-          };
-          if (props.lineId && props.segmentId) {
-            const line = state.lines[props.lineId];
-            const seg = line?.segments.find((s) => s.id === props.segmentId);
-            const fromSt = seg ? state.stations[seg.fromStationId] : undefined;
-            const toSt = seg ? state.stations[seg.toStationId] : undefined;
-            if (seg && fromSt && toSt) {
-              const polyline: LngLat[] = [
-                fromSt.coordinates,
-                ...seg.waypoints,
-                toSt.coordinates,
+          // Prefer active line segment, then any transfer connector, then any line segment
+          const lineHits = hitFeatures.filter((f) => f.layer.id === LINES_HIT_LAYER_ID);
+          const transferHits = hitFeatures.filter(
+            (f) => f.layer.id === TRANSFERS_HIT_LAYER_ID
+          );
+          const activeLineHit =
+            state.activeLineId &&
+            lineHits.find(
+              (f) => (f.properties as { lineId?: string }).lineId === state.activeLineId
+            );
+
+          if (transferHits.length > 0 && !activeLineHit) {
+            const trId = (transferHits[0].properties as { id?: string }).id;
+            const tr = trId ? state.transfers.find((t) => t.id === trId) : undefined;
+            const stA = tr ? state.stations[tr.stationAId] : undefined;
+            const stB = tr ? state.stations[tr.stationBId] : undefined;
+            if (tr && stA && stB) {
+              const poly: LngLat[] = [
+                stA.coordinates,
+                ...(tr.waypoints ?? []),
+                stB.coordinates,
               ];
-              const insertIndex = findBestWaypointInsertIndex(polyline, clickCoord);
-              state.addWaypointToSegment(props.lineId, props.segmentId, clickCoord, insertIndex);
+              const insertIndex = findBestWaypointInsertIndex(poly, clickCoord);
+              state.addWaypointToTransfer(tr.id, clickCoord, insertIndex);
+            }
+          } else if (lineHits.length > 0) {
+            const preferred = activeLineHit || lineHits[0];
+            const props = preferred.properties as {
+              lineId?: string;
+              segmentId?: string;
+            };
+            if (props.lineId && props.segmentId) {
+              const line = state.lines[props.lineId];
+              const seg = line?.segments.find((s) => s.id === props.segmentId);
+              const fromSt = seg ? state.stations[seg.fromStationId] : undefined;
+              const toSt = seg ? state.stations[seg.toStationId] : undefined;
+              if (seg && fromSt && toSt) {
+                const polyline: LngLat[] = [
+                  fromSt.coordinates,
+                  ...seg.waypoints,
+                  toSt.coordinates,
+                ];
+                const insertIndex = findBestWaypointInsertIndex(polyline, clickCoord);
+                state.addWaypointToSegment(
+                  props.lineId,
+                  props.segmentId,
+                  clickCoord,
+                  insertIndex
+                );
+              }
             }
           }
         }
@@ -491,9 +545,13 @@ export function TransitMap() {
       if (state.toolMode === 'draw') {
         map.getCanvas().style.cursor = 'crosshair';
       } else if (state.toolMode === 'waypoint') {
-        const hits = map.getLayer(LINES_HIT_LAYER_ID)
-          ? map.queryRenderedFeatures(e.point, { layers: [LINES_HIT_LAYER_ID] })
-          : [];
+        const layersToHit: string[] = [];
+        if (map.getLayer(LINES_HIT_LAYER_ID)) layersToHit.push(LINES_HIT_LAYER_ID);
+        if (map.getLayer(TRANSFERS_HIT_LAYER_ID)) layersToHit.push(TRANSFERS_HIT_LAYER_ID);
+        const hits =
+          layersToHit.length > 0
+            ? map.queryRenderedFeatures(e.point, { layers: layersToHit })
+            : [];
         map.getCanvas().style.cursor = hits.length > 0 ? 'copy' : 'default';
       } else {
         map.getCanvas().style.cursor = '';
@@ -695,14 +753,25 @@ export function TransitMap() {
         }
       }
 
+      const isClosed = !isStationOpenAt(station, clockMinutes);
+      const closedPill = isClosed
+        ? `<span class="mp-closed-pill">${language === 'th' ? 'ปิด' : 'Closed'}</span>`
+        : '';
+
       const el = marker.getElement();
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
       el.classList.toggle('is-unassigned', isUnassigned);
+      el.classList.toggle('is-closed', isClosed);
       el.style.borderColor = isInterchange ? '' : primaryColor;
       const cleanTh = stripPipeBreaks(station.nameTh).trim();
       const cleanEn = stripPipeBreaks(station.nameEn).trim();
-      el.title = [station.code, cleanTh, cleanEn && cleanEn !== cleanTh ? `(${cleanEn})` : '']
+      el.title = [
+        station.code,
+        cleanTh,
+        cleanEn && cleanEn !== cleanTh ? `(${cleanEn})` : '',
+        isClosed ? (language === 'th' ? '[ปิดให้บริการ]' : '[Closed]') : '',
+      ]
         .filter(Boolean)
         .join(' · ');
 
@@ -726,13 +795,13 @@ export function TransitMap() {
       if (showFullNames && (hasTh || showEn)) {
         el.innerHTML = `
           <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
-            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span></span>
+            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span>${closedPill}</span>
             ${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}
             ${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}
           </span>
         `;
       } else {
-        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(station.code)}</span></span>`;
+        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(station.code)}</span>${closedPill}</span>`;
       }
     });
 
@@ -742,9 +811,9 @@ export function TransitMap() {
         existing.delete(id);
       }
     });
-  }, [stations, lines, modeFilters, selectedStationIds, language, viewportTick]);
+  }, [stations, lines, modeFilters, selectedStationIds, language, viewportTick, clockMinutes]);
 
-  // Waypoint markers (instant right-click delete without confirm)
+  // Waypoint markers for both transit segments and transfer links (instant right-click delete)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -764,6 +833,7 @@ export function TransitMap() {
             if (!marker) {
               const el = document.createElement('div');
               el.className = 'mp-waypoint-marker';
+              el.dataset.wpKind = 'segment';
               el.dataset.lineId = line.id;
               el.dataset.segId = seg.id;
               el.dataset.wpIdx = String(idx);
@@ -816,6 +886,66 @@ export function TransitMap() {
           });
         });
       });
+
+      // Transfer link curve waypoints
+      transfers.forEach((tr) => {
+        const wps = tr.waypoints ?? [];
+        wps.forEach((wp, idx) => {
+          const key = `tr__${tr.id}__${idx}`;
+          validKeys.add(key);
+
+          let marker = existing.get(key);
+          if (!marker) {
+            const el = document.createElement('div');
+            el.className = 'mp-waypoint-marker';
+            el.dataset.wpKind = 'transfer';
+            el.dataset.trId = tr.id;
+            el.dataset.wpIdx = String(idx);
+            el.addEventListener('click', (ev) => ev.stopPropagation());
+            el.addEventListener('contextmenu', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const tId = el.dataset.trId;
+              const wIdx = Number(el.dataset.wpIdx);
+              if (tId && Number.isInteger(wIdx)) {
+                useTransitStore.getState().removeTransferWaypoint(tId, wIdx);
+              }
+            });
+
+            marker = new maplibregl.Marker({
+              element: el,
+              draggable: true,
+              anchor: 'center',
+            })
+              .setLngLat(wp)
+              .addTo(map);
+
+            marker.on('drag', () => {
+              const pos = marker!.getLngLat();
+              const mEl = marker!.getElement();
+              const tId = mEl.dataset.trId;
+              const wIdx = Number(mEl.dataset.wpIdx);
+              if (tId && Number.isInteger(wIdx)) {
+                useTransitStore
+                  .getState()
+                  .moveTransferWaypoint(tId, wIdx, [pos.lng, pos.lat]);
+              }
+            });
+
+            existing.set(key, marker);
+          } else {
+            const mEl = marker.getElement();
+            mEl.dataset.trId = tr.id;
+            mEl.dataset.wpIdx = String(idx);
+            const cur = marker.getLngLat();
+            if (Math.abs(cur.lng - wp[0]) > 1e-7 || Math.abs(cur.lat - wp[1]) > 1e-7) {
+              marker.setLngLat(wp);
+            }
+          }
+
+          marker.getElement().style.setProperty('--wp-color', '#475569');
+        });
+      });
     }
 
     existing.forEach((marker, key) => {
@@ -824,7 +954,7 @@ export function TransitMap() {
         existing.delete(key);
       }
     });
-  }, [lines, modeFilters, showWaypoints]);
+  }, [lines, transfers, modeFilters, showWaypoints]);
 
   // Live animated vehicles & ferry boats loop
   useEffect(() => {

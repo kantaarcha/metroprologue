@@ -30,7 +30,7 @@ import {
   type TransitMode,
 } from '../types/transit';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { isServiceOperating } from '../utils/clock';
+import { isServiceOperating, isStationOpenAt } from '../utils/clock';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -42,6 +42,7 @@ export function RouteInspector() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
+  const transfers = useTransitStore((s) => s.transfers);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const defaultGrade = useTransitStore((s) => s.defaultGrade);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
@@ -206,7 +207,12 @@ export function RouteInspector() {
                 const isFirst = idx === 0;
                 const isLast = idx === orderedIds.length - 1;
                 const passing = getLinesPassingStation(lines, sid);
-                const isHub = passing.length >= 2;
+                const otherLines = passing.filter((l) => l.id !== line.id);
+                const linkedTransfers = transfers.filter(
+                  (tr) => tr.stationAId === sid || tr.stationBId === sid
+                );
+                const isHub = passing.length >= 2 || linkedTransfers.length > 0;
+                const isClosed = !isStationOpenAt(st, clockMinutes);
 
                 return (
                   <button
@@ -231,26 +237,63 @@ export function RouteInspector() {
                       <span
                         className={`mp-vline-dot ${isHub ? 'is-hub' : ''} ${isFirst || isLast ? 'is-end' : ''}`}
                         style={{
-                          borderColor: line.color,
-                          backgroundColor: isFirst || isLast ? line.color : undefined,
+                          borderColor: isClosed ? '#ef4444' : line.color,
+                          backgroundColor:
+                            isFirst || isLast ? (isClosed ? '#ef4444' : line.color) : undefined,
                         }}
                       />
                     </span>
 
-                    <span className="mp-vline-content">
-                      <span className="mp-vline-code">{st.code}</span>
-                      <span className="mp-vline-name">
-                        {language === 'th' ? st.nameTh : st.nameEn}
+                    <span className="mp-vline-info-col">
+                      <span className="mp-vline-main-line">
+                        <span className="mp-vline-code">{st.code}</span>
+                        <span className="mp-vline-name">
+                          {(language === 'th' ? st.nameTh : st.nameEn) || st.code}
+                        </span>
+                        {isClosed && (
+                          <span className="mp-vline-closed-tag">
+                            {language === 'th' ? 'ปิด' : 'Closed'}
+                          </span>
+                        )}
+                        {(isFirst || isLast) && orderedIds.length >= 2 && (
+                          <span className="mp-vline-tag">
+                            {isFirst
+                              ? language === 'th'
+                                ? 'ต้นทาง'
+                                : 'Origin'
+                              : language === 'th'
+                                ? 'ปลายทาง'
+                                : 'Dest.'}
+                          </span>
+                        )}
                       </span>
-                      {(isFirst || isLast) && orderedIds.length >= 2 && (
-                        <span className="mp-vline-tag">
-                          {isFirst
-                            ? language === 'th'
-                              ? 'ต้นทาง'
-                              : 'Origin'
-                            : language === 'th'
-                              ? 'ปลายทาง'
-                              : 'Dest.'}
+
+                      {(otherLines.length > 0 || linkedTransfers.length > 0) && (
+                        <span className="mp-vline-links">
+                          {otherLines.map((ol) => (
+                            <span
+                              key={ol.id}
+                              className="mp-vline-link-badge"
+                              style={{ backgroundColor: ol.color }}
+                            >
+                              {ol.code}
+                            </span>
+                          ))}
+                          {linkedTransfers.map((tr) => {
+                            const otherId =
+                              tr.stationAId === sid ? tr.stationBId : tr.stationAId;
+                            const otherSt = stations[otherId];
+                            if (!otherSt) return null;
+                            const otherName =
+                              (language === 'th' ? otherSt.nameTh : otherSt.nameEn) ||
+                              otherSt.code;
+                            return (
+                              <span key={tr.id} className="mp-vline-transfer-badge">
+                                ↔ {otherSt.code}
+                                {otherName !== otherSt.code ? ` ${otherName}` : ''}
+                              </span>
+                            );
+                          })}
                         </span>
                       )}
                     </span>

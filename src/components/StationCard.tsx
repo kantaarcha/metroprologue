@@ -7,15 +7,23 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { type DoorSide } from '../types/transit';
+import { type DoorSide, type StationServiceStatus } from '../types/transit';
 import {
   getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
   useTransitStore,
 } from '../store/useTransitStore';
-import { haversineDistanceKm, lineDistanceKm } from '../utils/geometry';
-import { computeNextDepartures, computeStationOffsetMin } from '../utils/clock';
+import {
+  haversineDistanceKm,
+  lineDistanceKm,
+  polylineDistanceKm,
+} from '../utils/geometry';
+import {
+  computeNextDepartures,
+  computeStationOffsetMin,
+  isStationOpenAt,
+} from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
 
@@ -146,6 +154,67 @@ export function StationCard() {
               onChange={(e) => updateStation(station.id, { nameEn: e.target.value })}
             />
           </label>
+        </div>
+
+        {/* Station Operating Hours / Closed Status */}
+        <div className="mp-card-section">
+          <div className="mp-transfer-head">
+            <span className="mp-section-label">
+              <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+              {language === 'th' ? 'เวลาเปิด–ปิดสถานี' : 'Station Hours'}
+            </span>
+            <span
+              className={`mp-tt-status ${isStationOpenAt(station, clockMinutes) ? 'is-off-peak' : 'is-closed'}`}
+            >
+              {isStationOpenAt(station, clockMinutes)
+                ? language === 'th'
+                  ? 'เปิดอยู่'
+                  : 'Open'
+                : language === 'th'
+                  ? 'ปิดอยู่'
+                  : 'Closed'}
+            </span>
+          </div>
+          <select
+            className="mp-select-input"
+            value={station.serviceStatus ?? 'default'}
+            onChange={(e) => {
+              const next = e.target.value as StationServiceStatus;
+              updateStation(station.id, {
+                serviceStatus: next,
+                openTime: next === 'custom' ? station.openTime || '06:00' : station.openTime,
+                closeTime:
+                  next === 'custom' ? station.closeTime || '22:00' : station.closeTime,
+              });
+            }}
+          >
+            <option value="default">
+              {language === 'th' ? 'ตามเวลาให้บริการของสาย' : 'Follow line schedule'}
+            </option>
+            <option value="custom">
+              {language === 'th' ? 'กำหนดเวลาเปิด–ปิดเอง' : 'Custom open–close hours'}
+            </option>
+            <option value="closed">
+              {language === 'th' ? 'ปิดให้บริการชั่วคราว' : 'Temporarily closed'}
+            </option>
+          </select>
+          {station.serviceStatus === 'custom' && (
+            <div className="mp-hours-row">
+              <input
+                type="time"
+                className="mp-input"
+                value={station.openTime || '06:00'}
+                onChange={(e) => updateStation(station.id, { openTime: e.target.value })}
+              />
+              <span className="mp-range-arrow">–</span>
+              <input
+                type="time"
+                className="mp-input"
+                value={station.closeTime || '22:00'}
+                onChange={(e) => updateStation(station.id, { closeTime: e.target.value })}
+              />
+            </div>
+          )}
         </div>
 
         <div className="mp-card-section">
@@ -468,7 +537,11 @@ export function StationCard() {
                 const other = stations[otherId];
                 if (!other) return null;
                 const distM = Math.round(
-                  haversineDistanceKm(station.coordinates, other.coordinates) * 1000
+                  polylineDistanceKm([
+                    station.coordinates,
+                    ...(tr.waypoints ?? []),
+                    other.coordinates,
+                  ]) * 1000
                 );
                 const walkMin = Math.max(1, Math.round(distM / 75));
                 const typeTag =

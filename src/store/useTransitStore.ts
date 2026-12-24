@@ -179,7 +179,9 @@ interface TransitState {
   moveStation: (stationId: string, coordinates: LngLat) => void;
   updateStation: (
     stationId: string,
-    patch: Partial<Pick<Station, 'code' | 'nameTh' | 'nameEn'>>
+    patch: Partial<
+      Pick<Station, 'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime'>
+    >
   ) => void;
   upsertStationPlatform: (
     stationId: string,
@@ -220,6 +222,17 @@ interface TransitState {
     coordinates: LngLat
   ) => void;
   removeWaypoint: (lineId: string, segmentId: string, waypointIndex: number) => void;
+  addWaypointToTransfer: (
+    transferId: string,
+    coordinates: LngLat,
+    insertIndex?: number
+  ) => void;
+  moveTransferWaypoint: (
+    transferId: string,
+    waypointIndex: number,
+    coordinates: LngLat
+  ) => void;
+  removeTransferWaypoint: (transferId: string, waypointIndex: number) => void;
 
   // Reset & Import
   importProjectData: (raw: unknown) => boolean;
@@ -1309,6 +1322,51 @@ export const useTransitStore = create<TransitState>()(
               [lineId]: { ...line, segments },
             },
           };
+        });
+      },
+
+      addWaypointToTransfer: (transferId, coordinates, insertIndex) => {
+        set((s) => {
+          const idx = s.transfers.findIndex((t) => t.id === transferId);
+          if (idx === -1) return s;
+          if (s.soundEnabled) sfx.waypoint();
+          const next = [...s.transfers];
+          const tr = next[idx];
+          const wps = [...(tr.waypoints ?? [])];
+          if (insertIndex !== undefined && insertIndex >= 0 && insertIndex <= wps.length) {
+            wps.splice(insertIndex, 0, coordinates);
+          } else {
+            wps.push(coordinates);
+          }
+          next[idx] = { ...tr, waypoints: wps };
+          return { transfers: next };
+        });
+      },
+
+      moveTransferWaypoint: (transferId, waypointIndex, coordinates) => {
+        set((s) => {
+          const idx = s.transfers.findIndex((t) => t.id === transferId);
+          if (idx === -1) return s;
+          const tr = s.transfers[idx];
+          const wps = [...(tr.waypoints ?? [])];
+          if (!wps[waypointIndex]) return s;
+          wps[waypointIndex] = coordinates;
+          const next = [...s.transfers];
+          next[idx] = { ...tr, waypoints: wps };
+          return { transfers: next };
+        });
+      },
+
+      removeTransferWaypoint: (transferId, waypointIndex) => {
+        set((s) => {
+          const idx = s.transfers.findIndex((t) => t.id === transferId);
+          if (idx === -1) return s;
+          if (s.soundEnabled) sfx.delete();
+          const tr = s.transfers[idx];
+          const wps = (tr.waypoints ?? []).filter((_, i) => i !== waypointIndex);
+          const next = [...s.transfers];
+          next[idx] = { ...tr, waypoints: wps };
+          return { transfers: next };
         });
       },
 

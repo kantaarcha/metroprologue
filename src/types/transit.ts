@@ -34,6 +34,8 @@ export interface StationPlatformInfo {
   doorSide: DoorSide;
 }
 
+export type StationServiceStatus = 'default' | 'custom' | 'closed';
+
 export interface Station {
   id: string;
   code: string;
@@ -43,6 +45,10 @@ export interface Station {
   platforms?: StationPlatformInfo[];
   /** True when placed freely on the map before being assigned to any line */
   unassigned?: boolean;
+  /** Optional operating status / custom open-close hours */
+  serviceStatus?: StationServiceStatus;
+  openTime?: string; // "HH:MM"
+  closeTime?: string; // "HH:MM"
 }
 
 export const MAX_VEHICLES_PER_LINE = 30;
@@ -83,6 +89,8 @@ export interface StationTransferLink {
   stationBId: string;
   linkType: TransferLinkType;
   label?: string;
+  /** Optional curve waypoints along the walking-transfer connector */
+  waypoints?: LngLat[];
 }
 
 export interface TransitProjectData {

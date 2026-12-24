@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.13.1';
-export const CURRENT_PATCH = 'PATCH 13B';
+export const APP_VERSION = 'v0.14.0';
+export const CURRENT_PATCH = 'PATCH 14A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 14A',
+    version: 'v0.14.0',
+    titleTh: 'หมุดดัดเส้นเชื่อมสถานี, กำหนดเวลาเปิด–ปิดรายสถานี & แสดงสถานีเชื่อมในแผนผังแนวตั้ง',
+    titleEn: 'Transfer-link waypoints, per-station operating hours & interchange badges in vertical schematic',
+    notesTh: [
+      'รองรับการปัก “หมุด” ดัดโค้งบนเส้นเชื่อมระหว่างสถานี (Transfer Links) ได้เหมือนเส้นสายรถไฟฟ้า (คลิกบนเส้นประในโหมดหมุด, ลากย้าย, คลิกขวาลบ)',
+      'เพิ่มการตั้งค่าสถานะและเวลาเปิด–ปิดรายสถานีในการ์ดสถานี (ตามเวลาสาย / กำหนดเวลาเอง HH:MM–HH:MM / ปิดให้บริการชั่วคราว) พร้อมแสดงสถานะปิดบนแผนที่ตามนาฬิกา 24 ชม.',
+      'แสดงสายและสถานีเชื่อมต่อทั้งหมด (ทั้งแบบสถานีเดียวกันและทางเดินเชื่อมแบบ 2/3) ในแผนผังสายแนวตั้งทางขวา',
+    ],
+    notesEn: [
+      'Added curve waypoint support on dashed walking-transfer connectors (click in Waypoint mode to add, drag to bend, right-click to delete)',
+      'Added per-station service status & custom open/close hours (Line schedule / Custom HH:MM–HH:MM / Temporarily closed) with live closed cues on the map',
+      'Displayed all connecting lines and linked transfer stations directly inside the vertical transit-line schematic',
+    ],
+  },
   {
     patch: 'PATCH 13B',
     version: 'v0.13.1',

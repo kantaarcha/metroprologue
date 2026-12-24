@@ -13,6 +13,34 @@ export function formatClockHHMM(totalMinutes: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+export function parseHHMMToMinutes(value?: string): number | null {
+  if (!value) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+export function isStationOpenAt(
+  station: Pick<Station, 'serviceStatus' | 'openTime' | 'closeTime'>,
+  clockMinutes: number
+): boolean {
+  if (station.serviceStatus === 'closed') return false;
+  if (station.serviceStatus !== 'custom') return true;
+  const openMin = parseHHMMToMinutes(station.openTime);
+  const closeMin = parseHHMMToMinutes(station.closeTime);
+  if (openMin === null || closeMin === null) return true;
+  const norm = ((clockMinutes % 1440) + 1440) % 1440;
+  if (openMin === closeMin) return true; // 24h
+  if (openMin < closeMin) {
+    return norm >= openMin && norm < closeMin;
+  }
+  // Overnight window (e.g. 06:00 – 00:30)
+  return norm >= openMin || norm < closeMin;
+}
+
 export type ServicePeriod = 'peak' | 'off-peak' | 'late' | 'closed';
 
 export function isServiceOperating(
