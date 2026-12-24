@@ -7,12 +7,19 @@ import {
   type LngLat,
   type MapTheme,
   type TransitLine,
+  type TransitMode,
 } from '../types/transit';
 import {
   getLinesPassingStation,
+  isLineShown,
   useTransitStore,
 } from '../store/useTransitStore';
-import { findBestWaypointInsertIndex } from '../utils/geometry';
+import {
+  findBestWaypointInsertIndex,
+  polylineDistanceKm,
+  samplePolylineAt,
+  smoothPolyline,
+} from '../utils/geometry';
 import { TRANSLATIONS } from '../i18n/translations';
 
 const STYLE_URLS: Record<MapTheme, string> = {
@@ -28,25 +35,46 @@ const ELEVATED_CASING_ID = 'transit-lines-elevated-casing';
 const ELEVATED_LAYER_ID = 'transit-lines-elevated';
 const LINES_HIT_LAYER_ID = 'transit-lines-hit-layer';
 
+function buildFullLinePolyline(
+  line: TransitLine,
+  stations: Record<string, { coordinates: LngLat }>
+): LngLat[] {
+  const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
+  if (realSegs.length === 0) return [];
+  const points: LngLat[] = [];
+  realSegs.forEach((seg, idx) => {
+    const fromSt = stations[seg.fromStationId];
+    const toSt = stations[seg.toStationId];
+    if (!fromSt || !toSt) return;
+    if (idx === 0) points.push(fromSt.coordinates);
+    seg.waypoints.forEach((wp) => points.push(wp));
+    points.push(toSt.coordinates);
+  });
+  return line.lineStyle === 'smooth' ? smoothPolyline(points, 8) : points;
+}
+
 function buildLinesGeoJSON(
   lines: Record<string, TransitLine>,
-  stations: Record<string, { coordinates: LngLat }>
+  stations: Record<string, { coordinates: LngLat }>,
+  modeFilters: Record<TransitMode, boolean>
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
 
   Object.values(lines).forEach((line) => {
-    if (!line.visible) return;
+    if (!isLineShown(line, modeFilters)) return;
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       const fromSt = stations[seg.fromStationId];
       const toSt = stations[seg.toStationId];
       if (!fromSt || !toSt) return;
 
-      const coords: LngLat[] = [
+      const rawCoords: LngLat[] = [
         fromSt.coordinates,
         ...seg.waypoints,
         toSt.coordinates,
       ];
+      const coords =
+        line.lineStyle === 'smooth' ? smoothPolyline(rawCoords, 10) : rawCoords;
 
       features.push({
         type: 'Feature',
@@ -77,17 +105,13 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     });
   }
 
-  // Layer 1 (bottom): Underground — dashed, slightly translucent
   if (!map.getLayer(UNDERGROUND_LAYER_ID)) {
     map.addLayer({
       id: UNDERGROUND_LAYER_ID,
       type: 'line',
       source: LINES_SOURCE_ID,
       filter: ['==', ['get', 'grade'], 'underground'],
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
@@ -97,17 +121,13 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     });
   }
 
-  // Layer 2 (middle): At-grade — subtle outline + solid line
   if (!map.getLayer(AT_GRADE_OUTLINE_ID)) {
     map.addLayer({
       id: AT_GRADE_OUTLINE_ID,
       type: 'line',
       source: LINES_SOURCE_ID,
       filter: ['==', ['get', 'grade'], 'at-grade'],
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': theme === 'dark' ? '#0f172a' : '#ffffff',
         'line-width': ['+', ['get', 'width'], 2.5],
@@ -122,10 +142,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       type: 'line',
       source: LINES_SOURCE_ID,
       filter: ['==', ['get', 'grade'], 'at-grade'],
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
@@ -134,17 +151,13 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     });
   }
 
-  // Layer 3 (top): Elevated — crisp dark/contrast outer casing so viaducts pop
   if (!map.getLayer(ELEVATED_CASING_ID)) {
     map.addLayer({
       id: ELEVATED_CASING_ID,
       type: 'line',
       source: LINES_SOURCE_ID,
       filter: ['==', ['get', 'grade'], 'elevated'],
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': theme === 'dark' ? '#e2e8f0' : '#0f172a',
         'line-width': ['+', ['get', 'width'], 4.2],
@@ -159,10 +172,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       type: 'line',
       source: LINES_SOURCE_ID,
       filter: ['==', ['get', 'grade'], 'elevated'],
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['+', ['get', 'width'], 0.8],
@@ -171,16 +181,12 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
     });
   }
 
-  // Invisible wide hit area on top for easy waypoint insertion
   if (!map.getLayer(LINES_HIT_LAYER_ID)) {
     map.addLayer({
       id: LINES_HIT_LAYER_ID,
       type: 'line',
       source: LINES_SOURCE_ID,
-      layout: {
-        'line-join': 'round',
-        'line-cap': 'round',
-      },
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': '#000000',
         'line-width': 18,
@@ -195,12 +201,15 @@ export function TransitMap() {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const stationMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const waypointMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
+  const vehicleMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const loadedThemeRef = useRef<MapTheme | null>(null);
+  const simTimeRef = useRef<number>(0);
 
   const theme = useTransitStore((s) => s.theme);
   const language = useTransitStore((s) => s.language);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
+  const modeFilters = useTransitStore((s) => s.modeFilters);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const activeLineId = useTransitStore((s) => s.activeLineId);
@@ -230,7 +239,9 @@ export function TransitMap() {
       ensureLineLayers(map, state.theme);
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
-        source.setData(buildLinesGeoJSON(state.lines, state.stations));
+        source.setData(
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters)
+        );
       }
     };
 
@@ -299,6 +310,8 @@ export function TransitMap() {
       stationMarkersRef.current.clear();
       waypointMarkersRef.current.forEach((m) => m.remove());
       waypointMarkersRef.current.clear();
+      vehicleMarkersRef.current.forEach((m) => m.remove());
+      vehicleMarkersRef.current.clear();
       map.remove();
       mapRef.current = null;
     };
@@ -319,9 +332,9 @@ export function TransitMap() {
     ensureLineLayers(map, theme);
     const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (source) {
-      source.setData(buildLinesGeoJSON(lines, stations));
+      source.setData(buildLinesGeoJSON(lines, stations, modeFilters));
     }
-  }, [lines, stations, theme]);
+  }, [lines, stations, modeFilters, theme]);
 
   // Station & Auto-Interchange markers
   useEffect(() => {
@@ -332,7 +345,9 @@ export function TransitMap() {
     const validIds = new Set<string>();
 
     Object.values(stations).forEach((station) => {
-      const passingLines = getLinesPassingStation(lines, station.id).filter((l) => l.visible);
+      const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
+        isLineShown(l, modeFilters)
+      );
       if (passingLines.length === 0) return;
 
       validIds.add(station.id);
@@ -389,8 +404,7 @@ export function TransitMap() {
         const dotsHtml = passingLines
           .slice(0, 4)
           .map(
-            (l) =>
-              `<span class="mp-hub-dot" style="background:${l.color}"></span>`
+            (l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`
           )
           .join('');
         el.innerHTML = `<span class="mp-station-label is-hub">${dotsHtml}<span>${station.code}</span></span>`;
@@ -405,7 +419,7 @@ export function TransitMap() {
         existing.delete(id);
       }
     });
-  }, [stations, lines, selectedStationId, language]);
+  }, [stations, lines, modeFilters, selectedStationId, language]);
 
   // Waypoint markers
   useEffect(() => {
@@ -417,7 +431,7 @@ export function TransitMap() {
 
     if (showWaypoints) {
       Object.values(lines).forEach((line) => {
-        if (!line.visible) return;
+        if (!isLineShown(line, modeFilters)) return;
         line.segments.forEach((seg) => {
           seg.waypoints.forEach((wp, idx) => {
             const key = `${line.id}__${seg.id}__${idx}`;
@@ -467,7 +481,93 @@ export function TransitMap() {
         existing.delete(key);
       }
     });
-  }, [lines, showWaypoints]);
+  }, [lines, modeFilters, showWaypoints]);
+
+  // Live animated vehicles & ferry boats loop
+  useEffect(() => {
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+
+      const map = mapRef.current;
+      const state = useTransitStore.getState();
+
+      if (state.isPlaying) {
+        simTimeRef.current += dt * state.simSpeed;
+      }
+
+      if (map) {
+        const existing = vehicleMarkersRef.current;
+        const validKeys = new Set<string>();
+
+        Object.values(state.lines).forEach((line) => {
+          if (!isLineShown(line, state.modeFilters)) return;
+          const count = line.vehicleCount ?? 2;
+          if (count <= 0) return;
+
+          const polyline = buildFullLinePolyline(line, state.stations);
+          if (polyline.length < 2) return;
+
+          const lengthKm = Math.max(0.2, polylineDistanceKm(polyline));
+          // Visual speed factor so vehicles glide pleasantly across Bangkok-scale maps
+          const speedKmPerSec = (MODE_META[line.mode].defaultSpeedKmh / 60) * 0.45;
+          const oneWayDuration = Math.max(4, lengthKm / speedKmPerSec);
+
+          for (let i = 0; i < count; i++) {
+            const key = `${line.id}__v_${i}`;
+            validKeys.add(key);
+
+            const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
+            const u = phase <= 1 ? phase : 2 - phase;
+            const { coord } = samplePolylineAt(polyline, u);
+
+            let marker = existing.get(key);
+            if (!marker) {
+              const el = document.createElement('div');
+              el.className = `mp-vehicle-marker is-${line.mode}`;
+              if (line.mode === 'ferry') {
+                el.innerHTML = `<span class="mp-vehicle-flag" style="background:${line.flagColor || line.color}"></span>`;
+              }
+              marker = new maplibregl.Marker({
+                element: el,
+                anchor: 'center',
+              })
+                .setLngLat(coord)
+                .addTo(map);
+              existing.set(key, marker);
+            } else {
+              marker.setLngLat(coord);
+            }
+
+            const el = marker.getElement();
+            el.style.backgroundColor = line.color;
+            el.title = `${line.code} · ${state.language === 'th' ? line.nameTh : line.nameEn}`;
+            if (line.mode === 'ferry') {
+              const flag = el.querySelector('.mp-vehicle-flag') as HTMLElement | null;
+              if (flag) {
+                flag.style.backgroundColor = line.flagColor || line.color;
+              }
+            }
+          }
+        });
+
+        existing.forEach((marker, key) => {
+          if (!validKeys.has(key)) {
+            marker.remove();
+            existing.delete(key);
+          }
+        });
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
   let hintText = t.hints.select;
   if (toolMode === 'draw') {

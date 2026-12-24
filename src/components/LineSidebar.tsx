@@ -43,11 +43,13 @@ export function LineSidebar() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
   const activeLineId = useTransitStore((s) => s.activeLineId);
+  const modeFilters = useTransitStore((s) => s.modeFilters);
   const createLine = useTransitStore((s) => s.createLine);
   const deleteLine = useTransitStore((s) => s.deleteLine);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
+  const toggleModeFilter = useTransitStore((s) => s.toggleModeFilter);
   const clearAll = useTransitStore((s) => s.clearAll);
 
   const t = TRANSLATIONS[language];
@@ -97,6 +99,24 @@ export function LineSidebar() {
           <Plus size={15} />
           <span>{t.sidebar.newLine}</span>
         </button>
+      </div>
+
+      <div className="mp-filter-bar">
+        <span className="mp-label">{t.sidebar.filterTitle}</span>
+        <div className="mp-mode-grid">
+          {MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
+              onClick={() => toggleModeFilter(m)}
+              title={t.modes[m]}
+            >
+              <ModeIcon mode={m} size={13} />
+              <span>{t.modes[m]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {isCreating && (

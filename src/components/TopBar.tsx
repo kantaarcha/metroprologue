@@ -6,6 +6,8 @@ import {
   Moon,
   MousePointer2,
   PanelRight,
+  Pause,
+  Play,
   PlusCircle,
   Sun,
   TrainFront,
@@ -20,12 +22,16 @@ export function TopBar() {
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
+  const isPlaying = useTransitStore((s) => s.isPlaying);
+  const simSpeed = useTransitStore((s) => s.simSpeed);
 
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const toggleTheme = useTransitStore((s) => s.toggleTheme);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
+  const togglePlaying = useTransitStore((s) => s.togglePlaying);
+  const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
 
   const t = TRANSLATIONS[language];
 
@@ -57,12 +63,34 @@ export function TopBar() {
             title={tool.label}
           >
             {tool.icon}
-            <span>{tool.label}</span>
+            <span className="mp-hide-md">{tool.label}</span>
           </button>
         ))}
       </div>
 
       <div className="mp-topbar-actions">
+        <div className="mp-sim-control">
+          <button
+            type="button"
+            className={`mp-icon-btn ${isPlaying ? 'is-on' : ''}`}
+            onClick={togglePlaying}
+            title={isPlaying ? t.tools.pause : t.tools.play}
+          >
+            {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+          <input
+            type="range"
+            className="mp-speed-slider mp-hide-sm"
+            min={0.5}
+            max={4}
+            step={0.5}
+            value={simSpeed}
+            onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
+            title={`${t.tools.speed}: ${simSpeed}x`}
+          />
+          <span className="mp-speed-label mp-hide-sm">{simSpeed}x</span>
+        </div>
+
         <button
           type="button"
           className={`mp-icon-btn ${showWaypoints ? 'is-on' : ''}`}
@@ -70,9 +98,6 @@ export function TopBar() {
           title={showWaypoints ? t.tools.hideWaypoints : t.tools.showWaypoints}
         >
           {showWaypoints ? <Eye size={16} /> : <EyeOff size={16} />}
-          <span className="mp-hide-sm">
-            {showWaypoints ? t.tools.hideWaypoints : t.tools.showWaypoints}
-          </span>
         </button>
 
         <button
@@ -82,7 +107,6 @@ export function TopBar() {
           title={t.tools.inspector}
         >
           <PanelRight size={16} />
-          <span className="mp-hide-sm">{t.tools.inspector}</span>
         </button>
 
         <button

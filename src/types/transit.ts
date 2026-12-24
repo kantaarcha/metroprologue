@@ -2,6 +2,8 @@ export type TransitMode = 'train' | 'metro' | 'tram' | 'bus' | 'ferry' | 'van';
 
 export type TrackGrade = 'elevated' | 'at-grade' | 'underground';
 
+export type LineStyle = 'polyline' | 'smooth';
+
 export type ToolMode = 'select' | 'draw' | 'waypoint';
 
 export type Language = 'th' | 'en';
@@ -42,6 +44,10 @@ export interface TransitLine {
   color: string;
   /** Used primarily for ferry flag color (e.g. orange, yellow, green flag) */
   flagColor?: string;
+  /** Number of live vehicles operating along this line */
+  vehicleCount?: number;
+  /** Geometry smoothing mode */
+  lineStyle?: LineStyle;
   segments: RouteSegment[];
   visible: boolean;
 }
@@ -57,15 +63,16 @@ export const MODE_META: Record<
   {
     defaultColor: string;
     lineWidth: number;
+    defaultSpeedKmh: number;
     dashArray?: number[];
   }
 > = {
-  train: { defaultColor: '#b91c1c', lineWidth: 5, dashArray: [2.5, 1.5] },
-  metro: { defaultColor: '#16a34a', lineWidth: 5 },
-  tram: { defaultColor: '#0284c7', lineWidth: 4 },
-  bus: { defaultColor: '#f59e0b', lineWidth: 3.2 },
-  ferry: { defaultColor: '#ea580c', lineWidth: 3.5, dashArray: [1.5, 1.5] },
-  van: { defaultColor: '#7c3aed', lineWidth: 2.8, dashArray: [0.8, 1.4] },
+  train: { defaultColor: '#b91c1c', lineWidth: 5, defaultSpeedKmh: 75, dashArray: [2.5, 1.5] },
+  metro: { defaultColor: '#16a34a', lineWidth: 5, defaultSpeedKmh: 45 },
+  tram: { defaultColor: '#0284c7', lineWidth: 4, defaultSpeedKmh: 28 },
+  bus: { defaultColor: '#f59e0b', lineWidth: 3.2, defaultSpeedKmh: 22 },
+  ferry: { defaultColor: '#ea580c', lineWidth: 3.5, defaultSpeedKmh: 18, dashArray: [1.5, 1.5] },
+  van: { defaultColor: '#7c3aed', lineWidth: 2.8, defaultSpeedKmh: 30, dashArray: [0.8, 1.4] },
 };
 
 export const BANGKOK_COLOR_PRESETS = [

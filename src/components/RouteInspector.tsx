@@ -49,6 +49,8 @@ export function RouteInspector() {
   const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
+  const updateLineVehicleCount = useTransitStore((s) => s.updateLineVehicleCount);
+  const updateLineStyle = useTransitStore((s) => s.updateLineStyle);
 
   const t = TRANSLATIONS[language];
   if (!rightPanelOpen) return null;
@@ -157,6 +159,39 @@ export function RouteInspector() {
                   />
                 </label>
               )}
+            </div>
+
+            <div className="mp-control-block">
+              <div className="mp-control-row">
+                <span className="mp-label">{t.inspector.vehiclesLabel}</span>
+                <strong>{activeLine.vehicleCount ?? 2}</strong>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={10}
+                step={1}
+                value={activeLine.vehicleCount ?? 2}
+                onChange={(e) =>
+                  updateLineVehicleCount(activeLine.id, parseInt(e.target.value, 10))
+                }
+              />
+            </div>
+
+            <div className="mp-control-block">
+              <span className="mp-label">{t.inspector.lineStyleLabel}</span>
+              <div className="mp-grade-pills" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                {(['polyline', 'smooth'] as const).map((styleOpt) => (
+                  <button
+                    key={styleOpt}
+                    type="button"
+                    className={`mp-grade-pill is-sm ${(activeLine.lineStyle ?? 'polyline') === styleOpt ? 'is-active' : ''}`}
+                    onClick={() => updateLineStyle(activeLine.id, styleOpt)}
+                  >
+                    {t.lineStyles[styleOpt]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="mp-section-label">{t.inspector.segmentsTitle}</div>

@@ -65,3 +65,83 @@ export function polylineDistanceKm(points: LngLat[]): number {
   return total;
 }
 
+/**
+ * Generates a smooth curve through control points using Catmull-Rom interpolation.
+ */
+export function smoothPolyline(points: LngLat[], samplesPerSegment = 10): LngLat[] {
+  if (points.length <= 2) return points;
+
+  const result: LngLat[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+
+    for (let s = 0; s < samplesPerSegment; s++) {
+      const t = s / samplesPerSegment;
+      const t2 = t * t;
+      const t3 = t2 * t;
+
+      const lng =
+        0.5 *
+        (2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const lat =
+        0.5 *
+        (2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      result.push([lng, lat]);
+    }
+  }
+  result.push(points[points.length - 1]);
+  return result;
+}
+
+/**
+ * Returns interpolated [lng, lat] and bearing angle (deg) at fraction u in [0, 1] along polyline.
+ */
+export function samplePolylineAt(
+  points: LngLat[],
+  u: number
+): { coord: LngLat; bearing: number } {
+  if (points.length === 0) return { coord: [0, 0], bearing: 0 };
+  if (points.length === 1) return { coord: points[0], bearing: 0 };
+
+  const clampedU = Math.max(0, Math.min(1, u));
+  const segLengths: number[] = [];
+  let total = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const d = haversineDistanceKm(points[i], points[i + 1]);
+    segLengths.push(d);
+    total += d;
+  }
+
+  if (total === 0) return { coord: points[0], bearing: 0 };
+  const target = clampedU * total;
+  let acc = 0;
+
+  for (let i = 0; i < segLengths.length; i++) {
+    const len = segLengths[i];
+    if (acc + len >= target || i === segLengths.length - 1) {
+      const localT = len > 0 ? (target - acc) / len : 0;
+      const a = points[i];
+      const b = points[i + 1];
+      const coord: LngLat = [
+        a[0] + (b[0] - a[0]) * localT,
+        a[1] + (b[1] - a[1]) * localT,
+      ];
+      const bearing = (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
+      return { coord, bearing };
+    }
+    acc += len;
+  }
+
+  return { coord: points[points.length - 1], bearing: 0 };
+}
+
+

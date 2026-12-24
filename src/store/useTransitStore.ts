@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
   Language,
+  LineStyle,
   LngLat,
   MapTheme,
   RouteSegment,
@@ -15,6 +16,15 @@ import type {
 function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
+
+const DEFAULT_MODE_FILTERS: Record<TransitMode, boolean> = {
+  train: true,
+  metro: true,
+  tram: true,
+  bus: true,
+  ferry: true,
+  van: true,
+};
 
 interface CreateLineInput {
   code: string;
@@ -33,6 +43,9 @@ interface TransitState {
   defaultGrade: TrackGrade;
   showWaypoints: boolean;
   rightPanelOpen: boolean;
+  isPlaying: boolean;
+  simSpeed: number;
+  modeFilters: Record<TransitMode, boolean>;
   activeLineId: string | null;
   selectedStationId: string | null;
   stations: Record<string, Station>;
@@ -45,6 +58,9 @@ interface TransitState {
   setDefaultGrade: (grade: TrackGrade) => void;
   toggleShowWaypoints: () => void;
   toggleRightPanel: () => void;
+  togglePlaying: () => void;
+  setSimSpeed: (speed: number) => void;
+  toggleModeFilter: (mode: TransitMode) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
 
@@ -54,6 +70,8 @@ interface TransitState {
   toggleLineVisibility: (lineId: string) => void;
   updateLineColor: (lineId: string, color: string) => void;
   updateLineFlagColor: (lineId: string, flagColor: string) => void;
+  updateLineVehicleCount: (lineId: string, count: number) => void;
+  updateLineStyle: (lineId: string, style: LineStyle) => void;
 
   // Station & Segment Actions
   addStationToActiveLine: (coordinates: LngLat) => Station | null;
@@ -115,13 +133,20 @@ export function getLinesPassingStation(
   );
 }
 
+export function isLineShown(
+  line: TransitLine,
+  modeFilters: Record<TransitMode, boolean>
+): boolean {
+  return line.visible && (modeFilters[line.mode] ?? true);
+}
+
 function appendStationIdToSegments(
   line: TransitLine,
   stationId: string,
   defaultGrade: TrackGrade
 ): RouteSegment[] {
   const prevStationId = getLastStationIdOfLine(line);
-  if (prevStationId === stationId) return line.segments; // Ignore duplicate self-connect
+  if (prevStationId === stationId) return line.segments;
 
   const nextSegments: RouteSegment[] = [...line.segments];
   if (prevStationId === null) {
@@ -163,6 +188,9 @@ export const useTransitStore = create<TransitState>()(
       defaultGrade: 'at-grade',
       showWaypoints: true,
       rightPanelOpen: true,
+      isPlaying: true,
+      simSpeed: 1,
+      modeFilters: { ...DEFAULT_MODE_FILTERS },
       activeLineId: null,
       selectedStationId: null,
       stations: {},
@@ -174,6 +202,15 @@ export const useTransitStore = create<TransitState>()(
       setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
+      togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
+      setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
+      toggleModeFilter: (mode) =>
+        set((s) => ({
+          modeFilters: {
+            ...s.modeFilters,
+            [mode]: !s.modeFilters[mode],
+          },
+        })),
       setActiveLineId: (activeLineId) => set({ activeLineId }),
       setSelectedStationId: (selectedStationId) => set({ selectedStationId }),
 
@@ -187,6 +224,8 @@ export const useTransitStore = create<TransitState>()(
           mode: input.mode,
           color: input.color,
           flagColor: input.mode === 'ferry' ? input.flagColor || input.color : undefined,
+          vehicleCount: 2,
+          lineStyle: 'polyline',
           segments: [],
           visible: true,
         };
@@ -264,6 +303,32 @@ export const useTransitStore = create<TransitState>()(
             lines: {
               ...s.lines,
               [lineId]: { ...line, flagColor },
+            },
+          };
+        });
+      },
+
+      updateLineVehicleCount: (lineId, count) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          return {
+            lines: {
+              ...s.lines,
+              [lineId]: { ...line, vehicleCount: Math.max(0, Math.min(12, count)) },
+            },
+          };
+        });
+      },
+
+      updateLineStyle: (lineId, lineStyle) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          return {
+            lines: {
+              ...s.lines,
+              [lineId]: { ...line, lineStyle },
             },
           };
         });
@@ -445,7 +510,6 @@ export const useTransitStore = create<TransitState>()(
               };
               return;
             }
-            // Rebuild segments preserving existing grades/waypoints where endpoints still match
             const rebuilt: RouteSegment[] = [];
             for (let i = 0; i < remainingIds.length - 1; i++) {
               const fromId = remainingIds[i];
@@ -575,6 +639,7 @@ export const useTransitStore = create<TransitState>()(
         defaultGrade: state.defaultGrade,
         showWaypoints: state.showWaypoints,
         rightPanelOpen: state.rightPanelOpen,
+        modeFilters: state.modeFilters,
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,

@@ -1,4 +1,4 @@
-import type { Language, TransitMode, TrackGrade } from '../types/transit';
+import type { Language, TransitMode, TrackGrade, LineStyle } from '../types/transit';
 
 export const TRANSLATIONS: Record<
   Language,
@@ -14,11 +14,16 @@ export const TRANSLATIONS: Record<
       lightMode: string;
       darkMode: string;
       inspector: string;
+      play: string;
+      pause: string;
+      speed: string;
     };
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
+    lineStyles: Record<LineStyle, string>;
     sidebar: {
       linesTitle: string;
+      filterTitle: string;
       newLine: string;
       createLine: string;
       cancel: string;
@@ -48,6 +53,8 @@ export const TRANSLATIONS: Record<
       totalDistance: string;
       waypointsCount: string;
       backToList: string;
+      vehiclesLabel: string;
+      lineStyleLabel: string;
     };
     stationCard: {
       title: string;
@@ -94,6 +101,9 @@ export const TRANSLATIONS: Record<
       lightMode: 'โหมดสว่าง',
       darkMode: 'โหมดมืด',
       inspector: 'รายละเอียดสาย',
+      play: 'เล่นรถวิ่ง',
+      pause: 'หยุดชั่วคราว',
+      speed: 'ความเร็ว',
     },
     modes: {
       train: 'รถไฟ',
@@ -108,8 +118,13 @@ export const TRANSLATIONS: Record<
       'at-grade': 'พื้นดิน',
       underground: 'ใต้ดิน',
     },
+    lineStyles: {
+      polyline: 'เส้นตรงตามหมุด',
+      smooth: 'โค้งลื่น (Smooth)',
+    },
     sidebar: {
       linesTitle: 'เส้นทาง',
+      filterTitle: 'กรองประเภท',
       newLine: 'สร้างสายใหม่',
       createLine: 'สร้างสาย',
       cancel: 'ยกเลิก',
@@ -139,6 +154,8 @@ export const TRANSLATIONS: Record<
       totalDistance: 'ระยะทางรวม',
       waypointsCount: 'หมุดโค้ง',
       backToList: 'ดูทุกสาย',
+      vehiclesLabel: 'จำนวนขบวน/คัน',
+      lineStyleLabel: 'สไตล์เส้น',
     },
     stationCard: {
       title: 'รายละเอียดสถานี',
@@ -184,6 +201,9 @@ export const TRANSLATIONS: Record<
       lightMode: 'Light Mode',
       darkMode: 'Dark Mode',
       inspector: 'Inspector',
+      play: 'Play vehicles',
+      pause: 'Pause vehicles',
+      speed: 'Speed',
     },
     modes: {
       train: 'Train',
@@ -198,8 +218,13 @@ export const TRANSLATIONS: Record<
       'at-grade': 'At-grade',
       underground: 'Underground',
     },
+    lineStyles: {
+      polyline: 'Straight segments',
+      smooth: 'Smooth curve',
+    },
     sidebar: {
       linesTitle: 'Lines',
+      filterTitle: 'Mode Filter',
       newLine: 'New Line',
       createLine: 'Create',
       cancel: 'Cancel',
@@ -229,6 +254,8 @@ export const TRANSLATIONS: Record<
       totalDistance: 'Total Distance',
       waypointsCount: 'waypoints',
       backToList: 'All lines',
+      vehiclesLabel: 'Vehicles',
+      lineStyleLabel: 'Line Style',
     },
     stationCard: {
       title: 'Station Details',
