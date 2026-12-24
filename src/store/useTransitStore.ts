@@ -207,6 +207,12 @@ interface TransitState {
   removeTransferLink: (transferId: string) => void;
   attachLineToStation: (stationId: string, lineId: string) => void;
   detachLineFromStation: (stationId: string, lineId: string) => void;
+  removeLineSegment: (lineId: string, segmentId: string) => void;
+  removeLineSegmentRange: (
+    lineId: string,
+    fromStationId: string,
+    toStationId: string
+  ) => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
   setSegmentGradeRange: (
     lineId: string,
@@ -271,6 +277,101 @@ export function getLinesPassingStation(
       (seg) => seg.fromStationId === stationId || seg.toStationId === stationId
     )
   );
+}
+
+/**
+ * Inserts a station directly into the closest existing segment (splitting A->B into A->st->B
+ * and preserving waypoints on both halves) when the station sits along the line,
+ * or prepends/appends it to the nearer terminus otherwise.
+ */
+function insertStationSmartIntoLineSegments(
+  line: TransitLine,
+  stationId: string,
+  coordinates: LngLat,
+  stations: Record<string, Station>,
+  defaultGrade: TrackGrade
+): RouteSegment[] {
+  const realSegs = line.segments.filter((seg) => seg.fromStationId !== seg.toStationId);
+  if (realSegs.length === 0) {
+    return appendStationIdToSegments(line, stationId, defaultGrade);
+  }
+
+  const orderedIds = getLineStationIds(line);
+  const startSt = stations[orderedIds[0]];
+  const endSt = stations[orderedIds[orderedIds.length - 1]];
+  const distStart = startSt
+    ? haversineDistanceKm(coordinates, startSt.coordinates)
+    : Infinity;
+  const distEnd = endSt
+    ? haversineDistanceKm(coordinates, endSt.coordinates)
+    : Infinity;
+
+  let bestSegIdx = -1;
+  let bestSegDist = Infinity;
+  let bestSubSegIdx = 0;
+
+  line.segments.forEach((seg, segIdx) => {
+    if (seg.fromStationId === seg.toStationId) return;
+    const fromSt = stations[seg.fromStationId];
+    const toSt = stations[seg.toStationId];
+    if (!fromSt || !toSt) return;
+    const poly: LngLat[] = [
+      fromSt.coordinates,
+      ...seg.waypoints,
+      toSt.coordinates,
+    ];
+    const hit = pointToPolylineDistanceKm(poly, coordinates);
+    const isAtVeryStart = hit.segmentIdx === 0 && hit.t < 0.08;
+    const isAtVeryEnd = hit.segmentIdx === poly.length - 2 && hit.t > 0.92;
+    if (isAtVeryStart || isAtVeryEnd) return;
+    if (hit.distKm < bestSegDist) {
+      bestSegDist = hit.distKm;
+      bestSegIdx = segIdx;
+      bestSubSegIdx = hit.segmentIdx;
+    }
+  });
+
+  const closestEndpointDist = Math.min(distStart, distEnd);
+  if (bestSegIdx >= 0 && bestSegDist < closestEndpointDist * 0.92) {
+    const seg = line.segments[bestSegIdx];
+    const wpBefore = seg.waypoints.slice(0, bestSubSegIdx);
+    const wpAfter = seg.waypoints.slice(bestSubSegIdx);
+    const nextSegments = [...line.segments];
+    nextSegments.splice(
+      bestSegIdx,
+      1,
+      {
+        id: createId('seg'),
+        fromStationId: seg.fromStationId,
+        toStationId: stationId,
+        waypoints: wpBefore,
+        grade: seg.grade,
+      },
+      {
+        id: createId('seg'),
+        fromStationId: stationId,
+        toStationId: seg.toStationId,
+        waypoints: wpAfter,
+        grade: seg.grade,
+      }
+    );
+    return nextSegments;
+  }
+
+  if (distStart < distEnd) {
+    return [
+      {
+        id: createId('seg'),
+        fromStationId: stationId,
+        toStationId: orderedIds[0],
+        waypoints: [],
+        grade: defaultGrade,
+      },
+      ...line.segments,
+    ];
+  }
+
+  return appendStationIdToSegments(line, stationId, defaultGrade);
 }
 
 export function isLineShown(
@@ -1176,9 +1277,11 @@ export const useTransitStore = create<TransitState>()(
           if (!st || !line) return s;
           const existingIds = getLineStationIds(line);
           if (existingIds.includes(stationId)) return s;
-          const nextSegments = appendStationIdToSegments(
+          const nextSegments = insertStationSmartIntoLineSegments(
             line,
             stationId,
+            st.coordinates,
+            s.stations,
             s.defaultGrade
           );
           if (s.soundEnabled) sfx.interchange();
@@ -1266,6 +1369,91 @@ export const useTransitStore = create<TransitState>()(
             past: pushPast(s.past, s.stations, s.lines),
             future: [],
             stations: { ...s.stations, [stationId]: nextStation },
+            lines: nextLines,
+          };
+        });
+      },
+
+      removeLineSegment: (lineId, segmentId) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          const target = line.segments.find((seg) => seg.id === segmentId);
+          if (!target) return s;
+
+          const nextSegments = line.segments.filter((seg) => seg.id !== segmentId);
+          const nextLines = {
+            ...s.lines,
+            [lineId]: { ...line, segments: nextSegments },
+          };
+
+          const nextStations = { ...s.stations };
+          [target.fromStationId, target.toStationId].forEach((sid) => {
+            const st = nextStations[sid];
+            if (!st) return;
+            const stillUsed = getLinesPassingStation(nextLines, sid).length > 0;
+            if (!stillUsed && !st.unassigned) {
+              nextStations[sid] = { ...st, unassigned: true };
+            }
+          });
+
+          if (s.soundEnabled) sfx.delete();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: nextStations,
+            lines: nextLines,
+          };
+        });
+      },
+
+      removeLineSegmentRange: (lineId, fromStationId, toStationId) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          const orderedIds = getLineStationIds(line);
+          const idxA = orderedIds.indexOf(fromStationId);
+          const idxB = orderedIds.indexOf(toStationId);
+          if (idxA < 0 || idxB < 0 || idxA === idxB) return s;
+
+          const lo = Math.min(idxA, idxB);
+          const hi = Math.max(idxA, idxB);
+          const removeIds = new Set<string>();
+          let realIdx = 0;
+          const affectedStationIds = new Set<string>();
+
+          line.segments.forEach((seg) => {
+            if (seg.fromStationId === seg.toStationId) return;
+            if (realIdx >= lo && realIdx < hi) {
+              removeIds.add(seg.id);
+              affectedStationIds.add(seg.fromStationId);
+              affectedStationIds.add(seg.toStationId);
+            }
+            realIdx++;
+          });
+
+          if (removeIds.size === 0) return s;
+          const nextSegments = line.segments.filter((seg) => !removeIds.has(seg.id));
+          const nextLines = {
+            ...s.lines,
+            [lineId]: { ...line, segments: nextSegments },
+          };
+
+          const nextStations = { ...s.stations };
+          affectedStationIds.forEach((sid) => {
+            const st = nextStations[sid];
+            if (!st) return;
+            const stillUsed = getLinesPassingStation(nextLines, sid).length > 0;
+            if (!stillUsed && !st.unassigned) {
+              nextStations[sid] = { ...st, unassigned: true };
+            }
+          });
+
+          if (s.soundEnabled) sfx.delete();
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            stations: nextStations,
             lines: nextLines,
           };
         });

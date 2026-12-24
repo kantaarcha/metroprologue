@@ -8,6 +8,7 @@ import {
   Flag,
   Layers,
   Navigation,
+  Trash2,
 } from 'lucide-react';
 import {
   getActiveStationList,
@@ -61,6 +62,8 @@ export function RouteInspector() {
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
   const setSegmentGradeRange = useTransitStore((s) => s.setSegmentGradeRange);
+  const removeLineSegment = useTransitStore((s) => s.removeLineSegment);
+  const removeLineSegmentRange = useTransitStore((s) => s.removeLineSegmentRange);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
@@ -833,6 +836,33 @@ export function RouteInspector() {
                     >
                       {language === 'th' ? 'ทั้งสาย' : 'Whole line'}
                     </button>
+                    <button
+                      type="button"
+                      className="mp-btn-ghost mp-danger-btn"
+                      title={
+                        language === 'th'
+                          ? 'ลบช่วงเส้นทางที่เลือก (จาก → ไป) เผื่อเชื่อมผิด'
+                          : 'Delete selected segment range (From → To)'
+                      }
+                      onClick={() => {
+                        const fSt = stations[effFrom];
+                        const tSt = stations[effTo];
+                        const fLabel =
+                          (language === 'th' ? fSt?.nameTh : fSt?.nameEn) || fSt?.code || '';
+                        const tLabel =
+                          (language === 'th' ? tSt?.nameTh : tSt?.nameEn) || tSt?.code || '';
+                        const msg =
+                          language === 'th'
+                            ? `ต้องการลบเส้นทางช่วง "${fLabel}" → "${tLabel}" หรือไม่?\n(สถานีที่ไม่มีสายอื่นจะยังคงอยู่เป็นสถานีอิสระ)`
+                            : `Delete route segment "${fLabel}" → "${tLabel}"?\n(Stations without other lines remain as standalone stations.)`;
+                        if (window.confirm(msg)) {
+                          removeLineSegmentRange(activeLine.id, effFrom, effTo);
+                        }
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      <span>{language === 'th' ? 'ลบช่วงนี้' : 'Delete range'}</span>
+                    </button>
                   </div>
 
                   <button
@@ -866,13 +896,42 @@ export function RouteInspector() {
                           <div key={seg.id} className="mp-segment-item">
                             <div className="mp-segment-route">
                               <strong>
-                                {fromSt.code} → {toSt.code}
+                                {fromSt.code || (language === 'th' ? fromSt.nameTh : fromSt.nameEn)} →{' '}
+                                {toSt.code || (language === 'th' ? toSt.nameTh : toSt.nameEn)}
                               </strong>
-                              <span>
-                                {segDist.toFixed(2)} {distUnitLabel}
-                                {seg.waypoints.length > 0
-                                  ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
-                                  : ''}
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <span>
+                                  {segDist.toFixed(2)} {distUnitLabel}
+                                  {seg.waypoints.length > 0
+                                    ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
+                                    : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn is-danger"
+                                  title={
+                                    language === 'th'
+                                      ? 'ลบช่วงเส้นทางนี้'
+                                      : 'Delete this segment'
+                                  }
+                                  onClick={() => {
+                                    const fLabel =
+                                      (language === 'th' ? fromSt.nameTh : fromSt.nameEn) ||
+                                      fromSt.code;
+                                    const tLabel =
+                                      (language === 'th' ? toSt.nameTh : toSt.nameEn) ||
+                                      toSt.code;
+                                    const msg =
+                                      language === 'th'
+                                        ? `ลบช่วงเส้นทาง "${fLabel}" → "${tLabel}" หรือไม่?`
+                                        : `Delete segment "${fLabel}" → "${tLabel}"?`;
+                                    if (window.confirm(msg)) {
+                                      removeLineSegment(activeLine.id, seg.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 size={12} />
+                                </button>
                               </span>
                             </div>
                             <div className="mp-grade-pills">

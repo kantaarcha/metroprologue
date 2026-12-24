@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.16.1';
-export const CURRENT_PATCH = 'PATCH 15F';
+export const APP_VERSION = 'v0.16.2';
+export const CURRENT_PATCH = 'PATCH 16A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 16A',
+    version: 'v0.16.2',
+    titleTh: 'ผูกสถานีแทรกกลางเส้นอัตโนมัติ & โหมดลบช่วงเส้นทาง (จาก ... → ไป ...)',
+    titleEn: 'Insert attached stations onto nearest segment & delete segment (From → To) mode',
+    notesTh: [
+      'ปรับ attachLineToStation ให้ใช้ตัวแทรกสถานีบนช่วงเส้นทางที่ใกล้ที่สุดอัตโนมัติ (แยกช่วง A→B เป็น A→สถานี→B พร้อมเก็บหมุดเดิมครบ) ไม่ลากจากปลายสายมาต่อใหม่',
+      'เพิ่มโหมด “ลบช่วงเส้นทาง (จาก ... → ไป ...)” ในแถบรายละเอียดสายด้านขวา พร้อมปุ่มลบรายช่วง เผื่อเผลอเชื่อมกลับเข้าเส้นสีเดิม',
+      'สถานีที่ไม่ได้อยู่บนสายใดหลังลบช่วงจะถูกตั้งเป็นสถานีอิสระ (unassigned) โดยไม่ถูกลบทิ้ง',
+    ],
+    notesEn: [
+      'Updated attachLineToStation to insert stations directly onto the nearest segment (splitting A→B into A→station→B and preserving curve waypoints) instead of always appending to the terminus',
+      'Added a "Delete Segment (From → To)" mode and per-segment delete button inside RouteInspector to cleanly undo accidental links or loops',
+      'Stations left without any line after segment removal are kept safely as unassigned standalone stations',
+    ],
+  },
   {
     patch: 'PATCH 15F',
     version: 'v0.16.1',
