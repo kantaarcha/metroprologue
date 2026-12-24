@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.21.0';
-export const CURRENT_PATCH = 'PATCH 21A';
+export const APP_VERSION = 'v0.21.1';
+export const CURRENT_PATCH = 'PATCH 21B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 21B',
+    version: 'v0.21.1',
+    titleTh: 'จัดตำแหน่ง overlay ทั้งหมดในโหมด Fullscreen บน iPad ให้ขยับตามแท็บบนไม่ทับซ้อน',
+    titleEn: 'Align all fullscreen overlays below shifted iPad toolbar with --mp-fs-top',
+    notesTh: [
+      'กำหนดตัวแปร --mp-fs-top แล้วขยับ Fullscreen Drawer, StationCard, เข็มทิศ และแถบ Multi-select ลงมาด้านล่างแถบเครื่องมือ Fullscreen อย่างเป็นระเบียบ ไม่ทับซ้อนกันบน iPad ทุกรุ่น',
+    ],
+    notesEn: [
+      'Introduced --mp-fs-top so fullscreen drawers, StationCard, compass bar, and multi-select bar sit cleanly below the shifted iPad fullscreen toolbar without overlapping',
+    ],
+  },
   {
     patch: 'PATCH 21A',
     version: 'v0.21.0',

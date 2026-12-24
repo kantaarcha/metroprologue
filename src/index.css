@@ -5596,6 +5596,10 @@ button.mp-wf-pill:hover {
 
 /* iPad Landscape & Split-View Wayfinding Ergonomics */
 @media (max-width: 1180px) {
+  .mp-app {
+    --mp-fs-top: calc(44px + env(safe-area-inset-top));
+  }
+
   .mp-topbar {
     height: auto;
     min-height: 50px;
@@ -5607,12 +5611,26 @@ button.mp-wf-pill:hover {
     box-sizing: border-box;
   }
 
-  .mp-fs-toolbar {
-    top: calc(44px + env(safe-area-inset-top));
+  .mp-app.is-fullscreen .mp-fs-toolbar {
+    top: var(--mp-fs-top);
   }
 
-  .mp-fs-drawer {
-    top: calc(44px + env(safe-area-inset-top));
+  .mp-app.is-fullscreen .mp-fs-drawer {
+    top: calc(var(--mp-fs-top) + 52px);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .mp-app.is-fullscreen .mp-station-card {
+    top: calc(var(--mp-fs-top) + 52px);
+    max-height: calc(100% - var(--mp-fs-top) - 68px - env(safe-area-inset-bottom));
+  }
+
+  .mp-app.is-fullscreen .mp-map-compass-bar {
+    top: calc(var(--mp-fs-top) + 52px);
+  }
+
+  .mp-app.is-fullscreen .mp-multiselect-bar {
+    top: calc(var(--mp-fs-top) + 52px);
   }
 
   .mp-panel-slot {
@@ -5653,6 +5671,10 @@ button.mp-wf-pill:hover {
 
 /* Touch Devices (iPad Finger / Apple Pencil — covers iPad Air/Pro landscape > 1180px too) */
 @media (pointer: coarse) {
+  .mp-app {
+    --mp-fs-top: calc(44px + env(safe-area-inset-top));
+  }
+
   .mp-topbar {
     height: auto;
     min-height: 50px;
@@ -5661,12 +5683,26 @@ button.mp-wf-pill:hover {
     box-sizing: border-box;
   }
 
-  .mp-fs-toolbar {
-    top: calc(44px + env(safe-area-inset-top));
+  .mp-app.is-fullscreen .mp-fs-toolbar {
+    top: var(--mp-fs-top);
   }
 
-  .mp-fs-drawer {
-    top: calc(44px + env(safe-area-inset-top));
+  .mp-app.is-fullscreen .mp-fs-drawer {
+    top: calc(var(--mp-fs-top) + 52px);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .mp-app.is-fullscreen .mp-station-card {
+    top: calc(var(--mp-fs-top) + 52px);
+    max-height: calc(100% - var(--mp-fs-top) - 68px - env(safe-area-inset-bottom));
+  }
+
+  .mp-app.is-fullscreen .mp-map-compass-bar {
+    top: calc(var(--mp-fs-top) + 52px);
+  }
+
+  .mp-app.is-fullscreen .mp-multiselect-bar {
+    top: calc(var(--mp-fs-top) + 52px);
   }
 
   button,
