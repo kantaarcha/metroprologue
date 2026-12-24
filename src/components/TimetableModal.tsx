@@ -270,20 +270,21 @@ export function TimetableModal() {
               style={{ borderLeftColor: activeLine.color }}
             >
               <div className="mp-tt-banner-main">
-                {activeLine.routeNumber && (
+                {activeLine.routeNumber ? (
                   <span
                     className="mp-line-num-circle"
                     style={getLineBadgeStyle(activeLine.color)}
                   >
                     {activeLine.routeNumber}
                   </span>
-                )}
-                <span
-                  className="mp-line-badge"
-                  style={getLineBadgeStyle(activeLine.color)}
-                >
-                  {activeLine.code}
-                </span>
+                ) : activeLine.code ? (
+                  <span
+                    className="mp-line-badge"
+                    style={getLineBadgeStyle(activeLine.color)}
+                  >
+                    {activeLine.code}
+                  </span>
+                ) : null}
                 <div className="mp-tt-banner-info">
                   <div className="mp-tt-line-name">
                     <PipeText
@@ -293,6 +294,14 @@ export function TimetableModal() {
                   <div className="mp-tt-line-meta">
                     <ModeIcon mode={activeLine.mode} size={12} />
                     <span>{t.modes[activeLine.mode]}</span>
+                    {activeLine.routeNumber && activeLine.code && (
+                      <span
+                        className="mp-line-code-chip"
+                        style={getLineBadgeStyle(activeLine.color)}
+                      >
+                        {activeLine.code}
+                      </span>
+                    )}
                     {activeLine.system && (
                       <span className="mp-system-tag">
                         {formatSystemLabel(activeLine.system, language)}

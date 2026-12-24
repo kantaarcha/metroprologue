@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.15.2';
-export const CURRENT_PATCH = 'PATCH 15C';
+export const APP_VERSION = 'v0.15.3';
+export const CURRENT_PATCH = 'PATCH 15D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 15D',
+    version: 'v0.15.3',
+    titleTh: 'แก้ตำแหน่งการ์ดสถานีในโหมด Fullscreen & แยกป้ายรหัสสายไปมุมขวาล่าง',
+    titleEn: 'Fix fullscreen StationCard overlap & separate route number from code badge',
+    notesTh: [
+      'ในโหมด Fullscreen ขยับการ์ดป้ายสถานีหลบแท็บขวาและดึงลงด้านล่างไม่ให้ทับแถบเครื่องมือตรงกลางด้านบน',
+      'แยกหมายเลขสาย (วงกลม) ออกจากป้ายรหัสสาย ไม่วางติดกันให้กินพื้นที่ชื่อสาย: ย้ายป้ายรหัสสายไปมุมขวาล่างของหัวกล่องรายละเอียดสายด้านขวา และจัดแยกให้ลงตัวทั้งในแถบซ้ายและหน้าต่างตารางเดินรถ',
+      'ซ่อนกล่องรหัสสายว่างเมื่อไม่ได้กรอกรหัส เพื่อให้พื้นที่ชื่อสายกว้างและสะอาดขึ้น',
+    ],
+    notesEn: [
+      'Repositioned StationCard in fullscreen mode below the floating center toolbar and left of the right inspector drawer so nothing overlaps',
+      'Separated circular route numbers from line code badges so labels keep full width: moved line code badge to the bottom-right corner of the RouteInspector header and aligned it cleanly in LineSidebar and TimetableModal',
+      'Hidden empty code badge boxes when a line code is left blank',
+    ],
+  },
   {
     patch: 'PATCH 15C',
     version: 'v0.15.2',

@@ -484,44 +484,50 @@ export function RouteInspector() {
           <div className="mp-list-empty">{t.inspector.empty}</div>
         ) : activeLine ? (
           <div className="mp-detail-view">
-            <div className="mp-detail-head">
-              {activeLine.routeNumber && (
-                <span
-                  className="mp-line-num-circle"
-                  style={getLineBadgeStyle(activeLine.color)}
-                >
-                  {activeLine.routeNumber}
-                </span>
-              )}
-              <span
-                className="mp-line-badge"
-                style={getLineBadgeStyle(activeLine.color)}
-              >
-                {activeLine.code}
-              </span>
-              <div className="mp-line-info">
-                <div className="mp-line-name">
-                  <PipeText text={language === 'th' ? activeLine.nameTh : activeLine.nameEn} />
-                </div>
-                <div className="mp-line-meta">
-                  <ModeIcon mode={activeLine.mode} size={12} />
-                  <span>{t.modes[activeLine.mode]}</span>
-                  {activeLine.system && (
-                    <span className="mp-system-tag">
-                      {formatSystemLabel(activeLine.system, language)}
+            <div className="mp-detail-head is-split">
+              <div className="mp-detail-head-top">
+                {activeLine.routeNumber && (
+                  <span
+                    className="mp-line-num-circle"
+                    style={getLineBadgeStyle(activeLine.color)}
+                  >
+                    {activeLine.routeNumber}
+                  </span>
+                )}
+                <div className="mp-line-info">
+                  <div className="mp-line-name">
+                    <PipeText text={language === 'th' ? activeLine.nameTh : activeLine.nameEn} />
+                  </div>
+                  <div className="mp-line-meta">
+                    <ModeIcon mode={activeLine.mode} size={12} />
+                    <span>{t.modes[activeLine.mode]}</span>
+                    {activeLine.system && (
+                      <span className="mp-system-tag">
+                        {formatSystemLabel(activeLine.system, language)}
+                      </span>
+                    )}
+                    <span>·</span>
+                    <span>
+                      <AnimatedNumber value={computeLineDistance(activeLine)} decimals={2} />{' '}
+                      {distUnitLabel}
                     </span>
-                  )}
-                  <span>·</span>
-                  <span>
-                    <AnimatedNumber value={computeLineDistance(activeLine)} decimals={2} />{' '}
-                    {distUnitLabel}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    {formatSpeed(MODE_META[activeLine.mode].defaultSpeedKmh, speedUnit, language)}
-                  </span>
+                    <span>·</span>
+                    <span>
+                      {formatSpeed(MODE_META[activeLine.mode].defaultSpeedKmh, speedUnit, language)}
+                    </span>
+                  </div>
                 </div>
               </div>
+              {activeLine.code && (
+                <div className="mp-detail-code-corner">
+                  <span
+                    className="mp-line-badge is-corner"
+                    style={getLineBadgeStyle(activeLine.color)}
+                  >
+                    {activeLine.code}
+                  </span>
+                </div>
+              )}
             </div>
 
             {renderActiveLineAnalytics(activeLine)}

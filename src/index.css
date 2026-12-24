@@ -4024,4 +4024,68 @@ textarea {
   justify-content: center;
 }
 
+/* PATCH 15D: Keep StationCard clear of right inspector drawer & top floating toolbar in fullscreen */
+.mp-app.is-fullscreen .mp-station-card {
+  top: 70px;
+  right: 326px;
+  max-height: calc(100% - 88px);
+}
+
+@media (max-width: 1024px) {
+  .mp-app.is-fullscreen .mp-station-card {
+    right: 286px;
+  }
+}
+
+/* PATCH 15D: Split RouteInspector header so code badge sits cleanly at bottom-right corner */
+.mp-detail-head.is-split {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mp-detail-head-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mp-detail-code-corner {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.mp-line-badge.is-corner {
+  height: 22px;
+  min-width: 34px;
+  font-size: 10.5px;
+  border-radius: 6px;
+  padding: 0 7px;
+}
+
+.mp-line-code-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+
+.mp-line-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
+}
+
+
 

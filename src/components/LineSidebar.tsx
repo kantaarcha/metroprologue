@@ -401,20 +401,26 @@ export function LineSidebar() {
                               >
                                 <GripVertical size={13} />
                               </span>
-                              {line.routeNumber && (
+                              {line.routeNumber ? (
                                 <span
                                   className="mp-line-num-circle"
                                   style={getLineBadgeStyle(line.color)}
                                 >
                                   {line.routeNumber}
                                 </span>
+                              ) : line.code ? (
+                                <span
+                                  className="mp-line-badge"
+                                  style={getLineBadgeStyle(line.color)}
+                                >
+                                  {line.code}
+                                </span>
+                              ) : (
+                                <span
+                                  className="mp-line-color-dot"
+                                  style={{ backgroundColor: line.color }}
+                                />
                               )}
-                              <span
-                                className="mp-line-badge"
-                                style={getLineBadgeStyle(line.color)}
-                              >
-                                {line.code}
-                              </span>
                               <div className="mp-line-info">
                                 <div className="mp-line-name">
                                   <PipeText
@@ -437,6 +443,14 @@ export function LineSidebar() {
                                   <span>
                                     {stCount} {t.sidebar.stationsCount}
                                   </span>
+                                  {line.routeNumber && line.code && (
+                                    <span
+                                      className="mp-line-code-chip"
+                                      style={getLineBadgeStyle(line.color)}
+                                    >
+                                      {line.code}
+                                    </span>
+                                  )}
                                   {(() => {
                                     if (stCount < 2) return null;
                                     const span = getActiveLineSpan(line, stations, clockMinutes);
