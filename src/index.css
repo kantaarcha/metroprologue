@@ -1242,5 +1242,249 @@ textarea {
   color: var(--text-primary);
 }
 
+/* Bilingual Smart Station Labels */
+.mp-station-label.is-bilingual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 7px;
+  max-width: 138px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.mp-station-code-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mp-code-text {
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.mp-name-th {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.mp-name-en {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+/* Collapsible Network Legend & Stats */
+.mp-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 34px;
+  z-index: 12;
+  max-width: 268px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.mp-legend-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mp-legend-summary {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mp-legend-body {
+  padding: 8px 11px 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-legend-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.mp-stat-box {
+  padding: 5px 4px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.mp-stat-num {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.mp-stat-lbl {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mp-legend-section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.mp-legend-symbols {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.mp-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.mp-sym-line {
+  width: 22px;
+  height: 0;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.mp-sym-line.is-elevated {
+  border-top: 4px solid #2563eb;
+  box-shadow: 0 0 0 1.5px var(--text-primary);
+}
+
+.mp-sym-line.is-at-grade {
+  border-top: 3.5px solid #16a34a;
+}
+
+.mp-sym-line.is-underground {
+  border-top: 3px dashed #64748b;
+}
+
+.mp-sym-hub {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2.5px solid #0f172a;
+  box-shadow: 0 0 0 1px #ffffff;
+  flex-shrink: 0;
+}
+
+.mp-sym-ferry {
+  width: 16px;
+  height: 14px;
+  border-radius: 3px;
+  background: #ea580c;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Multi-Select Action Bar */
+.mp-multiselect-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  z-index: 16;
+  white-space: nowrap;
+}
+
+.mp-ms-count {
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.mp-ms-facility {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-ms-select {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+
+.mp-ms-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+/* Station Facilities Grid */
+.mp-facilities-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mp-facility-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.mp-facility-chip.is-on {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+
 
 

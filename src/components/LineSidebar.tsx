@@ -293,7 +293,11 @@ export function LineSidebar() {
                   <button
                     type="button"
                     className="mp-mini-btn is-danger"
-                    onClick={() => deleteLine(line.id)}
+                    onClick={() => {
+                      if (window.confirm(t.sidebar.confirmDeleteLine)) {
+                        deleteLine(line.id);
+                      }
+                    }}
                     title={t.sidebar.deleteLine}
                   >
                     <Trash2 size={14} />

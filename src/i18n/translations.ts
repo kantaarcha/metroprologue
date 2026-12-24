@@ -1,4 +1,10 @@
-import type { Language, TransitMode, TrackGrade, LineStyle } from '../types/transit';
+import type {
+  Language,
+  TransitMode,
+  TrackGrade,
+  LineStyle,
+  StationFacility,
+} from '../types/transit';
 
 export const TRANSLATIONS: Record<
   Language,
@@ -26,6 +32,7 @@ export const TRANSLATIONS: Record<
     modes: Record<TransitMode, string>;
     grades: Record<TrackGrade, string>;
     lineStyles: Record<LineStyle, string>;
+    facilities: Record<StationFacility, string>;
     sidebar: {
       linesTitle: string;
       filterTitle: string;
@@ -42,6 +49,7 @@ export const TRANSLATIONS: Record<
       noLinesYet: string;
       activeBadge: string;
       deleteLine: string;
+      confirmDeleteLine: string;
       confirmClearAll: string;
       clearAll: string;
     };
@@ -61,6 +69,24 @@ export const TRANSLATIONS: Record<
       vehiclesLabel: string;
       lineStyleLabel: string;
     };
+    legend: {
+      title: string;
+      toggle: string;
+      lines: string;
+      stations: string;
+      hubs: string;
+      coverage: string;
+      ferryFlag: string;
+      interchange: string;
+      modes: string;
+    };
+    multiSelect: {
+      selected: string;
+      addFacility: string;
+      deleteSelected: string;
+      confirmDeleteMany: string;
+      clear: string;
+    };
     stationCard: {
       title: string;
       code: string;
@@ -68,6 +94,7 @@ export const TRANSLATIONS: Record<
       nameEn: string;
       passingLines: string;
       interchangeBadge: string;
+      facilitiesTitle: string;
       exitsTitle: string;
       exitLabelPlaceholder: string;
       exitDescPlaceholder: string;
@@ -75,6 +102,7 @@ export const TRANSLATIONS: Record<
       quickAdd1234: string;
       noExits: string;
       deleteStation: string;
+      confirmDeleteStation: string;
       close: string;
     };
     emptyState: {
@@ -132,6 +160,16 @@ export const TRANSLATIONS: Record<
       polyline: 'เส้นตรงตามหมุด',
       smooth: 'โค้งลื่น (Smooth)',
     },
+    facilities: {
+      elevator: 'ลิฟต์',
+      escalator: 'บันไดเลื่อน',
+      wheelchair: 'ทางลาดวีลแชร์',
+      restroom: 'ห้องน้ำ',
+      parking: 'ที่จอดรถ',
+      ticket: 'ตู้จำหน่ายตั๋ว',
+      wifi: 'Wi-Fi',
+      bike: 'ที่จอดจักรยาน',
+    },
     sidebar: {
       linesTitle: 'เส้นทาง',
       filterTitle: 'กรองประเภท',
@@ -148,6 +186,7 @@ export const TRANSLATIONS: Record<
       noLinesYet: 'ยังไม่มีเส้นทางบนแผนที่',
       activeBadge: 'กำลังวาด',
       deleteLine: 'ลบสายนี้',
+      confirmDeleteLine: 'ยืนยันการลบสายนี้และสถานีที่ไม่มีสายอื่นเชื่อมอยู่หรือไม่?',
       confirmClearAll: 'ต้องการล้างสถานีและเส้นทางทั้งหมดใช่ไหม?',
       clearAll: 'ล้างทั้งหมด',
     },
@@ -167,6 +206,24 @@ export const TRANSLATIONS: Record<
       vehiclesLabel: 'จำนวนขบวน/คัน',
       lineStyleLabel: 'สไตล์เส้น',
     },
+    legend: {
+      title: 'สัญลักษณ์ & สรุปโครงข่าย',
+      toggle: 'Legend',
+      lines: 'สาย',
+      stations: 'สถานี',
+      hubs: 'จุดเชื่อม',
+      coverage: 'ระยะทางรวม',
+      ferryFlag: 'ธงเรือ',
+      interchange: 'สถานีเชื่อมต่อ',
+      modes: 'ระดับทาง & สัญลักษณ์',
+    },
+    multiSelect: {
+      selected: 'เลือกแล้ว',
+      addFacility: 'เพิ่มสิ่งอำนวยความสะดวก',
+      deleteSelected: 'ลบที่เลือก',
+      confirmDeleteMany: 'ยืนยันการลบสถานีที่เลือกทั้งหมดหรือไม่?',
+      clear: 'ยกเลิกเลือก',
+    },
     stationCard: {
       title: 'รายละเอียดสถานี',
       code: 'รหัส / ตัวย่อ',
@@ -174,6 +231,7 @@ export const TRANSLATIONS: Record<
       nameEn: 'ชื่อสถานี (อังกฤษ)',
       passingLines: 'สายที่ผ่าน',
       interchangeBadge: 'จุดเชื่อมต่อ (Interchange)',
+      facilitiesTitle: 'สิ่งอำนวยความสะดวก',
       exitsTitle: 'ทางออกสถานี',
       exitLabelPlaceholder: 'เช่น 1, 2, A',
       exitDescPlaceholder: 'รายละเอียด (ไม่บังคับ)',
@@ -181,6 +239,7 @@ export const TRANSLATIONS: Record<
       quickAdd1234: 'เติม 1–4',
       noExits: 'ยังไม่ได้กำหนดทางออก',
       deleteStation: 'ลบสถานี',
+      confirmDeleteStation: 'ยืนยันการลบสถานีนี้หรือไม่?',
       close: 'ปิด',
     },
     emptyState: {
@@ -188,13 +247,13 @@ export const TRANSLATIONS: Record<
       subtitle: 'เริ่มต้นสร้างโครงข่ายรถไฟ รถไฟฟ้า รถราง รถเมล์ เรือ และรถตู้ได้จากศูนย์',
       step1: '1. กด “สร้างสายใหม่” ทางซ้าย เลือกประเภทและสี',
       step2: '2. ใช้เครื่องมือ “วางสถานี & ลากสาย” คลิกบนแผนที่',
-      step3: '3. คลิกสถานีเพื่อแก้ชื่อ/รหัส/ทางออก หรือตั้งระดับทางทางด้านขวา',
+      step3: '3. Shift + คลิก เพื่อเลือกหลายสถานี หรือคลิกสถานีเพื่อแก้รายละเอียด',
     },
     hints: {
-      select: 'โหมดเลือก: คลิกสถานีเพื่อเปิดการ์ด หรือลากสถานี/Waypoint เพื่อปรับตำแหน่ง',
+      select: 'โหมดเลือก: คลิกสถานีเปิดการ์ด · Shift+คลิก เลือกหลายสถานี',
       drawNoLine: 'กรุณาสร้างหรือเลือกสายทางด้านซ้ายก่อนเริ่มวางสถานี',
-      drawReady: 'คลิกบนแผนที่เพื่อวางสถานีและเชื่อมสายต่ออัตโนมัติ (จิ้มสถานีเดิมเพื่อเชื่อม Interchange)',
-      waypoint: 'คลิกบนเส้นทางเพื่อเพิ่ม Waypoint (คลิกขวาที่หมุดเพื่อลบ)',
+      drawReady: 'คลิกบนแผนที่เพื่อวางสถานี (จิ้มสถานีเดิมเพื่อเชื่อม Interchange)',
+      waypoint: 'คลิกบนเส้นเพื่อเพิ่ม Waypoint (คลิกขวาที่หมุดเพื่อลบทันที)',
     },
     stationPrefix: 'สถานี',
     defaultLineName: 'สายใหม่',
@@ -237,6 +296,16 @@ export const TRANSLATIONS: Record<
       polyline: 'Straight segments',
       smooth: 'Smooth curve',
     },
+    facilities: {
+      elevator: 'Elevator',
+      escalator: 'Escalator',
+      wheelchair: 'Wheelchair Ramp',
+      restroom: 'Restroom',
+      parking: 'Parking',
+      ticket: 'Ticket Machine',
+      wifi: 'Wi-Fi',
+      bike: 'Bike Parking',
+    },
     sidebar: {
       linesTitle: 'Lines',
       filterTitle: 'Mode Filter',
@@ -253,6 +322,7 @@ export const TRANSLATIONS: Record<
       noLinesYet: 'No lines on the map yet',
       activeBadge: 'Active',
       deleteLine: 'Delete line',
+      confirmDeleteLine: 'Delete this line and any stations no longer served by another line?',
       confirmClearAll: 'Clear all stations and lines from the map?',
       clearAll: 'Clear All',
     },
@@ -272,6 +342,24 @@ export const TRANSLATIONS: Record<
       vehiclesLabel: 'Vehicles',
       lineStyleLabel: 'Line Style',
     },
+    legend: {
+      title: 'Legend & Network Stats',
+      toggle: 'Legend',
+      lines: 'lines',
+      stations: 'stations',
+      hubs: 'hubs',
+      coverage: 'Coverage',
+      ferryFlag: 'Ferry Flag',
+      interchange: 'Interchange Hub',
+      modes: 'Track Grades & Symbols',
+    },
+    multiSelect: {
+      selected: 'selected',
+      addFacility: 'Add facility',
+      deleteSelected: 'Delete selected',
+      confirmDeleteMany: 'Delete all selected stations?',
+      clear: 'Clear',
+    },
     stationCard: {
       title: 'Station Details',
       code: 'Code / Abbr.',
@@ -279,6 +367,7 @@ export const TRANSLATIONS: Record<
       nameEn: 'Name (English)',
       passingLines: 'Serving Lines',
       interchangeBadge: 'Interchange Hub',
+      facilitiesTitle: 'Facilities',
       exitsTitle: 'Station Exits',
       exitLabelPlaceholder: 'e.g. 1, 2, A',
       exitDescPlaceholder: 'Landmark (optional)',
@@ -286,6 +375,7 @@ export const TRANSLATIONS: Record<
       quickAdd1234: 'Quick 1–4',
       noExits: 'No exits configured yet',
       deleteStation: 'Delete station',
+      confirmDeleteStation: 'Delete this station?',
       close: 'Close',
     },
     emptyState: {
@@ -293,13 +383,13 @@ export const TRANSLATIONS: Record<
       subtitle: 'Design your own train, metro, tram, bus, ferry, and van network from scratch.',
       step1: '1. Click “New Line” on the left and pick mode & color',
       step2: '2. Switch to “Draw Stations” and click on the map',
-      step3: '3. Click a station for exits/names or configure grades in the right panel',
+      step3: '3. Shift+Click to multi-select stations, or click one for details',
     },
     hints: {
-      select: 'Select mode: Click a station for details, or drag stations/waypoints',
+      select: 'Select mode: Click station for details · Shift+Click to multi-select',
       drawNoLine: 'Create or select a line on the left to start placing stations',
       drawReady: 'Click map to place a station (or click an existing station to interchange)',
-      waypoint: 'Click a line segment to add a waypoint (right-click a pin to remove)',
+      waypoint: 'Click a line segment to add a waypoint (right-click a pin to remove immediately)',
     },
     stationPrefix: 'Station',
     defaultLineName: 'New Line',

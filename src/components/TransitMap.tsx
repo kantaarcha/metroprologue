@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
@@ -10,6 +10,7 @@ import {
   type TransitMode,
 } from '../types/transit';
 import {
+  getLineStationIds,
   getLinesPassingStation,
   isLineShown,
   useTransitStore,
@@ -197,6 +198,25 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
   }
 }
 
+interface LabelBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function TransitMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -206,6 +226,8 @@ export function TransitMap() {
   const loadedThemeRef = useRef<MapTheme | null>(null);
   const simTimeRef = useRef<number>(0);
 
+  const [viewportTick, setViewportTick] = useState(0);
+
   const theme = useTransitStore((s) => s.theme);
   const language = useTransitStore((s) => s.language);
   const toolMode = useTransitStore((s) => s.toolMode);
@@ -214,7 +236,7 @@ export function TransitMap() {
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const activeLineId = useTransitStore((s) => s.activeLineId);
-  const selectedStationId = useTransitStore((s) => s.selectedStationId);
+  const selectedStationIds = useTransitStore((s) => s.selectedStationIds);
 
   const t = TRANSLATIONS[language];
   const hasAnyLines = Object.keys(lines).length > 0;
@@ -247,6 +269,8 @@ export function TransitMap() {
     };
 
     map.on('style.load', syncSourceData);
+    map.on('moveend', () => setViewportTick((v) => v + 1));
+    map.on('zoomend', () => setViewportTick((v) => v + 1));
 
     map.on('click', (e) => {
       const state = useTransitStore.getState();
@@ -287,7 +311,7 @@ export function TransitMap() {
         return;
       }
 
-      state.setSelectedStationId(null);
+      state.clearSelectedStations();
     });
 
     map.on('mousemove', (e) => {
@@ -339,24 +363,78 @@ export function TransitMap() {
     }
   }, [lines, stations, modeFilters, theme]);
 
-  // Station & Auto-Interchange markers
+  // Station & Auto-Interchange markers with SMART bilingual label decluttering & zoom LOD
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     const existing = stationMarkersRef.current;
     const validIds = new Set<string>();
+    const zoom = map.getZoom();
 
-    Object.values(stations).forEach((station) => {
-      const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
-        isLineShown(l, modeFilters)
-      );
-      if (passingLines.length === 0) return;
+    // Identify terminus stations for slightly higher label priority
+    const terminusIds = new Set<string>();
+    Object.values(lines).forEach((line) => {
+      if (!isLineShown(line, modeFilters)) return;
+      const ids = getLineStationIds(line);
+      if (ids.length > 0) {
+        terminusIds.add(ids[0]);
+        terminusIds.add(ids[ids.length - 1]);
+      }
+    });
 
+    const candidates = Object.values(stations)
+      .map((station) => {
+        const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
+          isLineShown(l, modeFilters)
+        );
+        if (passingLines.length === 0) return null;
+        const isSelected = selectedStationIds.includes(station.id);
+        const isInterchange = passingLines.length >= 2;
+        const isTerminus = terminusIds.has(station.id);
+        const priority =
+          (isSelected ? 1000 : 0) +
+          (isInterchange ? 500 : 0) +
+          (isTerminus ? 200 : 0) +
+          (station.facilities?.length ? 50 : 0);
+        return { station, passingLines, isSelected, isInterchange, isTerminus, priority };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => b.priority - a.priority);
+
+    // Greedy screen-space collision detection for labels
+    const placedBoxes: LabelBox[] = [];
+    const showLabelIds = new Set<string>();
+    const showFullNames = zoom >= 11.4;
+
+    candidates.forEach(({ station, isSelected, isInterchange, isTerminus }) => {
+      // Zoom LOD: when zoomed far out, show labels ONLY for selected / interchange hubs
+      if (zoom < 11.0 && !isSelected && !isInterchange) return;
+      if (zoom < 11.8 && !isSelected && !isInterchange && !isTerminus) return;
+
+      const pt = map.project(station.coordinates);
+      const estW = showFullNames
+        ? Math.min(136, Math.max(58, Math.max(station.nameTh.length * 6.5, station.nameEn.length * 5.8) + 22))
+        : Math.max(38, station.code.length * 7 + (isInterchange ? 26 : 14));
+      const estH = showFullNames ? 36 : 20;
+
+      const box: LabelBox = {
+        left: pt.x - estW / 2 - 4,
+        right: pt.x + estW / 2 + 4,
+        top: pt.y - 14 - estH - 4,
+        bottom: pt.y - 6,
+      };
+
+      const collides = placedBoxes.some((b) => boxesOverlap(box, b));
+      if (isSelected || !collides) {
+        showLabelIds.add(station.id);
+        placedBoxes.push(box);
+      }
+    });
+
+    candidates.forEach(({ station, passingLines, isSelected, isInterchange }) => {
       validIds.add(station.id);
       let marker = existing.get(station.id);
-      const isSelected = station.id === selectedStationId;
-      const isInterchange = passingLines.length >= 2;
       const primaryColor = passingLines[0].color;
 
       if (!marker) {
@@ -365,6 +443,10 @@ export function TransitMap() {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
           const st = useTransitStore.getState();
+          if (ev.shiftKey) {
+            st.toggleSelectStation(station.id);
+            return;
+          }
           if (st.toolMode === 'draw' && st.activeLineId) {
             st.connectExistingStationToActiveLine(station.id);
           } else {
@@ -400,19 +482,33 @@ export function TransitMap() {
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
       el.style.borderColor = isInterchange ? '' : primaryColor;
-      const displayName = language === 'th' ? station.nameTh : station.nameEn;
-      el.title = `${station.code} · ${displayName}`;
+      el.title = `${station.code} · ${station.nameTh} (${station.nameEn})`;
 
-      if (isInterchange) {
-        const dotsHtml = passingLines
-          .slice(0, 4)
-          .map(
-            (l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`
-          )
-          .join('');
-        el.innerHTML = `<span class="mp-station-label is-hub">${dotsHtml}<span>${station.code}</span></span>`;
+      if (!showLabelIds.has(station.id)) {
+        el.innerHTML = '';
+        return;
+      }
+
+      const dotsHtml = isInterchange
+        ? passingLines
+            .slice(0, 4)
+            .map((l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`)
+            .join('')
+        : '';
+
+      if (showFullNames) {
+        const showEn =
+          station.nameEn &&
+          station.nameEn.trim().toLowerCase() !== station.nameTh.trim().toLowerCase();
+        el.innerHTML = `
+          <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
+            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span></span>
+            <span class="mp-name-th">${escapeHtml(station.nameTh)}</span>
+            ${showEn ? `<span class="mp-name-en">${escapeHtml(station.nameEn)}</span>` : ''}
+          </span>
+        `;
       } else {
-        el.innerHTML = `<span class="mp-station-label">${station.code}</span>`;
+        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(station.code)}</span></span>`;
       }
     });
 
@@ -422,9 +518,9 @@ export function TransitMap() {
         existing.delete(id);
       }
     });
-  }, [stations, lines, modeFilters, selectedStationId, language]);
+  }, [stations, lines, modeFilters, selectedStationIds, language, viewportTick]);
 
-  // Waypoint markers
+  // Waypoint markers (instant right-click delete without confirm)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -515,7 +611,6 @@ export function TransitMap() {
           if (polyline.length < 2) return;
 
           const lengthKm = Math.max(0.2, polylineDistanceKm(polyline));
-          // Visual speed factor so vehicles glide pleasantly across Bangkok-scale maps
           const speedKmPerSec = (MODE_META[line.mode].defaultSpeedKmh / 60) * 0.45;
           const oneWayDuration = Math.max(4, lengthKm / speedKmPerSec);
 

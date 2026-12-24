@@ -48,6 +48,8 @@ interface TransitState {
   modeFilters: Record<TransitMode, boolean>;
   activeLineId: string | null;
   selectedStationId: string | null;
+  selectedStationIds: string[];
+  legendOpen: boolean;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
 
@@ -58,11 +60,14 @@ interface TransitState {
   setDefaultGrade: (grade: TrackGrade) => void;
   toggleShowWaypoints: () => void;
   toggleRightPanel: () => void;
+  toggleLegendOpen: () => void;
   togglePlaying: () => void;
   setSimSpeed: (speed: number) => void;
   toggleModeFilter: (mode: TransitMode) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
+  toggleSelectStation: (id: string) => void;
+  clearSelectedStations: () => void;
 
   // Line Actions
   createLine: (input: CreateLineInput) => string;
@@ -81,10 +86,13 @@ interface TransitState {
     stationId: string,
     patch: Partial<Pick<Station, 'code' | 'nameTh' | 'nameEn'>>
   ) => void;
+  toggleStationFacility: (stationId: string, facility: import('../types/transit').StationFacility) => void;
+  addFacilityToSelectedStations: (facility: import('../types/transit').StationFacility) => void;
   addStationExit: (stationId: string, label: string, description?: string) => void;
   quickAddExits1234: (stationId: string) => void;
   removeStationExit: (stationId: string, exitId: string) => void;
   deleteStation: (stationId: string) => void;
+  deleteSelectedStations: () => void;
   setSegmentGrade: (lineId: string, segmentId: string, grade: TrackGrade) => void;
 
   // Waypoint Actions
@@ -194,6 +202,8 @@ export const useTransitStore = create<TransitState>()(
       modeFilters: { ...DEFAULT_MODE_FILTERS },
       activeLineId: null,
       selectedStationId: null,
+      selectedStationIds: [],
+      legendOpen: false,
       stations: {},
       lines: {},
 
@@ -203,6 +213,7 @@ export const useTransitStore = create<TransitState>()(
       setDefaultGrade: (defaultGrade) => set({ defaultGrade }),
       toggleShowWaypoints: () => set((s) => ({ showWaypoints: !s.showWaypoints })),
       toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
+      toggleLegendOpen: () => set((s) => ({ legendOpen: !s.legendOpen })),
       togglePlaying: () => set((s) => ({ isPlaying: !s.isPlaying })),
       setSimSpeed: (simSpeed) => set({ simSpeed: Math.max(0.25, Math.min(5, simSpeed)) }),
       toggleModeFilter: (mode) =>
@@ -213,7 +224,24 @@ export const useTransitStore = create<TransitState>()(
           },
         })),
       setActiveLineId: (activeLineId) => set({ activeLineId }),
-      setSelectedStationId: (selectedStationId) => set({ selectedStationId }),
+      setSelectedStationId: (selectedStationId) =>
+        set({
+          selectedStationId,
+          selectedStationIds: selectedStationId ? [selectedStationId] : [],
+        }),
+      toggleSelectStation: (id) =>
+        set((s) => {
+          const exists = s.selectedStationIds.includes(id);
+          const next = exists
+            ? s.selectedStationIds.filter((x) => x !== id)
+            : [...s.selectedStationIds, id];
+          return {
+            selectedStationIds: next,
+            selectedStationId: next.length === 1 ? next[0] : null,
+          };
+        }),
+      clearSelectedStations: () =>
+        set({ selectedStationId: null, selectedStationIds: [] }),
 
       createLine: (input) => {
         const id = createId('line');
@@ -423,6 +451,46 @@ export const useTransitStore = create<TransitState>()(
             },
           };
         });
+      },
+
+      toggleStationFacility: (stationId, facility) => {
+        set((s) => {
+          const st = s.stations[stationId];
+          if (!st) return s;
+          const cur = st.facilities ?? [];
+          const next = cur.includes(facility)
+            ? cur.filter((f) => f !== facility)
+            : [...cur, facility];
+          return {
+            stations: {
+              ...s.stations,
+              [stationId]: { ...st, facilities: next },
+            },
+          };
+        });
+      },
+
+      addFacilityToSelectedStations: (facility) => {
+        set((s) => {
+          if (s.selectedStationIds.length === 0) return s;
+          const nextStations = { ...s.stations };
+          s.selectedStationIds.forEach((id) => {
+            const st = nextStations[id];
+            if (!st) return;
+            const cur = st.facilities ?? [];
+            if (!cur.includes(facility)) {
+              nextStations[id] = { ...st, facilities: [...cur, facility] };
+            }
+          });
+          return { stations: nextStations };
+        });
+      },
+
+      deleteSelectedStations: () => {
+        const ids = get().selectedStationIds;
+        if (ids.length === 0) return;
+        ids.forEach((id) => get().deleteStation(id));
+        set({ selectedStationId: null, selectedStationIds: [] });
       },
 
       addStationExit: (stationId, label, description) => {

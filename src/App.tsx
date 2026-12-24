@@ -4,6 +4,8 @@ import { LineSidebar } from './components/LineSidebar';
 import { TransitMap } from './components/TransitMap';
 import { RouteInspector } from './components/RouteInspector';
 import { StationCard } from './components/StationCard';
+import { NetworkLegend } from './components/NetworkLegend';
+import { MultiSelectBar } from './components/MultiSelectBar';
 import { useTransitStore } from './store/useTransitStore';
 
 export function App() {
@@ -20,6 +22,8 @@ export function App() {
         <LineSidebar />
         <div className="mp-center-stage">
           <TransitMap />
+          <NetworkLegend />
+          <MultiSelectBar />
           <StationCard />
         </div>
         <RouteInspector />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DoorOpen, Flag, Plus, Trash2, X } from 'lucide-react';
+import { DoorOpen, Flag, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { ALL_FACILITIES } from '../types/transit';
 import {
   getLinesPassingStation,
   useTransitStore,
@@ -14,6 +15,7 @@ export function StationCard() {
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const updateStation = useTransitStore((s) => s.updateStation);
+  const toggleStationFacility = useTransitStore((s) => s.toggleStationFacility);
   const addStationExit = useTransitStore((s) => s.addStationExit);
   const quickAddExits1234 = useTransitStore((s) => s.quickAddExits1234);
   const removeStationExit = useTransitStore((s) => s.removeStationExit);
@@ -29,6 +31,7 @@ export function StationCard() {
   const passingLines = getLinesPassingStation(lines, station.id);
   const isInterchange = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
+  const activeFacilities = station.facilities ?? [];
 
   const handleAddExit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,13 +114,38 @@ export function StationCard() {
                   <Flag
                     size={10}
                     style={{
-                      color: line.flagColor && line.flagColor !== line.color ? line.flagColor : '#fff',
+                      color:
+                        line.flagColor && line.flagColor !== line.color
+                          ? line.flagColor
+                          : '#fff',
                     }}
                   />
                 )}
                 <span>{line.code}</span>
               </span>
             ))}
+          </div>
+        </div>
+
+        <div className="mp-card-section">
+          <div className="mp-section-label">
+            <Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            {t.stationCard.facilitiesTitle}
+          </div>
+          <div className="mp-facilities-grid">
+            {ALL_FACILITIES.map((fac) => {
+              const active = activeFacilities.includes(fac);
+              return (
+                <button
+                  key={fac}
+                  type="button"
+                  className={`mp-facility-chip ${active ? 'is-on' : ''}`}
+                  onClick={() => toggleStationFacility(station.id, fac)}
+                >
+                  {t.facilities[fac]}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -182,7 +210,11 @@ export function StationCard() {
           <button
             type="button"
             className="mp-btn-ghost is-danger"
-            onClick={() => deleteStation(station.id)}
+            onClick={() => {
+              if (window.confirm(t.stationCard.confirmDeleteStation)) {
+                deleteStation(station.id);
+              }
+            }}
           >
             <Trash2 size={14} />
             <span>{t.stationCard.deleteStation}</span>
