@@ -795,6 +795,28 @@ export function StationCard() {
               {language === 'th' ? 'ปิดให้บริการชั่วคราว' : 'Temporarily closed'}
             </option>
           </select>
+          <label className="mp-field" style={{ marginTop: 6 }}>
+            <span>
+              {language === 'th'
+                ? 'เวลาจอดสถานี (นาที · เว้นว่างใช้ค่าเริ่มต้น)'
+                : 'Dwell time (min · blank = default)'}
+            </span>
+            <input
+              type="number"
+              className="mp-input"
+              min={0}
+              max={60}
+              step={0.5}
+              placeholder={language === 'th' ? 'เช่น 5 หรือ 10 (สถานีชุมทาง)' : 'e.g. 5 or 10'}
+              value={station.dwellMinutes ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value;
+                updateStation(station.id, {
+                  dwellMinutes: raw === '' ? undefined : Math.max(0, Math.min(60, Number(raw))),
+                });
+              }}
+            />
+          </label>
           {station.serviceStatus === 'custom' && (
             <div className="mp-hours-row">
               <input

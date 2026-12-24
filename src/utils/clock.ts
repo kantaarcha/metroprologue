@@ -1,10 +1,29 @@
-import { MODE_META, type Station, type TransitLine } from '../types/transit';
+import {
+  MODE_META,
+  type Station,
+  type TrainServiceTier,
+  type TransitLine,
+  type TransitMode,
+} from '../types/transit';
 import {
   resolveTimetableProfile,
   type DayType,
   type TimetableProfile,
 } from '../constants/timetables';
 import { polylineDistanceKm } from './geometry';
+
+export const DEFAULT_DWELL_MIN_BY_MODE: Record<TransitMode, number> = {
+  train: 1.5,
+  metro: 0.4,
+  tram: 0.35,
+  ferry: 0.6,
+  bus: 0.3,
+  van: 0.25,
+  songthaew: 0.25,
+  redtruck: 0.25,
+  subaru: 0.25,
+  popbus: 0.25,
+};
 
 export function formatClockHHMM(totalMinutes: number): string {
   const norm = ((Math.floor(totalMinutes) % 1440) + 1440) % 1440;
@@ -43,7 +62,7 @@ export function isStationOpenAt(
 
 /**
  * Returns trips from a line's customTrips that are actively in transit at clockMinutes,
- * along with normalized progress u in [0, 1] and direction (forward = outbound, reverse = return).
+ * shifting departure/arrival times by delayMinutes (modulo 1440) for overnight safety.
  */
 export function getActiveScheduledTrips(
   line: TransitLine,
@@ -51,8 +70,12 @@ export function getActiveScheduledTrips(
 ): Array<{
   tripId: string;
   label: string;
+  serviceTier?: TrainServiceTier;
+  delayMinutes: number;
   departTime: string;
   arriveTime: string;
+  effectiveDepartTime: string;
+  effectiveArriveTime: string;
   goingForward: boolean;
   u: number;
 }> {
@@ -62,27 +85,40 @@ export function getActiveScheduledTrips(
   const active: Array<{
     tripId: string;
     label: string;
+    serviceTier?: TrainServiceTier;
+    delayMinutes: number;
     departTime: string;
     arriveTime: string;
+    effectiveDepartTime: string;
+    effectiveArriveTime: string;
     goingForward: boolean;
     u: number;
   }> = [];
 
   for (const tr of trips) {
-    const dMin = parseHHMMToMinutes(tr.departTime);
-    const aMin = parseHHMMToMinutes(tr.arriveTime);
-    if (dMin === null || aMin === null) continue;
-    const duration = aMin >= dMin ? aMin - dMin : aMin + 1440 - dMin;
+    const baseD = parseHHMMToMinutes(tr.departTime);
+    const baseA = parseHHMMToMinutes(tr.arriveTime);
+    if (baseD === null || baseA === null) continue;
+    const duration = baseA >= baseD ? baseA - baseD : baseA + 1440 - baseD;
     if (duration <= 0) continue;
+
+    const delay = Math.max(0, Math.round(tr.delayMinutes ?? 0));
+    const dMin = (baseD + delay) % 1440;
+    const aMin = (dMin + duration) % 1440;
     const elapsed = norm >= dMin ? norm - dMin : norm + 1440 - dMin;
+
     if (elapsed >= 0 && elapsed <= duration) {
       const goingForward = (tr.direction ?? 'outbound') !== 'return';
       const frac = Math.max(0, Math.min(1, elapsed / duration));
       active.push({
         tripId: tr.id,
         label: tr.label || '',
+        serviceTier: tr.serviceTier,
+        delayMinutes: delay,
         departTime: tr.departTime,
         arriveTime: tr.arriveTime,
+        effectiveDepartTime: formatClockHHMM(dMin),
+        effectiveArriveTime: formatClockHHMM(aMin),
         goingForward,
         u: goingForward ? frac : 1 - frac,
       });

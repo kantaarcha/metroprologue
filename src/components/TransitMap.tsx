@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   BANGKOK_CENTER,
   MODE_META,
+  TRAIN_SERVICE_TIER_LABELS,
   type LngLat,
   type MapStyle,
   type MapTheme,
@@ -1105,6 +1106,42 @@ export function TransitMap() {
         const validKeys = new Set<string>();
         const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
 
+        const zoom = map.getZoom();
+        const lanePx = zoom < 8 ? 2.2 : zoom < 11 ? 3.5 : 4.8;
+        const offsetByPx = (
+          coord: LngLat,
+          bearingDeg: number,
+          offsetPx: number
+        ): LngLat => {
+          const latRad = (coord[1] * Math.PI) / 180;
+          const metersPerPx =
+            (156543.03392 * Math.max(0.2, Math.cos(latRad))) / Math.pow(2, zoom);
+          const distM = offsetPx * metersPerPx;
+          // Perpendicular right-hand vector to bearingDeg
+          const perpRad = ((bearingDeg + 90) * Math.PI) / 180;
+          const dxM = Math.sin(perpRad) * distM;
+          const dyM = Math.cos(perpRad) * distM;
+          const dLng = dxM / (111320 * Math.max(0.2, Math.cos(latRad)));
+          const dLat = dyM / 110540;
+          return [coord[0] + dLng, coord[1] + dLat];
+        };
+
+        // Brief visual pause at stations using a piecewise dwell curve
+        const applyStationDwell = (rawU: number, stopCount: number): number => {
+          if (stopCount < 2) return rawU;
+          const segs = stopCount - 1;
+          const scaled = rawU * segs;
+          const idx = Math.min(segs - 1, Math.floor(scaled));
+          const frac = scaled - idx;
+          // Dwell occupies 18% of each inter-station window (9% arriving, 9% departing)
+          if (frac < 0.08) return idx / segs;
+          if (frac > 0.92) return (idx + 1) / segs;
+          const inner = (frac - 0.08) / 0.84;
+          // Smoothstep easing for gentle braking & acceleration
+          const eased = inner * inner * (3 - 2 * inner);
+          return (idx + eased) / segs;
+        };
+
         Object.values(state.lines).forEach((line) => {
           if (!isLineShown(line, state.modeFilters)) return;
           const span = getActiveLineSpan(line, state.stations, state.clockMinutes);
@@ -1129,8 +1166,9 @@ export function TransitMap() {
               ? `${line.code}`
               : '';
           const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
+          const activeStopCount = Math.max(2, span.endIdx - span.startIdx + 1);
 
-          // PATCH 17B: Timetable-driven dispatch for lines with customTrips
+          // PATCH 17B/18A: Timetable-driven dispatch with train tier & delay tooltip
           if (line.customTrips && line.customTrips.length > 0) {
             const activeTrips = getActiveScheduledTrips(line, state.clockMinutes);
             activeTrips.forEach((tr) => {
@@ -1138,6 +1176,7 @@ export function TransitMap() {
               validKeys.add(key);
               const { coord, bearing } = samplePolylineAt(polyline, tr.u);
               const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
+              const laneCoord = offsetByPx(coord, bearing, tr.goingForward ? lanePx : -lanePx);
               const dirTag = tr.goingForward
                 ? state.language === 'th'
                   ? 'ขาไป'
@@ -1145,9 +1184,20 @@ export function TransitMap() {
                 : state.language === 'th'
                   ? 'ขากลับ'
                   : 'Ret';
-              const tripTitle = tr.label
-                ? `${tr.label} (${dirTag}) · ${tr.departTime}→${tr.arriveTime} · ${baseLabel}`
-                : `${dirTag} ${tr.departTime}→${tr.arriveTime} · ${baseLabel}`;
+              const tierLabel =
+                tr.serviceTier && line.mode === 'train'
+                  ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][state.language]
+                  : '';
+              const delayTag =
+                line.mode === 'train' && tr.delayMinutes > 0
+                  ? state.language === 'th'
+                    ? ` · ช้า +${tr.delayMinutes} น.`
+                    : ` · +${tr.delayMinutes}m delay`
+                  : '';
+              const headName = [tierLabel, tr.label].filter(Boolean).join(' ');
+              const tripTitle = headName
+                ? `${headName} (${dirTag}) · ${tr.effectiveDepartTime}→${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`
+                : `${dirTag} ${tr.effectiveDepartTime}→${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`;
 
               existing.set(key, {
                 lineId: line.id,
@@ -1171,7 +1221,7 @@ export function TransitMap() {
                 },
                 geometry: {
                   type: 'Point',
-                  coordinates: coord,
+                  coordinates: laneCoord,
                 },
               });
             });
@@ -1184,16 +1234,42 @@ export function TransitMap() {
           if (count <= 0) return;
 
           const label = baseLabel;
+          const rawPositions: Array<{ i: number; goingForward: boolean; u: number }> = [];
 
           for (let i = 0; i < count; i++) {
+            const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
+            const goingForward = phase <= 1;
+            const rawU = goingForward ? phase : 2 - phase;
+            const u = applyStationDwell(rawU, activeStopCount);
+            rawPositions.push({ i, goingForward, u });
+          }
+
+          // Silent same-direction anti-overlap spacing (prevents vehicles stacking/ghosting)
+          const minGap = Math.min(0.06, 0.55 / Math.max(2, count));
+          (['forward', 'reverse'] as const).forEach((dir) => {
+            const group = rawPositions
+              .filter((p) => (dir === 'forward' ? p.goingForward : !p.goingForward))
+              .sort((a, b) => (dir === 'forward' ? b.u - a.u : a.u - b.u));
+            for (let k = 1; k < group.length; k++) {
+              if (dir === 'forward') {
+                if (group[k - 1].u - group[k].u < minGap) {
+                  group[k].u = Math.max(0, group[k - 1].u - minGap);
+                }
+              } else {
+                if (group[k].u - group[k - 1].u < minGap) {
+                  group[k].u = Math.min(1, group[k - 1].u + minGap);
+                }
+              }
+            }
+          });
+
+          rawPositions.forEach(({ i, goingForward, u }) => {
             const key = `${line.id}__v_${i}`;
             validKeys.add(key);
 
-            const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
-            const goingForward = phase <= 1;
-            const u = goingForward ? phase : 2 - phase;
             const { coord, bearing } = samplePolylineAt(polyline, u);
             const heading = goingForward ? bearing : (bearing + 180) % 360;
+            const laneCoord = offsetByPx(coord, bearing, goingForward ? lanePx : -lanePx);
 
             let rt = existing.get(key);
             if (!rt) {
@@ -1229,10 +1305,10 @@ export function TransitMap() {
               },
               geometry: {
                 type: 'Point',
-                coordinates: coord,
+                coordinates: laneCoord,
               },
             });
-          }
+          });
         });
 
         existing.forEach((rt, key) => {

@@ -13,7 +13,12 @@ import {
 } from '../utils/clock';
 import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
-import { formatSystemLabel, type ScheduledTrip } from '../types/transit';
+import {
+  formatSystemLabel,
+  TRAIN_SERVICE_TIER_LABELS,
+  type ScheduledTrip,
+  type TrainServiceTier,
+} from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
@@ -49,6 +54,8 @@ export function TimetableModal() {
   const [stationId, setStationId] = useState<string>('');
   const [tripLabel, setTripLabel] = useState('');
   const [tripDir, setTripDir] = useState<'outbound' | 'return'>('outbound');
+  const [tripTier, setTripTier] = useState<TrainServiceTier>('rapid');
+  const [tripDelay, setTripDelay] = useState('0');
   const [tripDepart, setTripDepart] = useState('06:30');
   const [tripArrive, setTripArrive] = useState('08:15');
   const [showCustomForOther, setShowCustomForOther] = useState(false);
@@ -66,10 +73,13 @@ export function TimetableModal() {
   const handleAddTrip = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeLine || !tripDepart || !tripArrive) return;
+    const parsedDelay = Math.max(0, Math.min(360, Math.round(Number(tripDelay) || 0)));
     const nextTrip: ScheduledTrip = {
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label: tripLabel.trim() || undefined,
       direction: tripDir,
+      serviceTier: activeLine.mode === 'train' ? tripTier : undefined,
+      delayMinutes: activeLine.mode === 'train' && parsedDelay > 0 ? parsedDelay : undefined,
       departTime: tripDepart,
       arriveTime: tripArrive,
     };
@@ -77,12 +87,44 @@ export function TimetableModal() {
       customTrips: [...(activeLine.customTrips ?? []), nextTrip],
     });
     setTripLabel('');
+    setTripDelay('0');
   };
 
   const handleRemoveTrip = (tripId: string) => {
     if (!activeLine) return;
     updateLine(activeLine.id, {
       customTrips: (activeLine.customTrips ?? []).filter((tr) => tr.id !== tripId),
+    });
+  };
+
+  const handleUpdateTripDelay = (tripId: string, nextDelay: number) => {
+    if (!activeLine) return;
+    const clamped = Math.max(0, Math.min(360, Math.round(nextDelay || 0)));
+    updateLine(activeLine.id, {
+      customTrips: (activeLine.customTrips ?? []).map((tr) =>
+        tr.id === tripId ? { ...tr, delayMinutes: clamped > 0 ? clamped : undefined } : tr
+      ),
+    });
+  };
+
+  const handleSimulateDelays = () => {
+    if (!activeLine || !activeLine.customTrips?.length) return;
+    const steps = [5, 10, 15, 20, 25, 30];
+    updateLine(activeLine.id, {
+      customTrips: activeLine.customTrips.map((tr) => ({
+        ...tr,
+        delayMinutes: steps[Math.floor(Math.random() * steps.length)],
+      })),
+    });
+  };
+
+  const handleClearDelays = () => {
+    if (!activeLine || !activeLine.customTrips?.length) return;
+    updateLine(activeLine.id, {
+      customTrips: activeLine.customTrips.map((tr) => ({
+        ...tr,
+        delayMinutes: undefined,
+      })),
     });
   };
 
@@ -397,8 +439,30 @@ export function TimetableModal() {
                         ? 'Train Schedule (Origin Departure → Arrival)'
                         : 'Custom Trips (Origin → Destination)'}
                   </strong>
-                  <span className="mp-tt-custom-count">
-                    {customTrips.length} {language === 'th' ? 'เที่ยว' : 'trips'}
+                  <span className="mp-tt-custom-count" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span>
+                      {customTrips.length} {language === 'th' ? 'เที่ยว' : 'trips'}
+                    </span>
+                    {activeLine.mode === 'train' && customTrips.length > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          className="mp-link-btn"
+                          style={{ fontSize: 10.5 }}
+                          onClick={handleSimulateDelays}
+                        >
+                          {language === 'th' ? 'สุ่มดีเลย์' : 'Sim delay'}
+                        </button>
+                        <button
+                          type="button"
+                          className="mp-link-btn"
+                          style={{ fontSize: 10.5, opacity: 0.8 }}
+                          onClick={handleClearDelays}
+                        >
+                          {language === 'th' ? 'ล้างดีเลย์' : 'Clear'}
+                        </button>
+                      </>
+                    )}
                   </span>
                 </div>
 
@@ -411,6 +475,20 @@ export function TimetableModal() {
                     onChange={(e) => setTripLabel(e.target.value)}
                     maxLength={24}
                   />
+                  {activeLine.mode === 'train' && (
+                    <select
+                      className="mp-select-input"
+                      value={tripTier}
+                      onChange={(e) => setTripTier(e.target.value as TrainServiceTier)}
+                      style={{ height: 34, fontSize: 12 }}
+                    >
+                      {(Object.keys(TRAIN_SERVICE_TIER_LABELS) as TrainServiceTier[]).map((tier) => (
+                        <option key={tier} value={tier}>
+                          {TRAIN_SERVICE_TIER_LABELS[tier][language]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <select
                     className="mp-select-input"
                     value={tripDir}
@@ -440,6 +518,20 @@ export function TimetableModal() {
                       required
                     />
                   </label>
+                  {activeLine.mode === 'train' && (
+                    <label className="mp-tt-time-field">
+                      <span>{language === 'th' ? 'ช้า (น.)' : 'Delay'}</span>
+                      <input
+                        type="number"
+                        className="mp-input"
+                        min={0}
+                        max={360}
+                        style={{ width: 64 }}
+                        value={tripDelay}
+                        onChange={(e) => setTripDelay(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <button type="submit" className="mp-btn-primary mp-tt-add-trip">
                     <Plus size={14} />
                     <span>{language === 'th' ? 'เพิ่มเที่ยว' : 'Add'}</span>
@@ -464,9 +556,19 @@ export function TimetableModal() {
                           : language === 'th'
                             ? 'ขาไป'
                             : 'Outbound';
+                      const tierText =
+                        activeLine.mode === 'train' && tr.serviceTier
+                          ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][language]
+                          : '';
+                      const delay = activeLine.mode === 'train' ? tr.delayMinutes ?? 0 : 0;
                       return (
                         <div key={tr.id} className="mp-tt-trip-row">
                           <span className="mp-tt-trip-name">
+                            {tierText && (
+                              <strong style={{ marginRight: 4, fontSize: 11, opacity: 0.9 }}>
+                                {tierText}
+                              </strong>
+                            )}
                             {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}{' '}
                             <small style={{ opacity: 0.65, fontWeight: 500 }}>({dirLabel})</small>
                           </span>
@@ -475,7 +577,30 @@ export function TimetableModal() {
                             <span className="mp-tt-arrow">→</span>
                             <strong>{tr.arriveTime}</strong>
                           </span>
-                          <span className="mp-tt-trip-dur">{dur || '—'}</span>
+                          {activeLine.mode === 'train' ? (
+                            <input
+                              type="number"
+                              min={0}
+                              max={360}
+                              className="mp-input"
+                              title={language === 'th' ? 'เวลาดีเลย์ (นาที)' : 'Delay (minutes)'}
+                              value={delay}
+                              onChange={(e) =>
+                                handleUpdateTripDelay(tr.id, Number(e.target.value))
+                              }
+                              style={{
+                                width: 54,
+                                height: 24,
+                                fontSize: 11,
+                                padding: '0 4px',
+                                textAlign: 'center',
+                                borderColor: delay > 0 ? '#f59e0b' : undefined,
+                                color: delay > 0 ? '#b45309' : undefined,
+                              }}
+                            />
+                          ) : (
+                            <span className="mp-tt-trip-dur">{dur || '—'}</span>
+                          )}
                           <button
                             type="button"
                             className="mp-mini-btn mp-danger-btn"

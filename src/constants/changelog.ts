@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.17.2';
-export const CURRENT_PATCH = 'PATCH 17C';
+export const APP_VERSION = 'v0.18.0';
+export const CURRENT_PATCH = 'PATCH 18A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 18A',
+    version: 'v0.18.0',
+    titleTh: 'จอดสถานีจริง, แยกเลนขาไป/ขากลับ, กันรถเกยกัน & ดีเลย์/ประเภทขบวนเฉพาะรถไฟ',
+    titleEn: 'Station dwell time, directional lane offset, anti-overlap & train-only delays',
+    notesTh: [
+      'เพิ่มการแยกเลนขาไป / ขากลับ (Directional Track Offset) แบบคำนวณพิกเซลตามระดับซูม ทำให้ขบวนรถวิ่งสวนขนานกันสวยไม่ทะลุกันและไม่ลอยห่างรางเมื่อซูมใกล้',
+      'เพิ่มระบบเว้นระยะห่างขบวนทิศเดียวกันอัตโนมัติ (Silent Anti-Overlap) ป้องกันรถเกย/ทะลุกันโดยรถไฟฟ้าและรถรางไม่มีประกาศดีเลย์ให้รก',
+      'เพิ่มเวลาจอดสถานีจริง (Dwell Time) พร้อมค่าเริ่มต้นตามโหมดและช่องตั้ง dwellMinutes เฉพาะสถานีใหญ่/ชุมทางในการ์ดสถานี',
+      'เฉพาะรถไฟ (Train): เพิ่มประเภทขบวน (ธรรมดา/เร็ว/ด่วน/ด่วนพิเศษ), ช่องดีเลย์ (delayMinutes), ป้าย “ช้า +XX น.” ใน Tooltip และปุ่มสุ่ม/ล้างดีเลย์ไว้เล่นโรลเพลย์',
+    ],
+    notesEn: [
+      'Added zoom-aware pixel directional lane offset so outbound and return vehicles pass cleanly side-by-side without ghosting or drifting off track',
+      'Added silent same-direction anti-overlap spacing on WebGL vehicles (no noisy delay alerts on metro/tram)',
+      'Added station dwell time support with per-mode defaults and optional per-station dwellMinutes override in StationCard',
+      'Train-only: added service tier (Ordinary / Rapid / Express / Special Express), per-trip delayMinutes with live tooltip badge, and Simulate/Clear Delay roleplay buttons in TimetableModal',
+    ],
+  },
   {
     patch: 'PATCH 17C',
     version: 'v0.17.2',

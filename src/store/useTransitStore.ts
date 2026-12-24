@@ -186,7 +186,10 @@ interface TransitState {
   updateStation: (
     stationId: string,
     patch: Partial<
-      Pick<Station, 'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime'>
+      Pick<
+        Station,
+        'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime' | 'dwellMinutes'
+      >
     >
   ) => void;
   upsertStationPlatform: (

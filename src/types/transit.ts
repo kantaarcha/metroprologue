@@ -49,10 +49,24 @@ export interface Station {
   serviceStatus?: StationServiceStatus;
   openTime?: string; // "HH:MM"
   closeTime?: string; // "HH:MM"
+  /** Optional custom dwell/stop duration in minutes (e.g. 5–15 min for major rail junctions) */
+  dwellMinutes?: number;
 }
 
 export const MAX_VEHICLES_PER_LINE = 60;
 export const MAX_TOTAL_VEHICLES = 500;
+
+export type TrainServiceTier = 'ordinary' | 'rapid' | 'express' | 'special-express';
+
+export const TRAIN_SERVICE_TIER_LABELS: Record<
+  TrainServiceTier,
+  { th: string; en: string }
+> = {
+  ordinary: { th: 'ธรรมดา', en: 'Ordinary' },
+  rapid: { th: 'เร็ว', en: 'Rapid' },
+  express: { th: 'ด่วน', en: 'Express' },
+  'special-express': { th: 'ด่วนพิเศษ', en: 'Special Express' },
+};
 
 export interface RouteSegment {
   id: string;
@@ -67,6 +81,10 @@ export interface ScheduledTrip {
   label?: string;
   /** Direction of travel along the line (default: outbound) */
   direction?: 'outbound' | 'return';
+  /** Service class for rail trains */
+  serviceTier?: TrainServiceTier;
+  /** Optional delay in minutes (used primarily for rail trains) */
+  delayMinutes?: number;
   /** Origin departure time in HH:MM */
   departTime: string;
   /** Destination arrival time in HH:MM */
