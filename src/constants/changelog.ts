@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.22.0';
-export const CURRENT_PATCH = 'PATCH 22A';
+export const APP_VERSION = 'v0.22.1';
+export const CURRENT_PATCH = 'PATCH 22B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 22B',
+    version: 'v0.22.1',
+    titleTh: 'ซ่อนโลโก้/ชื่อ/เวอร์ชันด้านซ้ายบน iPad เพื่อให้ปุ่มทั้งหมดไม่ล้นขอบขวา',
+    titleEn: 'Hide TopBar brand on iPad so all controls fit cleanly without right-edge overflow',
+    notesTh: [
+      'บน iPad (Mini / Air / Pro และ Split View) ซ่อนโลโก้ Metroprologue และป้ายเวอร์ชันด้านซ้ายของ TopBar เพื่อดึงปุ่มทุกปุ่ม (รวมถึง Fullscreen และ Settings) เข้ามาอยู่ครบในหน้าจอเดียวไม่ล้นขอบขวา',
+      'บนคอมพิวเตอร์ / Mac ยังคงแสดงโลโก้ ชื่อ และป้ายเวอร์ชันครบเหมือนเดิม',
+    ],
+    notesEn: [
+      'Hidden the left brand logo, title, and version pill on iPad (and coarse-pointer tablets) so every TopBar button including Fullscreen and Settings fits comfortably without overflowing',
+      'Desktop and Mac layouts remain completely unchanged with full brand header',
+    ],
+  },
   {
     patch: 'PATCH 22A',
     version: 'v0.22.0',

@@ -5930,23 +5930,28 @@ button.mp-wf-pill:hover {
   white-space: nowrap;
 }
 
-/* Fit EVERY critical button (including Fullscreen & Settings) cleanly on iPad landscape */
-@media (max-width: 1180px) {
+/* Fit EVERY critical button (including Fullscreen & Settings) cleanly on ALL iPads (Mini/Air/Pro) */
+@media (max-width: 1180px), (pointer: coarse) {
   .mp-topbar {
+    width: 100%;
+    max-width: 100%;
+    justify-content: space-between;
     gap: 6px;
+    box-sizing: border-box;
   }
 
-  .mp-topbar .mp-brand-title {
-    font-size: 13.5px;
-  }
-
-  .mp-topbar .mp-ver-pill {
+  .mp-topbar .mp-brand {
     display: none;
+  }
+
+  .mp-topbar .mp-tool-group {
+    flex-shrink: 0;
   }
 
   .mp-topbar .mp-tool-btn {
     padding: 0 8px;
     font-size: 11.5px;
+    gap: 4px;
   }
 
   .mp-topbar .mp-topbar-sync-label {
@@ -5962,10 +5967,29 @@ button.mp-wf-pill:hover {
 
   .mp-topbar .mp-topbar-actions {
     gap: 4px;
+    flex-shrink: 0;
   }
 
   .mp-topbar .mp-tb-divider {
     display: none;
+  }
+
+  .mp-topbar .mp-city-select {
+    max-width: 96px;
+  }
+}
+
+/* Narrow iPad Split View: compact icon-only tool buttons so zero overflow */
+@media (max-width: 960px) {
+  .mp-topbar .mp-tool-btn span {
+    display: none;
+  }
+
+  .mp-topbar .mp-tool-btn {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
