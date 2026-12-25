@@ -304,6 +304,42 @@ export function getLinesPassingStation(
   );
 }
 
+export interface StationPassage {
+  index: number;
+  prevStId: string | null;
+  nextStId: string | null;
+  isTerminus: boolean;
+}
+
+/**
+ * Returns every passage (index + adjacent stations) where a station appears
+ * in a line's ordered station sequence. Self-interchange stations like MRT
+ * Tha Phra appear >= 2 times (upper & lower decks).
+ */
+export function getStationPassagesInLine(
+  line: TransitLine,
+  stationId: string
+): StationPassage[] {
+  const orderedIds = getLineStationIds(line);
+  const passages: StationPassage[] = [];
+  for (let i = 0; i < orderedIds.length; i++) {
+    if (orderedIds[i] !== stationId) continue;
+    const prevStId = i > 0 ? orderedIds[i - 1] : null;
+    const nextStId = i < orderedIds.length - 1 ? orderedIds[i + 1] : null;
+    const isTerminus = orderedIds.length >= 2 && (i === 0 || i === orderedIds.length - 1);
+    passages.push({ index: i, prevStId, nextStId, isTerminus });
+  }
+  return passages;
+}
+
+export function isSelfInterchangeStation(
+  lines: TransitLine[] | Record<string, TransitLine>,
+  stationId: string
+): boolean {
+  const list = Array.isArray(lines) ? lines : Object.values(lines);
+  return list.some((l) => getStationPassagesInLine(l, stationId).length >= 2);
+}
+
 /**
  * Inserts a station directly into the closest existing segment (splitting A->B into A->st->B
  * and preserving waypoints on both halves) when the station sits along the line,

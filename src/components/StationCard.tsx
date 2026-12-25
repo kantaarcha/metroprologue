@@ -24,6 +24,7 @@ import {
   getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
+  getStationPassagesInLine,
   useTransitStore,
 } from '../store/useTransitStore';
 import {
@@ -126,91 +127,107 @@ export function StationCard() {
           ? station.nameTh
           : '';
 
-    const lineInfos = passingLines.map((line) => {
+    const lineInfos = passingLines.flatMap((line) => {
       const orderedIds = getLineStationIds(line);
-      const stIdx = orderedIds.indexOf(station.id);
-      let prevStId: string | null = null;
-      let nextStId: string | null = null;
-      let prevStName = '';
-      let nextStName = '';
-      let isTerminus = false;
-      if (stIdx >= 0) {
-        isTerminus = orderedIds.length >= 2 && (stIdx === 0 || stIdx === orderedIds.length - 1);
-        const prevSt = stIdx > 0 ? stations[orderedIds[stIdx - 1]] : undefined;
-        const nextSt =
-          stIdx < orderedIds.length - 1 ? stations[orderedIds[stIdx + 1]] : undefined;
-        if (prevSt) {
-          prevStId = prevSt.id;
-          prevStName =
-            (language === 'th' ? prevSt.nameTh : prevSt.nameEn) || prevSt.code || '—';
-        }
-        if (nextSt) {
-          nextStId = nextSt.id;
-          nextStName =
-            (language === 'th' ? nextSt.nameTh : nextSt.nameEn) || nextSt.code || '—';
-        }
-      }
+      const passages = getStationPassagesInLine(line, station.id);
+      const effectivePassages =
+        passages.length > 0
+          ? passages
+          : [{ index: -1, prevStId: null, nextStId: null, isTerminus: false }];
+      const isMultiDeck = effectivePassages.length >= 2;
 
       let trackGradeLabel = '';
       let trackGradeColor = '#64748b';
-      const adjSeg = line.segments.find(
-        (seg) =>
-          seg.fromStationId !== seg.toStationId &&
-          (seg.fromStationId === station.id || seg.toStationId === station.id)
-      );
-      if (adjSeg) {
-        if (adjSeg.grade === 'elevated') {
-          trackGradeLabel = language === 'th' ? 'ยกระดับ' : 'Elevated';
-          trackGradeColor = '#2563eb';
-        } else if (adjSeg.grade === 'underground') {
-          trackGradeLabel = language === 'th' ? 'ใต้ดิน' : 'Underground';
-          trackGradeColor = '#64748b';
-        } else {
-          trackGradeLabel = language === 'th' ? 'พื้นดิน' : 'At-grade';
-          trackGradeColor = '#16a34a';
+      const gradeSource =
+        station.grade ??
+        line.segments.find(
+          (seg) =>
+            seg.fromStationId !== seg.toStationId &&
+            (seg.fromStationId === station.id || seg.toStationId === station.id)
+        )?.grade;
+      if (gradeSource === 'elevated') {
+        trackGradeLabel = language === 'th' ? 'ยกระดับ' : 'Elevated';
+        trackGradeColor = '#2563eb';
+      } else if (gradeSource === 'underground') {
+        trackGradeLabel = language === 'th' ? 'ใต้ดิน' : 'Underground';
+        trackGradeColor = '#64748b';
+      } else if (gradeSource === 'at-grade') {
+        trackGradeLabel = language === 'th' ? 'พื้นดิน' : 'At-grade';
+        trackGradeColor = '#16a34a';
+      }
+
+      const profile = resolveTimetableProfile(line);
+      const distKm = lineDistanceKm(line, stations);
+
+      return effectivePassages.map((passage, deckIdx) => {
+        let prevStId: string | null = null;
+        let nextStId: string | null = null;
+        let prevStName = '';
+        let nextStName = '';
+        if (passage.prevStId) {
+          const prevSt = stations[passage.prevStId];
+          if (prevSt) {
+            prevStId = prevSt.id;
+            prevStName =
+              (language === 'th' ? prevSt.nameTh : prevSt.nameEn) || prevSt.code || '—';
+          }
         }
-      }
+        if (passage.nextStId) {
+          const nextSt = stations[passage.nextStId];
+          if (nextSt) {
+            nextStId = nextSt.id;
+            nextStName =
+              (language === 'th' ? nextSt.nameTh : nextSt.nameEn) || nextSt.code || '—';
+          }
+        }
 
-      let nextDepText = '—';
-      if (!stationOpen) {
-        nextDepText = language === 'th' ? 'ปิด' : 'Closed';
-      } else {
-        const profile = resolveTimetableProfile(line);
-        const offsetMin = computeStationOffsetMin(
+        let nextDepText = '—';
+        if (!stationOpen) {
+          nextDepText = language === 'th' ? 'ปิด' : 'Closed';
+        } else {
+          const offsetMin = computeStationOffsetMin(
+            line,
+            stations,
+            orderedIds,
+            station.id,
+            profile,
+            passage.index >= 0 ? passage.index : undefined
+          );
+          const dep = computeNextDepartures(
+            line,
+            distKm,
+            clockMinutes,
+            1,
+            'weekday',
+            offsetMin
+          );
+          nextDepText =
+            dep.status === 'closed'
+              ? language === 'th'
+                ? 'นอกเวลา'
+                : 'Off hrs'
+              : dep.times[0] || dep.firstDeparture;
+        }
+
+        return {
           line,
-          stations,
-          orderedIds,
-          station.id,
-          profile
-        );
-        const distKm = lineDistanceKm(line, stations);
-        const dep = computeNextDepartures(
-          line,
-          distKm,
-          clockMinutes,
-          1,
-          'weekday',
-          offsetMin
-        );
-        nextDepText =
-          dep.status === 'closed'
+          deckIdx,
+          isMultiDeck,
+          deckLabel: isMultiDeck
             ? language === 'th'
-              ? 'นอกเวลา'
-              : 'Off hrs'
-            : dep.times[0] || dep.firstDeparture;
-      }
-
-      return {
-        line,
-        prevStId,
-        nextStId,
-        prevStName,
-        nextStName,
-        isTerminus,
-        trackGradeLabel,
-        trackGradeColor,
-        nextDepText,
-      };
+              ? `ชั้นที่ ${deckIdx + 1}`
+              : `Level ${deckIdx + 1}`
+            : '',
+          prevStId,
+          nextStId,
+          prevStName,
+          nextStName,
+          isTerminus: passage.isTerminus,
+          trackGradeLabel,
+          trackGradeColor,
+          nextDepText,
+        };
+      });
     });
 
     const singleInfo = lineInfos.length === 1 ? lineInfos[0] : null;
@@ -336,14 +353,17 @@ export function StationCard() {
           </div>
         </div>
 
-        {/* Single-line & ALL multi-line stations (2, 3, 10, 100+) use spacious full-width left/right signboard strips */}
-        {isMultiLine ? (() => {
+        {/* Single-line & ALL multi-line / multi-deck stations use spacious full-width left/right signboard strips */}
+        {lineInfos.length >= 2 ? (() => {
           const showFilterBar = passingLines.length > 3;
           const distinctModes = Array.from(new Set(passingLines.map((l) => l.mode)));
           const modeFiltered =
             lineFilterMode === 'all'
               ? lineInfos
               : lineInfos.filter((i) => i.line.mode === lineFilterMode);
+          const uniqueFilterLines = Array.from(
+            new Map(modeFiltered.map((i) => [i.line.id, i.line])).values()
+          );
           const visibleInfos =
             lineFilterId === 'all'
               ? modeFiltered
@@ -380,21 +400,21 @@ export function StationCard() {
                     >
                       <option value="all">
                         {language === 'th'
-                          ? `ทุกสาย (${modeFiltered.length})`
-                          : `All lines (${modeFiltered.length})`}
+                          ? `ทุกสาย (${uniqueFilterLines.length})`
+                          : `All lines (${uniqueFilterLines.length})`}
                       </option>
-                      {modeFiltered.map((info) => (
-                        <option key={info.line.id} value={info.line.id}>
-                          {info.line.routeNumber || info.line.code ? `${info.line.routeNumber || info.line.code} · ` : ''}
-                          {(language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code}
+                      {uniqueFilterLines.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.routeNumber || l.code ? `${l.routeNumber || l.code} · ` : ''}
+                          {(language === 'th' ? l.nameTh : l.nameEn) || l.code}
                         </option>
                       ))}
                     </select>
                   </div>
                   <span className="mp-st-filter-count">
                     {language === 'th'
-                      ? `แสดง ${visibleInfos.length} / ${lineInfos.length} สาย`
-                      : `Showing ${visibleInfos.length} / ${lineInfos.length} lines`}
+                      ? `แสดง ${visibleInfos.length} / ${lineInfos.length} ชั้น/สาย`
+                      : `Showing ${visibleInfos.length} / ${lineInfos.length} decks/lines`}
                   </span>
                 </div>
               )}
@@ -404,7 +424,7 @@ export function StationCard() {
                   const lName =
                     (language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code;
                   return (
-                    <div key={info.line.id} className="mp-st-two-line-item">
+                    <div key={`${info.line.id}_${info.deckIdx}`} className="mp-st-two-line-item">
                       <div className="mp-st-two-line-head">
                         <span className="mp-st-two-line-id">
                           <span
@@ -415,7 +435,10 @@ export function StationCard() {
                           >
                             {info.line.routeNumber || info.line.code || '•'}
                           </span>
-                          <span className="mp-st-two-line-name">{lName}</span>
+                          <span className="mp-st-two-line-name">
+                            {lName}
+                            {info.deckLabel ? ` · ${info.deckLabel}` : ''}
+                          </span>
                         </span>
                         <span className="mp-st-two-line-meta">
                           {info.trackGradeLabel && (

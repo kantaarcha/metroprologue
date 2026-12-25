@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.25.1';
-export const CURRENT_PATCH = 'PATCH 26B';
+export const APP_VERSION = 'v0.25.2';
+export const CURRENT_PATCH = 'PATCH 26C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 26C',
+    version: 'v0.25.2',
+    titleTh: 'สถานีเปลี่ยนเส้นทางในสายตัวเองหลายชั้น (Self-Interchange เช่น ท่าพระ)',
+    titleEn: 'Multi-level Self-Interchange hub marker & split deck strips (e.g. Tha Phra)',
+    notesTh: [
+      'เพิ่มตัวตรวจจับสถานีที่สายเดียวกันวิ่งผ่าน >= 2 ครั้ง (getStationPassagesInLine): หมุดบนแผนที่จะขยายเป็นวงแหวนฮับอัตโนมัติ พร้อมจุดสี 2 จุดแทนชั้นชานชาลา',
+      'การ์ดสถานีแยกแถบทิศทางเป็นคนละชั้น (ชั้นที่ 1 / ชั้นที่ 2) โดยแสดงสถานีซ้าย–ขวาของแต่ละชั้นอย่างแม่นยำ พร้อมคำนวณเวลาเที่ยวถัดไปแยกตาม index ของแต่ละชั้น',
+    ],
+    notesEn: [
+      'Detect stations traversed >= 2 times by the same line (getStationPassagesInLine) and render them as enlarged hub interchange rings on the map with multi-deck dots',
+      'Station Card now splits repeated passages into separate Level 1 / Level 2 directional strips with accurate per-deck adjacent stations and next departure times',
+    ],
+  },
   {
     patch: 'PATCH 26B',
     version: 'v0.25.1',
