@@ -313,37 +313,41 @@ export function VehicleFollowCard() {
   const isTerminusStation = isAtStation && atStationIdx === stopCount - 1;
   const nextIsTerminus = nextIdx === stopCount - 1;
 
-  // Authentic Wayfinding Transfer Strip
+  // Authentic Wayfinding Transfer Ledger (zero nested boxes — pure transit signage rows)
   const renderTransferStrip = (items: ReturnType<typeof getInterchangeItems>) => {
     if (items.length === 0) return null;
     return (
       <div className="mp-wf-fc-transfers">
-        <span className="mp-wf-fc-tr-kicker">
-          {language === 'th' ? 'เชื่อมต่อ' : 'TRANSFER'}
-        </span>
-        <div className="mp-wf-fc-tr-list">
+        <div className="mp-wf-fc-tr-label">
+          <span className="mp-wf-fc-tr-icon" aria-hidden="true">⇄</span>
+          <span>{language === 'th' ? 'เชื่อมต่อ' : 'TRANSFER'}</span>
+        </div>
+        <div className="mp-wf-fc-tr-rows">
           {items.slice(0, 4).map((item) => (
-            <div
-              key={item.key}
-              className="mp-wf-fc-tr-chip"
-              style={{ borderLeftColor: item.color }}
-            >
+            <div key={item.key} className="mp-wf-fc-tr-row">
               <span
-                className={item.isCircle ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                className={item.isCircle ? 'mp-wf-fc-tr-roundel' : 'mp-wf-fc-tr-badge'}
                 style={getLineBadgeStyle(item.color)}
               >
                 {item.label}
               </span>
-              <span className="mp-wf-fc-tr-text">
-                <strong>{item.lineName}</strong>
-                {item.stationName && (
-                  <span className="mp-wf-fc-tr-st"> → {item.stationName}</span>
-                )}
-              </span>
+              <span className="mp-wf-fc-tr-line">{item.lineName}</span>
+              {item.stationName && (
+                <span className="mp-wf-fc-tr-target">
+                  <span className="mp-wf-fc-tr-arrow" aria-hidden="true">→</span>
+                  <span>{item.stationName}</span>
+                </span>
+              )}
             </div>
           ))}
           {items.length > 4 && (
-            <span className="mp-wf-fc-tr-more">+{items.length - 4}</span>
+            <div className="mp-wf-fc-tr-row is-more">
+              <span>
+                {language === 'th'
+                  ? `+ อีก ${items.length - 4} สาย`
+                  : `+${items.length - 4} more lines`}
+              </span>
+            </div>
           )}
         </div>
       </div>

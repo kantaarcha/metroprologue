@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.6';
-export const CURRENT_PATCH = 'PATCH 23G';
+export const APP_VERSION = 'v0.23.7';
+export const CURRENT_PATCH = 'PATCH 23H';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23H',
+    version: 'v0.23.7',
+    titleTh: 'ปรับบล็อก “เชื่อมต่อ” บน Follow Card เป็นตารางป้ายนำทาง Wayfinding เรียบคม ไร้ชิปซ้อนกล่อง',
+    titleEn: 'Redesign Follow Card transfer block into clean flat wayfinding ledger rows',
+    notesTh: [
+      'ตัดกรอบชิปซ้อนกล่องแบบการ์ด AI ออกทั้งหมด เปลี่ยนเป็นตารางแถวแนวนอน 2 คอลัมน์เต็มความกว้างคั่นด้วยเส้นบาง 1px แบบป้ายรถไฟฟ้าจริง',
+      'ฝั่งซ้ายเป็นไอคอน ⇄ สีเหลืองสัญญาณ + ป้าย “เชื่อมต่อ” ฝั่งขวาเรียงรหัสสาย (ทรงกลม/ป้ายสี่เหลี่ยมคม) + ชื่อสายสีขาวคมชัด และชื่อสถานีปลายทางชิดขวาเฉพาะกรณีเดินเชื่อมต่างสถานี',
+    ],
+    notesEn: [
+      'Removed nested bordered transfer chips in favor of a flat two-column wayfinding signage ledger with hairline dividers',
+      'Left column holds a signal-amber ⇄ transfer mark; right column aligns crisp roundel/rectangular line badges, bold line names, and flush-right target station names only for walking transfers',
+    ],
+  },
   {
     patch: 'PATCH 23G',
     version: 'v0.23.6',

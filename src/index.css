@@ -5582,60 +5582,113 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* Structured Transfer Strip (architectural flat chips) */
+/* Authentic Wayfinding Transfer Ledger (no nested chips/cards) */
 .mp-wf-fc-transfers {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px 14px 9px;
-  background: #11161d;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #10151c;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.mp-wf-fc-tr-kicker {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-.mp-wf-fc-tr-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-}
-
-.mp-wf-fc-tr-chip {
+.mp-wf-fc-tr-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px 3px 5px;
-  background: #18202b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 3px solid #64748b;
-  border-radius: 3px;
+  gap: 5px;
+  padding-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.mp-wf-fc-tr-icon {
+  color: #facc15;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.mp-wf-fc-tr-rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mp-wf-fc-tr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.mp-wf-fc-tr-row + .mp-wf-fc-tr-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 4px;
+  margin-top: 2px;
+}
+
+.mp-wf-fc-tr-roundel,
+.mp-wf-fc-tr-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.mp-wf-fc-tr-roundel {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+}
+
+.mp-wf-fc-tr-badge {
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.mp-wf-fc-tr-line {
+  font-weight: 700;
+  color: #f8fafc;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-wf-fc-tr-target {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mp-wf-fc-tr-arrow {
+  color: #facc15;
+  font-weight: 800;
+}
+
+.mp-wf-fc-tr-row.is-more {
   font-size: 11px;
-  color: #e2e8f0;
-  line-height: 1.2;
-}
-
-.mp-wf-fc-tr-text strong {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.mp-wf-fc-tr-st {
+  font-weight: 600;
   color: #94a3b8;
-  font-weight: 500;
-}
-
-.mp-wf-fc-tr-more {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #94a3b8;
-  padding: 2px 6px;
 }
 
 /* Hairline Signal-Amber Route Progress Bar */
