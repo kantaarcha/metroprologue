@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.4';
-export const CURRENT_PATCH = 'PATCH 23E';
+export const APP_VERSION = 'v0.23.5';
+export const CURRENT_PATCH = 'PATCH 23F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23F',
+    version: 'v0.23.5',
+    titleTh: 'ยกเครื่อง Follow Card สไตล์ Wayfinding แท้ + ลูกศรสีเหลืองเด่นเคลื่อนไหวลื่นไหล & กติกาเชื่อมสายชัดเจน',
+    titleEn: 'Authentic wayfinding Follow Card redesign, signal-amber gliding chevrons, and clean transfer rules',
+    notesTh: [
+      'ออกแบบ Follow Card ใหม่ทั้งหมดสไตล์ป้ายนำทาง Wayfinding (แถบหัวสีสายทึบตัดข้อความอัตโนมัติ, ตัวกล่องพื้นดำด้านคมชัดไร้แสงฟุ้งแบบ AI, ขอบเส้นบาง 1px)',
+      'ลูกศรทิศทางเปลี่ยนเป็น SVG chevron สีเหลืองสัญญาณ (#facc15) เด่นชัดเจน ไม่กลืนกับสีสาย เคลื่อนไหวแบบ wave ไหลลื่นในรางกลางพร้อมจุดสถานีปลายทางเต้นนุ่มนวล',
+      'กติกาเชื่อมต่อชัดเจน: สถานีเดียวกันแสดงเฉพาะ “[รหัส] ชื่อสาย” ไม่ซ้ำชื่อสถานี ส่วนทางเดินเชื่อมต่างสถานีแสดง “[รหัส] ชื่อสาย → ชื่อสถานีปลายทาง”',
+    ],
+    notesEn: [
+      'Completely redesigned VehicleFollowCard in crisp flat Bangkok Wayfinding style (solid line-color header, matte architectural body, hairline dividers)',
+      'Replaced line-tinted text arrows with high-contrast signal-amber (#facc15) SVG chevrons gliding smoothly inside a recessed rail track',
+      'Clean transfer labeling: direct same-station interchanges omit the redundant station name; walking transfers display line + target station name',
+    ],
+  },
   {
     patch: 'PATCH 23E',
     version: 'v0.23.4',

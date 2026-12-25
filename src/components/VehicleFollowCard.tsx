@@ -191,43 +191,76 @@ export function VehicleFollowCard() {
     );
   }
 
-  // Collect interchange & walking-transfer line badges for a station
-  const getInterchangeBadges = (stId?: string) => {
-    if (!stId) return [] as Array<{ key: string; label: string; color: string; isCircle: boolean; tip: string }>;
+  // Collect interchange & walking-transfer details:
+  // - Same station: line badge + line name ONLY (no redundant station name!)
+  // - Walking transfer (different station): line badge + line name + target station name
+  const getInterchangeItems = (stId?: string) => {
+    if (!stId) {
+      return [] as Array<{
+        key: string;
+        label: string;
+        lineName: string;
+        stationName?: string;
+        color: string;
+        isCircle: boolean;
+      }>;
+    }
     const seen = new Set<string>();
-    const out: Array<{ key: string; label: string; color: string; isCircle: boolean; tip: string }> = [];
+    const out: Array<{
+      key: string;
+      label: string;
+      lineName: string;
+      stationName?: string;
+      color: string;
+      isCircle: boolean;
+    }> = [];
 
+    // Direct interchange (same physical station — omit station name)
     getLinesPassingStation(lines, stId).forEach((ol) => {
-      if (ol.id === line.id || seen.has(ol.id)) return;
-      seen.add(ol.id);
-      const name = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
+      if (ol.id === line.id || seen.has(`direct-${ol.id}`)) return;
+      seen.add(`direct-${ol.id}`);
+      const olName = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
       out.push({
         key: `direct-${ol.id}`,
-        label: ol.routeNumber || ol.code || name.slice(0, 2),
+        label: ol.routeNumber || ol.code || olName.slice(0, 2),
+        lineName: olName,
         color: ol.color,
         isCircle: Boolean(ol.routeNumber),
-        tip: name,
       });
     });
 
+    // Walking transfer to a different station — show target station name too!
     transfers.forEach((tr) => {
       const otherId =
         tr.stationAId === stId ? tr.stationBId : tr.stationBId === stId ? tr.stationAId : null;
-      if (!otherId) return;
+      if (!otherId || otherId === stId) return;
       const otherSt = stations[otherId];
       const otherName = otherSt
         ? (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code
         : '';
-      getLinesPassingStation(lines, otherId).forEach((ol) => {
-        if (ol.id === line.id || seen.has(`tr-${ol.id}`)) return;
-        seen.add(`tr-${ol.id}`);
-        const name = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
+      const otherLines = getLinesPassingStation(lines, otherId);
+      if (otherLines.length === 0 && otherName) {
+        out.push({
+          key: `tr-${tr.id}-walk`,
+          label: '⇄',
+          lineName: language === 'th' ? 'ทางเชื่อม' : 'Transfer',
+          stationName: otherName,
+          color: '#334155',
+          isCircle: false,
+        });
+        return;
+      }
+      otherLines.forEach((ol) => {
+        if (ol.id === line.id || seen.has(`tr-${otherId}-${ol.id}`)) return;
+        seen.add(`tr-${otherId}-${ol.id}`);
+        const olName = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
         out.push({
           key: `tr-${tr.id}-${ol.id}`,
-          label: ol.routeNumber || ol.code || name.slice(0, 2),
+          label: ol.routeNumber || ol.code || olName.slice(0, 2),
+          lineName: olName,
+          stationName: otherName || undefined,
           color: ol.color,
           isCircle: Boolean(ol.routeNumber),
-          tip: otherName ? `${name} · ${otherName}` : name,
         });
       });
     });
@@ -235,7 +268,7 @@ export function VehicleFollowCard() {
     return out;
   };
 
-  // Determine whether vehicle is currently stopped right at a station (tight threshold so long lines switch to Next Station promptly!)
+  // Tight dwell check so leaving a station promptly flips to the running arrow strip
   let atStationIdx = -1;
   for (let i = 0; i < dirFracs.length; i++) {
     if (Math.abs(clampedU - dirFracs[i]) <= 0.012) {
@@ -246,135 +279,171 @@ export function VehicleFollowCard() {
   const atStationId = atStationIdx >= 0 ? orderedIds[atStationIdx] : undefined;
   const atStationObj = atStationId ? stations[atStationId] : undefined;
   const atStationName = getStName(atStationId);
-  const prevStationId = orderedIds[Math.max(0, Math.min(passedCount, Math.max(0, nextIdx - 1)))];
+  const prevIdx = Math.max(0, Math.min(passedCount, Math.max(0, nextIdx - 1)));
+  const prevStationId = orderedIds[prevIdx];
   const prevStationName = getStName(prevStationId);
   const isAtStation = Boolean(atStationId && !isSkipped(atStationId));
-  const atBadges = getInterchangeBadges(atStationId);
-  const nextBadges = getInterchangeBadges(nextId);
+  const activeTransfers = getInterchangeItems(isAtStation ? atStationId : nextId);
+  const headerStyle = getLineBadgeStyle(line.color);
 
-  const renderBadgeRow = (
-    badges: ReturnType<typeof getInterchangeBadges>,
-    align: 'center' | 'end' = 'center'
-  ) => {
-    if (badges.length === 0) return null;
+  // Authentic Wayfinding Transfer Strip
+  const renderTransferStrip = (items: ReturnType<typeof getInterchangeItems>) => {
+    if (items.length === 0) return null;
     return (
-      <div
-        className="mp-follow-interchange-row"
-        style={{ justifyContent: align === 'end' ? 'flex-end' : 'center' }}
-      >
-        <span className="mp-follow-interchange-label">
-          {language === 'th' ? 'เชื่อม' : 'Transfer'}
+      <div className="mp-wf-fc-transfers">
+        <span className="mp-wf-fc-tr-kicker">
+          {language === 'th' ? 'เชื่อมต่อ' : 'TRANSFER'}
         </span>
-        {badges.slice(0, 6).map((b) => (
-          <span
-            key={b.key}
-            className={b.isCircle ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-            style={getLineBadgeStyle(b.color)}
-            title={b.tip}
-          >
-            {b.label}
-          </span>
-        ))}
-        {badges.length > 6 && (
-          <span className="mp-follow-interchange-more">+{badges.length - 6}</span>
-        )}
+        <div className="mp-wf-fc-tr-list">
+          {items.slice(0, 4).map((item) => (
+            <div
+              key={item.key}
+              className="mp-wf-fc-tr-chip"
+              style={{ borderLeftColor: item.color }}
+            >
+              <span
+                className={item.isCircle ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                style={getLineBadgeStyle(item.color)}
+              >
+                {item.label}
+              </span>
+              <span className="mp-wf-fc-tr-text">
+                <strong>{item.lineName}</strong>
+                {item.stationName && (
+                  <span className="mp-wf-fc-tr-st"> → {item.stationName}</span>
+                )}
+              </span>
+            </div>
+          ))}
+          {items.length > 4 && (
+            <span className="mp-wf-fc-tr-more">+{items.length - 4}</span>
+          )}
+        </div>
       </div>
     );
   };
 
-  // Compact Follow Card for Metro / Tram / Ferry / Bus / Local modes (BTS/MRT Overhead PID Style!)
+  // Authentic Bangkok Wayfinding / BTS–MRT Overhead Dynamic Route Display
   return (
     <div
-      className={`mp-follow-card is-bts ${isAtStation ? 'is-at-station' : 'is-moving'}`}
+      className={`mp-follow-card mp-wf-fc ${isAtStation ? 'is-at-station' : 'is-moving'}`}
       role="status"
       aria-live="polite"
-      style={{ '--mp-follow-line-color': line.color } as React.CSSProperties}
     >
-      <div className="mp-follow-bts-head">
-        <div className="mp-follow-title-wrap">
+      {/* Solid Line-Color Wayfinding Header Bar */}
+      <div
+        className="mp-wf-fc-header"
+        style={{ backgroundColor: headerStyle.backgroundColor, color: headerStyle.color }}
+      >
+        <div className="mp-wf-fc-head-left">
           <span
-            className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-            style={getLineBadgeStyle(line.color)}
+            className={line.routeNumber ? 'mp-wf-fc-num' : 'mp-wf-fc-code'}
+            style={{ borderColor: headerStyle.color }}
           >
             {badgeText}
           </span>
-          <strong className="mp-follow-compact-line">{lineName}</strong>
-          <span className="mp-follow-bts-dest">
-            → {getStName(destId)}
-          </span>
+          <strong className="mp-wf-fc-line-name">{lineName}</strong>
         </div>
-        <button
-          type="button"
-          className="mp-follow-close"
-          onClick={stopFollowing}
-          title={language === 'th' ? 'หยุดติดตาม (Esc)' : 'Stop following (Esc)'}
-        >
-          <X size={13} />
-        </button>
+        <div className="mp-wf-fc-head-right">
+          <span className="mp-wf-fc-dest">
+            {language === 'th' ? 'ปลายทาง' : 'TO'} {getStName(destId)}
+          </span>
+          <button
+            type="button"
+            className="mp-wf-fc-close"
+            style={{ color: headerStyle.color }}
+            onClick={stopFollowing}
+            title={language === 'th' ? 'หยุดติดตาม (Esc)' : 'Stop following (Esc)'}
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
 
+      {/* Main Wayfinding Board Body */}
       {isAtStation ? (
-        <div className="mp-follow-station-banner" style={{ borderColor: line.color }}>
-          <span className="mp-follow-kicker is-amber">
-            {language === 'th' ? 'สถานีปัจจุบัน' : 'CURRENT STATION'}
-          </span>
-          <div className="mp-follow-banner-main">
+        <div className="mp-wf-fc-station">
+          <div className="mp-wf-fc-status-row">
+            <span className="mp-wf-fc-live-dot" aria-hidden="true" />
+            <span className="mp-wf-fc-kicker">
+              {language === 'th' ? 'ขณะนี้อยู่ที่สถานี' : 'THIS STATION'}
+            </span>
+          </div>
+          <div className="mp-wf-fc-station-main">
             {atStationObj?.code && (
               <span
-                className="mp-follow-banner-code"
-                style={getLineBadgeStyle(line.color)}
+                className="mp-wf-fc-st-code"
+                style={{ backgroundColor: headerStyle.backgroundColor, color: headerStyle.color }}
               >
                 {atStationObj.code}
               </span>
             )}
-            <strong className="mp-follow-banner-name">{atStationName}</strong>
+            <strong className="mp-wf-fc-st-name">{atStationName}</strong>
           </div>
-          {renderBadgeRow(atBadges, 'center')}
           {atStationIdx < stopCount - 1 && (
-            <div className="mp-follow-sub-next">
-              <span className="mp-follow-chev-mini" style={{ color: line.color }}>›</span>
+            <div className="mp-wf-fc-next-preview">
+              <span className="mp-wf-fc-amber-arrow">›</span>
               <span>
-                {language === 'th' ? 'ต่อไป' : 'Next'}: <strong>{nextIdLabel}</strong>
+                {language === 'th' ? 'สถานีต่อไป' : 'Next station'}:{' '}
+                <strong>{nextIdLabel}</strong>
               </span>
             </div>
           )}
         </div>
       ) : (
-        <div className="mp-follow-arrow-strip">
-          <div className="mp-follow-arrow-stop is-prev">
-            <span className="mp-follow-kicker">
+        <div className="mp-wf-fc-transit">
+          <div className="mp-wf-fc-col is-from">
+            <span className="mp-wf-fc-kicker is-muted">
               {language === 'th' ? 'ออกจาก' : 'FROM'}
             </span>
-            <span className="mp-follow-arrow-name">{prevStationName}</span>
+            <span className="mp-wf-fc-stop-name">{prevStationName}</span>
           </div>
 
-          <div className="mp-follow-chevrons" aria-hidden="true">
-            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
-            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
-            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
-            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
+          {/* High-contrast Signal-Amber Animated Wayfinding Track */}
+          <div className="mp-wf-fc-track-anim" aria-hidden="true">
+            <span className="mp-wf-fc-node is-done" />
+            <div className="mp-wf-fc-rail">
+              <div className="mp-wf-fc-chevron-stream">
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+            </div>
+            <span className="mp-wf-fc-node is-target" />
           </div>
 
-          <div className="mp-follow-arrow-stop is-next">
-            <span className="mp-follow-kicker is-amber">
+          <div className="mp-wf-fc-col is-to">
+            <span className="mp-wf-fc-kicker is-signal">
               {nextIsPass
                 ? language === 'th'
-                  ? 'ผ่าน (ไม่จอด)'
-                  : 'PASS (NO STOP)'
+                  ? 'กำลังผ่าน (ไม่จอด)'
+                  : 'PASSING'
                 : language === 'th'
                   ? 'สถานีต่อไป'
                   : 'NEXT STATION'}
             </span>
-            <strong className="mp-follow-arrow-name is-next">{nextIdLabel}</strong>
-            {renderBadgeRow(nextBadges, 'end')}
+            <strong className="mp-wf-fc-stop-name is-next">{nextIdLabel}</strong>
           </div>
         </div>
       )}
 
-      <div className="mp-follow-progress-track">
+      {/* Structured Wayfinding Transfer Bar */}
+      {renderTransferStrip(activeTransfers)}
+
+      {/* Bottom Hairline Route Progress */}
+      <div className="mp-wf-fc-progress">
         <div
-          className="mp-follow-progress-fill"
-          style={{ width: `${Math.round(clampedU * 100)}%`, backgroundColor: line.color }}
+          className="mp-wf-fc-progress-bar"
+          style={{ width: `${Math.round(clampedU * 100)}%` }}
         />
       </div>
     </div>
