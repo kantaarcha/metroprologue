@@ -188,9 +188,14 @@ function buildLinesGeoJSON(
       const sharing = pairLinesMap.get(pk);
       if (sharing && sharing.length > 1) {
         const slot = sharing.indexOf(line.id);
-        const dirSign = seg.fromStationId < seg.toStationId ? 1 : -1;
-        // Tight corridor lane spacing so central hubs with dozens of lines stay compact
-        const laneStep = Math.min(10, 120 / Math.max(1, sharing.length - 1));
+        // PATCH 36A: Canonical geographic orientation so adjacent segments & copied/reversed lines
+        // ALWAYS keep exact sidebar lane order (zero flipping/crossing like 3-2-1 <-> 1-2-3!)
+        const dLat = toSt.coordinates[1] - fromSt.coordinates[1];
+        const dLng = toSt.coordinates[0] - fromSt.coordinates[0];
+        const isCanonicalDir = Math.abs(dLat) >= Math.abs(dLng) ? dLat >= 0 : dLng >= 0;
+        const dirSign = isCanonicalDir ? 1 : -1;
+        // Tight corridor lane spacing so parallel tracks sit neatly bundled around central hubs
+        const laneStep = Math.min(6.5, 78 / Math.max(1, sharing.length - 1));
         const offsetMeters = (slot - (sharing.length - 1) / 2) * laneStep * dirSign;
         coords = offsetPolylineMeters(coords, offsetMeters);
       }
@@ -1358,26 +1363,23 @@ export function TransitMap() {
           while (i < fracs.length - 2 && rawU > fracs[i + 1]) {
             i++;
           }
-          const start = fracs[i];
-          const end = fracs[i + 1];
+          let stopStartIdx = i;
+          while (stopStartIdx > 0 && skippedFlags?.[stopStartIdx]) {
+            stopStartIdx--;
+          }
+          let stopEndIdx = i + 1;
+          while (stopEndIdx < fracs.length - 1 && skippedFlags?.[stopEndIdx]) {
+            stopEndIdx++;
+          }
+          const start = fracs[stopStartIdx];
+          const end = fracs[stopEndIdx];
           const segSpan = end - start;
           if (segSpan <= 1e-6) return start;
           const frac = Math.max(0, Math.min(1, (rawU - start) / segSpan));
-          const skipStart = Boolean(skippedFlags?.[i]);
-          const skipEnd = Boolean(skippedFlags?.[i + 1]);
-          if (!skipStart && frac < 0.08) return start;
-          if (!skipEnd && frac > 0.92) return end;
-          const padStart = skipStart ? 0 : 0.08;
-          const padEnd = skipEnd ? 0 : 0.08;
-          const inner = Math.max(0, Math.min(1, (frac - padStart) / Math.max(0.01, 1 - padStart - padEnd)));
-          let eased = inner;
-          if (!skipStart && skipEnd) {
-            eased = inner * inner;
-          } else if (skipStart && !skipEnd) {
-            eased = 1 - (1 - inner) * (1 - inner);
-          } else if (!skipStart && !skipEnd) {
-            eased = inner * inner * (3 - 2 * inner);
-          }
+          if (frac < 0.06) return start;
+          if (frac > 0.94) return end;
+          const inner = Math.max(0, Math.min(1, (frac - 0.06) / 0.88));
+          const eased = inner * inner * (3 - 2 * inner);
           return start + eased * segSpan;
         };
 

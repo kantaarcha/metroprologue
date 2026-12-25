@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.35.3';
-export const CURRENT_PATCH = 'PATCH 35D';
+export const APP_VERSION = 'v0.36.0';
+export const CURRENT_PATCH = 'PATCH 36A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 36A',
+    version: 'v0.36.0',
+    titleTh: 'แก้รถด่วนผ่านไม่จอดวิ่งเนือย (รวมช่วงวิ่งยาว) และแก้ลำดับเส้นขนาน 3-2-1 กลับด้านเป็น 1-2-3',
+    titleEn: 'Merge consecutive skip-stop runs for crisp express speed & fix geographic parallel lane ordering',
+    notesTh: [
+      'แก้ applyStationDwell ให้รวมช่วงสถานีที่ตั้งค่า “ผ่านไม่จอด” ติดกันเป็นช่วงวิ่งยาวต่อเนื่องช่วงเดียว — รถจะเร่งผ่านสถานีที่ข้ามด้วยความเร็วเต็มที่ ไม่ดูเนือย/ช้ากว่าขบวนจอดทุกสถานีอีกต่อไป',
+      'แก้สาเหตุเส้นขนานกลับด้าน (3-2-1 ↔ 1-2-3 และ 3-2 ↔ 2-3): เดิมใช้เทียบตัวอักษร ID สถานี (fromStationId < toStationId) ซึ่งสุ่มสลับฝั่งตามการก็อปวาง — เปลี่ยนเป็นอิงทิศทางภูมิศาสตร์จริง (เหนือ–ใต้ / ตะวันออก–ตะวันตก) พร้อมกระชับระยะห่างเหลือ ≤ 6.5 ม./สาย ให้ขนานตรงตามลำดับแท็บซ้ายและชิดสวยรอบสถานีกลาง',
+    ],
+    notesEn: [
+      'applyStationDwell now merges consecutive skipped stations into a single continuous express run so trains cruise cleanly without sluggish speed differences',
+      'Fixed parallel lane order flipping (3-2-1 <-> 1-2-3) by switching offset normal sign from random station ID string comparison to canonical geographic orientation, and tightened spacing to <= 6.5m per lane',
+    ],
+  },
   {
     patch: 'PATCH 35D',
     version: 'v0.35.3',
