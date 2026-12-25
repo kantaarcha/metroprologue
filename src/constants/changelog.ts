@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.40.2';
-export const CURRENT_PATCH = 'PATCH 40C';
+export const APP_VERSION = 'v0.40.3';
+export const CURRENT_PATCH = 'PATCH 40D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 40D',
+    version: 'v0.40.3',
+    titleTh: 'แก้รถไฟฟ้าแอบชะลอ/จอดที่สถานีผ่านไม่จอด และแก้ปุ่มเลือกเมืองกลับกรุงเทพฯ ได้',
+    titleEn: 'Fix sneak-braking at skipped stations & persist selected city in Jump to City',
+    notesTh: [
+      'พบต้นตอใน buildDwellIntervals: แม้สถานีที่ตั้ง “ผ่านไม่จอด” จะมี dwell = 0 แต่ยังถูกใส่เข้าไปในอาร์เรย์ intervals ทำให้ smoothstep ลดความเร็วเหลือ 0 km/h ตรงสถานีที่ข้าม (ดูเหมือนแอบจอด) — ตัดสถานีที่ข้ามออกจาก intervals แล้ว รถวิ่งฉิวผ่านรวดเดียวไม่ชะลอเลย',
+      'แก้ dropdown “ไปที่เมือง” ในการตั้งค่าให้จำเมืองล่าสุดที่เลือกไว้ (localStorage) — ไปเชียงใหม่แล้วเปิดใหม่จะยังขึ้น “เชียงใหม่” และกดกลับมา “กรุงเทพฯ” ได้ทันที',
+    ],
+    notesEn: [
+      'Fixed root cause in buildDwellIntervals where skipped stations (dwell=0) were still emitted as intervals, causing smoothstep to decelerate to 0 km/h over pass-through stations',
+      'Persisted Jump to City selection in localStorage so reopening Settings reflects the active city and lets you switch back to Bangkok',
+    ],
+  },
   {
     patch: 'PATCH 40C',
     version: 'v0.40.2',

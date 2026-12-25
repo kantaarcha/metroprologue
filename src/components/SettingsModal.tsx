@@ -67,6 +67,13 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
   const [cloudUser, setCloudUser] = useState<User | null>(() => auth?.currentUser ?? null);
+  const [selectedCityId, setSelectedCityId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('mp_last_city') || 'bkk';
+    } catch {
+      return 'bkk';
+    }
+  });
 
   useEffect(() => {
     if (!auth) return;
@@ -343,10 +350,17 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
                 </span>
                 <select
                   className="mp-select-input"
-                  defaultValue="bkk"
+                  value={selectedCityId}
                   style={{ width: 'auto', minWidth: 140 }}
                   onChange={(e) => {
-                    const city = CITY_PRESETS.find((c) => c.id === e.target.value);
+                    const id = e.target.value;
+                    setSelectedCityId(id);
+                    try {
+                      localStorage.setItem('mp_last_city', id);
+                    } catch {
+                      // ignore storage errors
+                    }
+                    const city = CITY_PRESETS.find((c) => c.id === id);
                     if (city) {
                       flyToLocation(city.center, city.zoom);
                       setSettingsOpen(false);

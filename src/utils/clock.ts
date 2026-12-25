@@ -544,16 +544,23 @@ export function buildDwellIntervals(
       const segDist = Math.max(0, stationFracs[i] - stationFracs[i - 1]);
       cursorT += (segDist / distTotal) * runTotalT;
     }
+    const isSkippedMid = i > 0 && i < n - 1 && Boolean(skippedFlags[i]);
     const dwell =
-      i > 0 && i < n - 1 && !skippedFlags[i] ? Math.max(0, dwellMins[i] ?? 0) : 0;
+      i > 0 && i < n - 1 && !isSkippedMid ? Math.max(0, dwellMins[i] ?? 0) : 0;
     const arrFrac = Math.min(1, cursorT / totalT);
     cursorT += dwell;
     const depFrac = Math.min(1, cursorT / totalT);
-    intervals.push({ arrFrac, depFrac, distFrac: stationFracs[i] });
+    // PATCH 40D: Omit pass-through/skipped stations from dwell intervals so smoothstep
+    // NEVER brakes to 0 km/h over a station the train is supposed to pass straight through!
+    if (!isSkippedMid) {
+      intervals.push({ arrFrac, depFrac, distFrac: stationFracs[i] });
+    }
   }
   // Ensure exact endpoints
-  intervals[0].arrFrac = 0;
-  intervals[n - 1].depFrac = 1;
+  if (intervals.length >= 2) {
+    intervals[0].arrFrac = 0;
+    intervals[intervals.length - 1].depFrac = 1;
+  }
   return intervals;
 }
 
