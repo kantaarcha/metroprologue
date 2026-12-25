@@ -198,9 +198,9 @@ export const MODE_META: Record<
 };
 
 export const SYSTEM_PRESETS: Record<TransitMode, string[]> = {
-  metro: ['BTS', 'MRT', 'ARL', 'Monorail', 'Subway', 'LRT'],
+  metro: ['SRT', 'BMA', 'MRTA', 'LRT', 'BTS', 'MRT', 'ARL', 'Monorail', 'Subway'],
   train: ['SRT', 'Red Line', 'HSR', 'Commuter', 'Regional'],
-  tram: ['Tram', 'LRT', 'Streetcar', 'Heritage'],
+  tram: ['LRT', 'Tram', 'Streetcar', 'Heritage'],
   bus: ['BRT', 'BMTA (ขสมก.)', 'TSB', 'EV Bus', 'Airport Bus'],
   ferry: ['Chao Phraya', 'Saen Saeb', 'Cross-River', 'EV Ferry', 'Canal Boat'],
   van: ['Commuter Van', 'Shuttle Van', 'Express Van'],

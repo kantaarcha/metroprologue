@@ -219,6 +219,82 @@ export const MODE_TIMETABLE_PROFILES: Record<TransitMode, TimetableProfile> = {
  */
 const SYSTEM_OVERRIDES: Array<{ match: string; patch: Partial<TimetableProfile> }> = [
   {
+    match: 'srt',
+    patch: {
+      firstDepartureMin: 5 * 60,
+      lastDepartureMin: 24 * 60,
+      peakWindows: [
+        { startMin: 6 * 60 + 30, endMin: 9 * 60 + 30 },
+        { startMin: 16 * 60 + 30, endMin: 20 * 60 },
+      ],
+      peakHeadwayMin: 12,
+      offPeakHeadwayMin: 20,
+      lateHeadwayMin: 20,
+      lateStartMin: 21 * 60,
+      weekendHeadwayMin: 20,
+      dwellSec: 45,
+      referenceTh: 'อ้างอิง SRT สายสีแดง (05:00–00:00 · เร่งด่วนทุก 12 นาที / ปกติทุก 20 นาที)',
+      referenceEn: 'Ref: SRT Red Line (05:00–00:00 · 12 min peak / 20 min off-peak)',
+    },
+  },
+  {
+    match: 'bma',
+    patch: {
+      firstDepartureMin: 5 * 60 + 30,
+      lastDepartureMin: 24 * 60 + 2,
+      peakWindows: [
+        { startMin: 6 * 60, endMin: 9 * 60 },
+        { startMin: 16 * 60, endMin: 20 * 60 },
+      ],
+      peakHeadwayMin: 3,
+      offPeakHeadwayMin: 6,
+      lateHeadwayMin: 8,
+      lateStartMin: 22 * 60,
+      weekendHeadwayMin: 7,
+      dwellSec: 30,
+      referenceTh: 'อ้างอิง BMA / BTS สายสีเขียว–สีทอง (05:30–00:02 · เร่งด่วนทุก 3 นาที / ปกติทุก 6 นาที)',
+      referenceEn: 'Ref: BMA / BTS Green & Gold (05:30–00:02 · 3 min peak / 6 min off-peak)',
+    },
+  },
+  {
+    match: 'mrta',
+    patch: {
+      firstDepartureMin: 6 * 60,
+      lastDepartureMin: 24 * 60,
+      peakWindows: [
+        { startMin: 6 * 60 + 30, endMin: 9 * 60 + 30 },
+        { startMin: 16 * 60 + 30, endMin: 20 * 60 },
+      ],
+      peakHeadwayMin: 4,
+      offPeakHeadwayMin: 7,
+      lateHeadwayMin: 10,
+      lateStartMin: 22 * 60,
+      weekendHeadwayMin: 8,
+      dwellSec: 30,
+      referenceTh: 'อ้างอิง MRTA / MRT น้ำเงิน–ม่วง (06:00–00:00 · เร่งด่วนทุก 4 นาที / ปกติทุก 7 นาที)',
+      referenceEn: 'Ref: MRTA / MRT Blue & Purple (06:00–00:00 · 4 min peak / 7 min off-peak)',
+    },
+  },
+  {
+    match: 'lrt',
+    patch: {
+      firstDepartureMin: 6 * 60,
+      lastDepartureMin: 24 * 60,
+      peakWindows: [
+        { startMin: 6 * 60 + 30, endMin: 9 * 60 + 30 },
+        { startMin: 16 * 60 + 30, endMin: 20 * 60 },
+      ],
+      peakHeadwayMin: 5,
+      offPeakHeadwayMin: 10,
+      lateHeadwayMin: 12,
+      lateStartMin: 21 * 60 + 30,
+      weekendHeadwayMin: 10,
+      dwellSec: 25,
+      referenceTh: 'อ้างอิง LRT / โมโนเรล เหลือง–ชมพู–ทอง (06:00–00:00 · เร่งด่วนทุก 5 นาที / ปกติทุก 10 นาที)',
+      referenceEn: 'Ref: LRT / Monorail (06:00–00:00 · 5 min peak / 10 min off-peak)',
+    },
+  },
+  {
     match: 'arl',
     patch: {
       firstDepartureMin: 5 * 60 + 30,

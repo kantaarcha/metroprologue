@@ -12,6 +12,7 @@ import {
   type TransitMode,
 } from '../types/transit';
 import {
+  getCombinedStationCodes,
   getLineStationIds,
   getLinesPassingStation,
   getStationPassagesInLine,
@@ -954,9 +955,10 @@ export function TransitMap() {
       const longestTh = Math.max(0, ...thLines.map((l) => l.length));
       const longestEn = Math.max(0, ...enLines.map((l) => l.length));
       const totalNameLines = thLines.length + (station.nameEn ? enLines.length : 0);
+      const displayCodes = getCombinedStationCodes(station);
       const estW = showFullNames
-        ? Math.min(184, Math.max(66, Math.max(longestTh * 6.8, longestEn * 6.0) + 22))
-        : Math.max(40, station.code.length * 7.2 + (isInterchange ? 26 : 14));
+        ? Math.min(200, Math.max(66, Math.max(longestTh * 6.8, longestEn * 6.0, displayCodes.length * 6.6) + 22))
+        : Math.max(40, displayCodes.length * 7.2 + (isInterchange ? 26 : 14));
       const estH = showFullNames ? 18 + totalNameLines * 13 : 22;
 
       const box: LabelBox = {
@@ -1039,8 +1041,12 @@ export function TransitMap() {
       el.style.borderColor = isInterchange ? '' : primaryColor;
       const cleanTh = stripPipeBreaks(station.nameTh).trim();
       const cleanEn = stripPipeBreaks(station.nameEn).trim();
+      const displayCodes = getCombinedStationCodes(
+        station,
+        passingLines.map((l) => l.id)
+      );
       el.title = [
-        station.code,
+        displayCodes,
         cleanTh,
         cleanEn && cleanEn !== cleanTh ? `(${cleanEn})` : '',
         isClosed ? (language === 'th' ? '[ปิดให้บริการ]' : '[Closed]') : '',
@@ -1072,13 +1078,13 @@ export function TransitMap() {
       if (showFullNames && (hasTh || showEn)) {
         el.innerHTML = `
           <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
-            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(station.code)}</span>${closedPill}</span>
+            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(displayCodes)}</span>${closedPill}</span>
             ${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}
             ${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}
           </span>
         `;
       } else {
-        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(station.code)}</span>${closedPill}</span>`;
+        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(displayCodes)}</span>${closedPill}</span>`;
       }
     });
 

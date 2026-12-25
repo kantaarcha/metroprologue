@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.28.0';
-export const CURRENT_PATCH = 'PATCH 28A';
+export const APP_VERSION = 'v0.29.0';
+export const CURRENT_PATCH = 'PATCH 29A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 29A',
+    version: 'v0.29.0',
+    titleTh: 'แสดงรหัสสถานีเฉพาะสายในแผนผังยาว / รวมรหัสคั่นด้วย “/” บนแผนที่ และอัปเดตตารางเดินรถ SRT, BMA, MRTA, LRT',
+    titleEn: 'Per-line codes in route strips, combined "/" codes on map labels, and verified SRT/BMA/MRTA/LRT timetables',
+    notesTh: [
+      'แผนผังรถไฟฟ้ายาวใน Route Inspector แสดงรหัสเฉพาะสายนั้นจริง (เช่น สายสีม่วงแสดง PP16 ไม่ใช่ BL10)',
+      'ป้ายเลเบลสถานีบนแผนที่รวมรหัสทุกสายที่สถานีนั้นมีคั่นด้วย “ / ” (เช่น BL10 / PP16)',
+      'อัปเดตรายการแนะนำ Sub-type / System หลักเป็น SRT, BMA, MRTA, LRT พร้อมตารางเดินรถและ headway ตามข้อมูลการเดินรถจริง (SRT 05:00–00:00, BMA 05:30–00:02, MRTA 06:00–00:00, LRT 06:00–00:00)',
+    ],
+    notesEn: [
+      'Route Inspector vertical strip now shows each line’s own station code (e.g. PP16 on Purple Line instead of BL10)',
+      'Map station labels now display all distinct station codes joined by " / " (e.g. BL10 / PP16)',
+      'Prioritized SRT, BMA, MRTA, LRT in System presets with accurate real-world operating hours and peak/off-peak headways',
+    ],
+  },
   {
     patch: 'PATCH 28A',
     version: 'v0.28.0',

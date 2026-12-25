@@ -367,6 +367,31 @@ export function getStationCodeForLine(station: Station, lineId: string): string 
   return custom || station.code;
 }
 
+/** Returns all distinct station codes joined by " / " (e.g. "BL10 / PP16"). */
+export function getCombinedStationCodes(
+  station: Station,
+  passingLineIds?: string[]
+): string {
+  const codes: string[] = [];
+  const seen = new Set<string>();
+  const add = (raw?: string) => {
+    const c = raw?.trim();
+    if (!c) return;
+    const key = c.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    codes.push(c);
+  };
+  add(station.code);
+  if (station.lineCodes) {
+    if (passingLineIds && passingLineIds.length > 0) {
+      passingLineIds.forEach((lid) => add(station.lineCodes?.[lid]));
+    }
+    Object.values(station.lineCodes).forEach((c) => add(c));
+  }
+  return codes.join(' / ');
+}
+
 /**
  * Inserts a station directly into the closest existing segment (splitting A->B into A->st->B
  * and preserving waypoints on both halves) when the station sits along the line,

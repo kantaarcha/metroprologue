@@ -16,6 +16,7 @@ import {
   getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
+  getStationCodeForLine,
   isLineClosedLoop,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -257,11 +258,11 @@ export function RouteInspector() {
             {originSt && destSt && (
               <div className="mp-vline-terminus-bar">
                 <span>
-                  {originSt.code} ({language === 'th' ? originSt.nameTh : originSt.nameEn})
+                  {getStationCodeForLine(originSt, line.id)} ({language === 'th' ? originSt.nameTh : originSt.nameEn})
                 </span>
                 <strong>→</strong>
                 <span>
-                  {destSt.code} ({language === 'th' ? destSt.nameTh : destSt.nameEn})
+                  {getStationCodeForLine(destSt, line.id)} ({language === 'th' ? destSt.nameTh : destSt.nameEn})
                 </span>
               </div>
             )}
@@ -329,9 +330,9 @@ export function RouteInspector() {
 
                     <span className="mp-vline-info-col">
                       <span className="mp-vline-main-line">
-                        <span className="mp-vline-code">{st.code}</span>
+                        <span className="mp-vline-code">{getStationCodeForLine(st, line.id)}</span>
                         <span className="mp-vline-name">
-                          {(language === 'th' ? st.nameTh : st.nameEn) || st.code}
+                          {(language === 'th' ? st.nameTh : st.nameEn) || getStationCodeForLine(st, line.id)}
                         </span>
                         {isClosed && (
                           <span className="mp-vline-closed-tag">
@@ -385,7 +386,10 @@ export function RouteInspector() {
                                   <strong className="mp-wf-line">{olName}</strong>
                                   <span className="mp-wf-station">
                                     {language === 'th' ? 'สถานี' : 'St.'}{' '}
-                                    {st.code ? `${st.code} ` : ''}
+                                    {(() => {
+                                      const olCode = getStationCodeForLine(st, ol.id);
+                                      return olCode ? `${olCode} ` : '';
+                                    })()}
                                     {sameStName}
                                   </span>
                                 </span>
