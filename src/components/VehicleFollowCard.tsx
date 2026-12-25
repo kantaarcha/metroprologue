@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import {
   getLineStationIds,
@@ -13,6 +13,7 @@ import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
+import { VehicleTtsModal } from './VehicleTtsModal';
 
 export function VehicleFollowCard() {
   const language = useTransitStore((s) => s.language);
@@ -22,6 +23,7 @@ export function VehicleFollowCard() {
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const snapshot = useFollowStore((s) => s.snapshot);
   const stopFollowing = useFollowStore((s) => s.stopFollowing);
+  const [ttsOpen, setTtsOpen] = useState(false);
 
   if (!snapshot) return null;
   const line = lines[snapshot.lineId];
@@ -148,6 +150,7 @@ export function VehicleFollowCard() {
       arrMin !== null && delay > 0 ? formatClockHHMM((arrMin + 1440) % 1440) : null;
 
     return (
+      <>
       <div className="mp-follow-card is-train" role="status" aria-live="polite">
         <div className="mp-follow-head">
           <div className="mp-follow-title-wrap">
@@ -172,6 +175,14 @@ export function VehicleFollowCard() {
                 {snapshot.departTime}–{snapshot.arriveTime}
               </span>
             )}
+            <button
+              type="button"
+              className="mp-follow-tts-btn"
+              onClick={() => setTtsOpen(true)}
+              title={language === 'th' ? 'ดูตารางเทียบเวลา TTS ต้นทาง–ปลายทาง' : 'Open TTS trip timetable'}
+            >
+              TTS
+            </button>
             <button
               type="button"
               className="mp-follow-close"
@@ -277,6 +288,12 @@ export function VehicleFollowCard() {
           />
         </div>
       </div>
+      <VehicleTtsModal
+        open={ttsOpen}
+        snapshot={snapshot}
+        onClose={() => setTtsOpen(false)}
+      />
+      </>
     );
   }
 
@@ -447,6 +464,7 @@ export function VehicleFollowCard() {
 
   // Authentic Bangkok Wayfinding / BTS–MRT Overhead Dynamic Route Display
   return (
+    <>
     <div
       className={`mp-follow-card mp-wf-fc ${isAtStation ? 'is-at-station' : 'is-moving'}`}
       role="status"
@@ -474,6 +492,15 @@ export function VehicleFollowCard() {
                 : 'TERMINUS'
               : `${language === 'th' ? 'ปลายทาง' : 'TO'} ${getStName(destId)} · ${destEtaClock}`}
           </span>
+          <button
+            type="button"
+            className="mp-follow-tts-btn"
+            style={{ color: headerStyle.color }}
+            onClick={() => setTtsOpen(true)}
+            title={language === 'th' ? 'ดูตารางเทียบเวลา TTS ต้นทาง–ปลายทาง' : 'Open TTS trip timetable'}
+          >
+            TTS
+          </button>
           <button
             type="button"
             className="mp-wf-fc-close"
@@ -616,5 +643,11 @@ export function VehicleFollowCard() {
         />
       </div>
     </div>
+    <VehicleTtsModal
+      open={ttsOpen}
+      snapshot={snapshot}
+      onClose={() => setTtsOpen(false)}
+    />
+    </>
   );
 }

@@ -1,0 +1,298 @@
+import { Clock, X } from 'lucide-react';
+import {
+  getLineStationIds,
+  getStationCodeForLine,
+  useTransitStore,
+} from '../store/useTransitStore';
+import type { FollowedVehicleSnapshot } from '../store/useFollowStore';
+import { resolveTimetableProfile } from '../constants/timetables';
+import {
+  computeStationOffsetMin,
+  computeTotalLineTravelMin,
+  formatClockHHMM,
+  getEffectiveStationDwellMin,
+  parseHHMMToMinutes,
+} from '../utils/clock';
+import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
+import { getLineBadgeStyle } from '../utils/color';
+import { stripPipeBreaks } from '../utils/textBreak';
+
+interface VehicleTtsModalProps {
+  open: boolean;
+  snapshot: FollowedVehicleSnapshot;
+  onClose: () => void;
+}
+
+export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProps) {
+  const language = useTransitStore((s) => s.language);
+  const lines = useTransitStore((s) => s.lines);
+  const stations = useTransitStore((s) => s.stations);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
+
+  if (!open) return null;
+  const line = lines[snapshot.lineId];
+  if (!line) return null;
+
+  const fullIds = getLineStationIds(line);
+  const activeIds = fullIds.slice(snapshot.startIdx, snapshot.endIdx + 1);
+  const orderedIds = snapshot.goingForward ? activeIds : [...activeIds].reverse();
+  if (orderedIds.length < 2) return null;
+
+  const profile = resolveTimetableProfile(line);
+  const skippedSet = new Set(line.skippedStationIds ?? []);
+  const delay = line.mode === 'train' ? Math.max(0, Math.round(snapshot.delayMinutes ?? 0)) : 0;
+
+  const getStName = (id: string) => {
+    const st = stations[id];
+    if (!st) return id;
+    const raw =
+      (language === 'th' ? st.nameTh : st.nameEn) ||
+      st.nameTh ||
+      st.nameEn ||
+      getStationCodeForLine(st, line.id) ||
+      id;
+    return stripPipeBreaks(raw).trim();
+  };
+
+  // Compute progress along orderedIds
+  const dirU = snapshot.goingForward ? snapshot.u : 1 - snapshot.u;
+  const clampedU = Math.max(0, Math.min(1, dirU));
+  const rawFracs = snapshot.stationFracs;
+  const dirFracs =
+    rawFracs && rawFracs.length === orderedIds.length
+      ? snapshot.goingForward
+        ? rawFracs
+        : [...rawFracs].reverse().map((f) => 1 - f)
+      : orderedIds.map((_, i) => i / Math.max(1, orderedIds.length - 1));
+
+  let passedIdx = 0;
+  for (let i = 0; i < dirFracs.length; i++) {
+    if (clampedU >= dirFracs[i] - 0.006) {
+      passedIdx = i;
+    } else {
+      break;
+    }
+  }
+  const atIdx = dirFracs.findIndex((f) => Math.abs(clampedU - f) <= 0.012);
+  let nextStopIdx = Math.min(orderedIds.length - 1, passedIdx + (clampedU < 0.985 ? 1 : 0));
+  while (nextStopIdx < orderedIds.length - 1 && skippedSet.has(orderedIds[nextStopIdx])) {
+    nextStopIdx++;
+  }
+
+  // Origin departure reference time
+  const totalTravelMin = computeTotalLineTravelMin(line, stations, orderedIds, profile);
+  const parsedDep = snapshot.departTime ? parseHHMMToMinutes(snapshot.departTime) : null;
+  const parsedArr = snapshot.arriveTime ? parseHHMMToMinutes(snapshot.arriveTime) : null;
+  const schedDurMin =
+    parsedDep !== null && parsedArr !== null
+      ? parsedArr >= parsedDep
+        ? parsedArr - parsedDep
+        : parsedArr + 1440 - parsedDep
+      : totalTravelMin;
+  const originSchedMin =
+    parsedDep !== null
+      ? parsedDep
+      : Math.round(clockMinutes - clampedU * totalTravelMin + 1440) % 1440;
+
+  const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
+  const tierText =
+    snapshot.serviceTier && line.mode === 'train'
+      ? TRAIN_SERVICE_TIER_LABELS[snapshot.serviceTier][language]
+      : '';
+  const tripTitle = [tierText, snapshot.tripLabel || lineName].filter(Boolean).join(' ');
+  const originName = getStName(orderedIds[0]);
+  const destName = getStName(orderedIds[orderedIds.length - 1]);
+
+  const rows = orderedIds.map((sid, idx) => {
+    const st = stations[sid];
+    const isTerminus = idx === 0 || idx === orderedIds.length - 1;
+    const isPass = skippedSet.has(sid);
+    const dwellMin = Math.round(
+      getEffectiveStationDwellMin(st, line, isTerminus, isPass, profile)
+    );
+    const rawOffset = computeStationOffsetMin(line, stations, orderedIds, sid, profile, idx);
+    const frac = idx / Math.max(1, orderedIds.length - 1);
+    const offsetMin =
+      parsedDep !== null && parsedArr !== null
+        ? Math.round(Math.min(schedDurMin, Math.max(rawOffset, frac * schedDurMin)))
+        : rawOffset;
+    const schedArrMin = (originSchedMin + offsetMin) % 1440;
+    const schedDepMin = (schedArrMin + dwellMin) % 1440;
+    const actArrMin = (schedArrMin + delay) % 1440;
+    const actDepMin = (schedDepMin + delay) % 1440;
+
+    let statusText: string;
+    let statusKind: 'pass' | 'departed' | 'boarding' | 'ontime' | 'delayed';
+    if (isPass) {
+      statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
+      statusKind = 'pass';
+    } else if (atIdx === idx) {
+      statusText = language === 'th' ? 'กำลังจอด' : 'Boarding';
+      statusKind = 'boarding';
+    } else if (idx < passedIdx || (idx === passedIdx && atIdx !== idx && clampedU > dirFracs[idx] + 0.012)) {
+      statusText = language === 'th' ? 'ผ่านแล้ว' : 'Passed';
+      statusKind = 'departed';
+    } else if (idx === nextStopIdx) {
+      statusText =
+        delay > 0
+          ? language === 'th'
+            ? `ถัดไป (+${delay} นาที)`
+            : `Next (+${delay}m)`
+          : language === 'th'
+            ? 'สถานีถัดไป'
+            : 'Next stop';
+      statusKind = delay > 0 ? 'delayed' : 'boarding';
+    } else if (delay > 0) {
+      statusText = language === 'th' ? `ล่าช้า +${delay} นาที` : `+${delay} min`;
+      statusKind = 'delayed';
+    } else {
+      statusText = language === 'th' ? 'ตรงเวลา' : 'On time';
+      statusKind = 'ontime';
+    }
+
+    return {
+      key: `${sid}-${idx}`,
+      order: idx + 1,
+      code: st ? getStationCodeForLine(st, line.id) : '',
+      name: getStName(sid),
+      isPass,
+      isOrigin: idx === 0,
+      isDest: idx === orderedIds.length - 1,
+      isCurrent: atIdx === idx || idx === nextStopIdx,
+      dwellMin,
+      schedArr: idx === 0 ? '—' : formatClockHHMM(schedArrMin),
+      schedDep: idx === orderedIds.length - 1 || isPass ? '—' : formatClockHHMM(schedDepMin),
+      actualArr: idx > 0 && delay > 0 ? formatClockHHMM(actArrMin) : undefined,
+      actualDep:
+        idx < orderedIds.length - 1 && !isPass && delay > 0
+          ? formatClockHHMM(actDepMin)
+          : undefined,
+      diffText: isPass
+        ? language === 'th'
+          ? 'ผ่าน'
+          : 'PASS'
+        : delay > 0
+          ? `+${delay} ${language === 'th' ? 'นาที' : 'min'}`
+          : line.mode === 'train'
+            ? language === 'th'
+              ? 'ตรงเวลา'
+              : 'On time'
+            : language === 'th'
+              ? 'ตามตาราง'
+              : 'Scheduled',
+      statusText,
+      statusKind,
+    };
+  });
+
+  return (
+    <div
+      className="mp-modal-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vehicle TTS Timetable"
+    >
+      <div className="mp-pid-board mp-vtts-board" onClick={(e) => e.stopPropagation()}>
+        <div className="mp-pid-header">
+          <div className="mp-pid-title-wrap">
+            <span
+              className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+              style={getLineBadgeStyle(line.color)}
+            >
+              {line.routeNumber || line.code || '•'}
+            </span>
+            <div>
+              <div className="mp-pid-station-name">{tripTitle}</div>
+              <div className="mp-pid-station-sub">
+                {language === 'th'
+                  ? `ตารางเทียบเวลา TTS · ${originName} – ${destName}`
+                  : `TTS Timetable · ${originName} – ${destName}`}
+              </div>
+            </div>
+          </div>
+          <div className="mp-pid-header-right">
+            <div className="mp-pid-clock">
+              <Clock size={14} />
+              <span>{formatClockHHMM(clockMinutes)}</span>
+            </div>
+            <button type="button" className="mp-pid-close" onClick={onClose}>
+              <X size={17} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mp-pid-table-wrap">
+          <div className="mp-vtts-cols">
+            <span className="is-center">#</span>
+            <span>{language === 'th' ? 'สถานี' : 'STATION'}</span>
+            <span className="is-center">{language === 'th' ? 'ถึง' : 'ARR'}</span>
+            <span className="is-center">{language === 'th' ? 'ออก' : 'DEP'}</span>
+            <span className="is-center">{language === 'th' ? 'จอด' : 'DWELL'}</span>
+            <span className="is-center">{language === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
+            <span className="is-right">{language === 'th' ? 'สถานะ' : 'STATUS'}</span>
+          </div>
+          <div className="mp-pid-rows">
+            {rows.map((r) => (
+              <div
+                key={r.key}
+                className={`mp-vtts-row ${r.isPass ? 'is-pass' : ''} ${
+                  r.statusKind === 'departed' ? 'is-departed' : ''
+                } ${r.isCurrent ? 'is-current' : ''}`}
+              >
+                <div className="mp-tts-cell is-center" style={{ color: '#94a3b8', fontSize: 11.5 }}>
+                  {r.order}
+                </div>
+                <div className="mp-pid-dest">
+                  {r.code ? (
+                    <span style={{ color: '#94a3b8', fontSize: 11, marginRight: 6 }}>
+                      {r.code}
+                    </span>
+                  ) : null}
+                  <strong>{r.name}</strong>
+                </div>
+                <div className="mp-tts-cell is-center">
+                  <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
+                  {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
+                </div>
+                <div className="mp-tts-cell is-center">
+                  <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
+                  {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
+                </div>
+                <div className="mp-tts-cell is-center">
+                  <span
+                    className={`mp-tts-dwell-pill ${
+                      r.isPass ? 'is-pass' : r.dwellMin >= 5 ? 'is-long' : ''
+                    }`}
+                  >
+                    {r.isPass
+                      ? language === 'th'
+                        ? 'ผ่าน'
+                        : 'PASS'
+                      : r.dwellMin > 0
+                        ? `${r.dwellMin} ${language === 'th' ? 'นาที' : 'm'}`
+                        : '—'}
+                  </span>
+                </div>
+                <div className="mp-tts-cell is-center">
+                  <span
+                    className={`mp-tts-diff ${
+                      r.isPass ? 'is-pass' : delay > 0 ? 'is-delayed' : ''
+                    }`}
+                  >
+                    {r.diffText}
+                  </span>
+                </div>
+                <div className="mp-tts-cell is-right">
+                  <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
+                    {r.statusText}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

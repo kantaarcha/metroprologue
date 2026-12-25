@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.1';
-export const CURRENT_PATCH = 'PATCH 38B';
+export const APP_VERSION = 'v0.38.2';
+export const CURRENT_PATCH = 'PATCH 38C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38C',
+    version: 'v0.38.2',
+    titleTh: 'ปุ่ม LED กระชับขึ้น แยกคอลัมน์ตาราง TTS คงขนาดหน้าต่างพร้อม scroll และเพิ่มปุ่ม TTS ในการ์ดติดตามขบวน',
+    titleEn: 'Compact LED button, separate TTS columns, fixed scrollable modal height & per-vehicle TTS modal',
+    notesTh: [
+      'ย่อข้อความปุ่มในการ์ดสถานีเหลือเพียง “LED” เพื่อไม่ไปเบียดปุ่มเช็ครายละเอียด',
+      'แยกคอลัมน์ตาราง TTS เป็น 9 คอลัมน์ชัดเจน: ขบวน/สาย | ต้นทาง | ปลายทาง | ถึง | ออก | จอด | เทียบเวลา | ชานชาลา | สถานะ',
+      'คงความสูงหน้าต่าง LED/TTS ให้แสดงได้ 8–10 ขบวนโดย default และใช้การเลื่อน scroll แนวตั้งเมื่อรายการยาวขึ้น',
+      'เพิ่มปุ่ม “TTS” บนการ์ดติดตามขบวนรถ (Following Card) เปิดตารางเทียบเวลา TTS ต้นทาง–ปลายทางของขบวนนั้นได้โดยตรง',
+    ],
+    notesEn: [
+      'Shortened StationCard board button label to “LED” to prevent crowding Check Details',
+      'Split TTS table into 9 distinct columns: Train/Line, Origin, Dest, ARR, DEP, Dwell, Variance, Platform, Status',
+      'Fixed LED/TTS modal height comfortably fitting 8–10 rows with vertical scrolling when overflowed',
+      'Added TTS button on VehicleFollowCard to open a dedicated origin-to-destination trip timetable comparison modal',
+    ],
+  },
   {
     patch: 'PATCH 38B',
     version: 'v0.38.1',

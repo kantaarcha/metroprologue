@@ -57,7 +57,8 @@ interface TtsRow {
   flagColor?: string;
   mode: TransitMode;
   trainLabel: string;
-  routeText: string;
+  originText: string;
+  destText: string;
   dirKey: 'outbound' | 'return';
   schedArr: string;
   schedDep: string;
@@ -569,12 +570,12 @@ export function DepartureBoardModal({
         station.id,
         profile
       );
-      const formatRoute = (dir: 'outbound' | 'return') => {
+      const getOriginDest = (dir: 'outbound' | 'return') => {
         const a = dir === 'outbound' ? firstSt : lastSt;
         const b = dir === 'outbound' ? lastSt : firstSt;
-        const an = (boardLang === 'th' ? a?.nameTh : a?.nameEn) || a?.nameTh || '-';
-        const bn = (boardLang === 'th' ? b?.nameTh : b?.nameEn) || b?.nameTh || '-';
-        return `${an} – ${bn}`;
+        const originText = (boardLang === 'th' ? a?.nameTh : a?.nameEn) || a?.nameTh || '-';
+        const destText = (boardLang === 'th' ? b?.nameTh : b?.nameEn) || b?.nameTh || '-';
+        return { originText, destText };
       };
 
       if (line.customTrips && line.customTrips.length > 0) {
@@ -616,7 +617,7 @@ export function DepartureBoardModal({
           let statusText: string;
           let statusKind: TtsRow['statusKind'];
           if (isPassThrough) {
-            statusText = boardLang === 'th' ? 'ผ่าน (ไม่จอด)' : 'PASS';
+            statusText = boardLang === 'th' ? 'ผ่านไม่จอด' : 'PASS';
             statusKind = 'pass';
           } else if (diffFromNow < -1) {
             statusText = boardLang === 'th' ? 'ออกแล้ว' : 'Departed';
@@ -626,13 +627,14 @@ export function DepartureBoardModal({
             statusKind = 'boarding';
           } else if (delay > 0) {
             statusText =
-              boardLang === 'th' ? `ล่าช้า +${delay} นาที` : `Delayed +${delay} min`;
+              boardLang === 'th' ? `ล่าช้า +${delay} นาที` : `Delayed +${delay}m`;
             statusKind = 'delayed';
           } else {
             statusText = boardLang === 'th' ? 'ตรงเวลา' : 'On time';
             statusKind = 'ontime';
           }
 
+          const { originText, destText } = getOriginDest(dirKey);
           out.push({
             key: `tts_${line.id}_${tr.id}`,
             lineId: line.id,
@@ -645,7 +647,8 @@ export function DepartureBoardModal({
             flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
             mode: line.mode,
             trainLabel,
-            routeText: formatRoute(dirKey),
+            originText,
+            destText,
             dirKey,
             schedArr: formatClockHHMM(schedArrMin),
             schedDep: isPassThrough ? '—' : formatClockHHMM(schedDepMin),
@@ -705,6 +708,7 @@ export function DepartureBoardModal({
           .sort((a, b) => a.etaMin - b.etaMin)
           .slice(0, 4);
 
+        const { originText, destText } = getOriginDest(dirKey);
         dirVehicles.forEach(({ v, etaMin }, idx) => {
           const arrMin = (normClock + Math.round(etaMin) + 1440) % 1440;
           const depMin = (arrMin + dwellMin) % 1440;
@@ -722,7 +726,8 @@ export function DepartureBoardModal({
             flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
             mode: line.mode,
             trainLabel: lineName,
-            routeText: formatRoute(dirKey),
+            originText,
+            destText,
             dirKey,
             schedArr: formatClockHHMM(arrMin),
             schedDep: formatClockHHMM(depMin),
@@ -948,12 +953,14 @@ export function DepartureBoardModal({
           <div className="mp-pid-table-wrap">
             <div className="mp-tts-cols">
               <span>{boardLang === 'th' ? 'ขบวน / สาย' : 'TRAIN / LINE'}</span>
-              <span>{boardLang === 'th' ? 'ต้นทาง – ปลายทาง' : 'ROUTE'}</span>
+              <span>{boardLang === 'th' ? 'ต้นทาง' : 'ORIGIN'}</span>
+              <span>{boardLang === 'th' ? 'ปลายทาง' : 'DEST.'}</span>
               <span className="is-center">{boardLang === 'th' ? 'ถึง' : 'ARR'}</span>
               <span className="is-center">{boardLang === 'th' ? 'ออก' : 'DEP'}</span>
               <span className="is-center">{boardLang === 'th' ? 'จอด' : 'DWELL'}</span>
               <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
-              <span className="is-right">{boardLang === 'th' ? 'ชานชาลา / สถานะ' : 'PLAT. / STATUS'}</span>
+              <span className="is-center">{boardLang === 'th' ? 'ชานชาลา' : 'PLAT.'}</span>
+              <span className="is-right">{boardLang === 'th' ? 'สถานะ' : 'STATUS'}</span>
             </div>
             <div className="mp-pid-rows">
               {ttsRows.length === 0 ? (
@@ -1003,7 +1010,8 @@ export function DepartureBoardModal({
                         <span>{r.trainLabel}</span>
                       </span>
                     </div>
-                    <div className="mp-pid-dest">{r.routeText}</div>
+                    <div className="mp-pid-dest">{r.originText}</div>
+                    <div className="mp-pid-dest">{r.destText}</div>
                     <div className="mp-tts-cell is-center">
                       <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
                       {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
@@ -1036,10 +1044,12 @@ export function DepartureBoardModal({
                         {r.diffText}
                       </span>
                     </div>
-                    <div className="mp-tts-cell is-right">
-                      <span style={{ fontSize: 11, color: '#94a3b8', marginRight: 6 }}>
+                    <div className="mp-tts-cell is-center">
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#e2e8f0' }}>
                         {r.platform}
                       </span>
+                    </div>
+                    <div className="mp-tts-cell is-right">
                       <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
                         {r.statusText}
                       </span>

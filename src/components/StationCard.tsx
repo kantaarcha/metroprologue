@@ -720,7 +720,7 @@ export function StationCard() {
             }
           >
             <Monitor size={14} />
-            <span>{language === 'th' ? 'จอ LED / ตาราง TTS' : 'LED / TTS'}</span>
+            <span>LED</span>
           </button>
           <button
             type="button"
