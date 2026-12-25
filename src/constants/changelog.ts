@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.5';
-export const CURRENT_PATCH = 'PATCH 23F';
+export const APP_VERSION = 'v0.23.6';
+export const CURRENT_PATCH = 'PATCH 23G';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23G',
+    version: 'v0.23.6',
+    titleTh: 'แสดงเวลาถึงสถานีต่อไป/ปลายทาง (ETA) & ระบุป้ายสถานีต้นทาง–ปลายทางชัดเจน',
+    titleEn: 'Show next-station and terminus ETA times + explicit origin/terminus station labels',
+    notesTh: [
+      'เพิ่มเวลาถึงโดยประมาณ (HH:MM · อีก X นาที) สำหรับ “สถานีต่อไป” และ “สถานีปลายทาง” บน Follow Card โดยคำนวณจากระยะทางและ clockMinutes เดียวกับแผนที่และป้ายไฟ LED',
+      'ระบุป้ายชัดเจนเมื่อจอดที่สถานีแรก (“สถานีต้นทาง / ORIGIN STATION”) และสถานีสุดท้าย (“สถานีปลายทาง / TERMINUS STATION”) รวมถึงแจ้งเตือนเมื่อสถานีถัดไปคือสถานีปลายทาง',
+    ],
+    notesEn: [
+      'Displayed estimated arrival times (HH:MM · in X min) for both the next station and terminus on VehicleFollowCard',
+      'Explicitly labeled Origin Station (first stop) and Terminus Station (last stop) on the signboard banner and moving indicator',
+    ],
+  },
   {
     patch: 'PATCH 23F',
     version: 'v0.23.5',

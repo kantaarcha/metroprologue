@@ -5,6 +5,8 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
+import { resolveTimetableProfile } from '../constants/timetables';
+import { computeStationOffsetMin, formatClockHHMM } from '../utils/clock';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
@@ -14,6 +16,7 @@ export function VehicleFollowCard() {
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const transfers = useTransitStore((s) => s.transfers);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const snapshot = useFollowStore((s) => s.snapshot);
   const stopFollowing = useFollowStore((s) => s.stopFollowing);
 
@@ -286,6 +289,30 @@ export function VehicleFollowCard() {
   const activeTransfers = getInterchangeItems(isAtStation ? atStationId : nextId);
   const headerStyle = getLineBadgeStyle(line.color);
 
+  // Real ETA synced with clockMinutes & computeStationOffsetMin
+  const profile = resolveTimetableProfile(line);
+  const totalTravelMin = Math.max(
+    1,
+    orderedIds.length >= 2
+      ? computeStationOffsetMin(
+          line,
+          stations,
+          orderedIds,
+          orderedIds[orderedIds.length - 1],
+          profile
+        )
+      : 1
+  );
+  const nextFrac = dirFracs[nextIdx] ?? clampedU;
+  const nextEtaMin = Math.max(0, Math.round((nextFrac - clampedU) * totalTravelMin));
+  const destEtaMin = Math.max(0, Math.round((1 - clampedU) * totalTravelMin));
+  const nextEtaClock = formatClockHHMM(clockMinutes + nextEtaMin);
+  const destEtaClock = formatClockHHMM(clockMinutes + destEtaMin);
+
+  const isOriginStation = isAtStation && atStationIdx === 0;
+  const isTerminusStation = isAtStation && atStationIdx === stopCount - 1;
+  const nextIsTerminus = nextIdx === stopCount - 1;
+
   // Authentic Wayfinding Transfer Strip
   const renderTransferStrip = (items: ReturnType<typeof getInterchangeItems>) => {
     if (items.length === 0) return null;
@@ -346,7 +373,11 @@ export function VehicleFollowCard() {
         </div>
         <div className="mp-wf-fc-head-right">
           <span className="mp-wf-fc-dest">
-            {language === 'th' ? 'ปลายทาง' : 'TO'} {getStName(destId)}
+            {isTerminusStation
+              ? language === 'th'
+                ? 'สิ้นสุดสาย'
+                : 'TERMINUS'
+              : `${language === 'th' ? 'ปลายทาง' : 'TO'} ${getStName(destId)} · ${destEtaClock}`}
           </span>
           <button
             type="button"
@@ -365,8 +396,20 @@ export function VehicleFollowCard() {
         <div className="mp-wf-fc-station">
           <div className="mp-wf-fc-status-row">
             <span className="mp-wf-fc-live-dot" aria-hidden="true" />
-            <span className="mp-wf-fc-kicker">
-              {language === 'th' ? 'ขณะนี้อยู่ที่สถานี' : 'THIS STATION'}
+            <span
+              className={`mp-wf-fc-kicker ${isOriginStation || isTerminusStation ? 'is-terminus' : ''}`}
+            >
+              {isOriginStation
+                ? language === 'th'
+                  ? 'สถานีต้นทาง'
+                  : 'ORIGIN STATION'
+                : isTerminusStation
+                  ? language === 'th'
+                    ? 'สถานีปลายทาง'
+                    : 'TERMINUS STATION'
+                  : language === 'th'
+                    ? 'ขณะนี้อยู่ที่สถานี'
+                    : 'THIS STATION'}
             </span>
           </div>
           <div className="mp-wf-fc-station-main">
@@ -384,8 +427,23 @@ export function VehicleFollowCard() {
             <div className="mp-wf-fc-next-preview">
               <span className="mp-wf-fc-amber-arrow">›</span>
               <span>
-                {language === 'th' ? 'สถานีต่อไป' : 'Next station'}:{' '}
-                <strong>{nextIdLabel}</strong>
+                {nextIsTerminus
+                  ? language === 'th'
+                    ? 'ปลายทาง'
+                    : 'Terminus'
+                  : language === 'th'
+                    ? 'สถานีต่อไป'
+                    : 'Next station'}
+                : <strong>{nextIdLabel}</strong>
+              </span>
+              <span className="mp-wf-fc-eta">
+                ({nextEtaClock}
+                {nextEtaMin > 0
+                  ? language === 'th'
+                    ? ` · อีก ${nextEtaMin} นาที`
+                    : ` · ${nextEtaMin} min`
+                  : ''}
+                )
               </span>
             </div>
           )}
@@ -394,7 +452,13 @@ export function VehicleFollowCard() {
         <div className="mp-wf-fc-transit">
           <div className="mp-wf-fc-col is-from">
             <span className="mp-wf-fc-kicker is-muted">
-              {language === 'th' ? 'ออกจาก' : 'FROM'}
+              {prevIdx === 0
+                ? language === 'th'
+                  ? 'ต้นทาง'
+                  : 'ORIGIN'
+                : language === 'th'
+                  ? 'ออกจาก'
+                  : 'FROM'}
             </span>
             <span className="mp-wf-fc-stop-name">{prevStationName}</span>
           </div>
@@ -427,11 +491,27 @@ export function VehicleFollowCard() {
                 ? language === 'th'
                   ? 'กำลังผ่าน (ไม่จอด)'
                   : 'PASSING'
-                : language === 'th'
-                  ? 'สถานีต่อไป'
-                  : 'NEXT STATION'}
+                : nextIsTerminus
+                  ? language === 'th'
+                    ? 'สถานีปลายทาง'
+                    : 'TERMINUS'
+                  : language === 'th'
+                    ? 'สถานีต่อไป'
+                    : 'NEXT STATION'}
             </span>
             <strong className="mp-wf-fc-stop-name is-next">{nextIdLabel}</strong>
+            {!nextIsPass && (
+              <span className="mp-wf-fc-eta is-next">
+                {language === 'th' ? 'ถึง' : 'ETA'} {nextEtaClock}
+                {nextEtaMin > 0
+                  ? language === 'th'
+                    ? ` · อีก ${nextEtaMin} นาที`
+                    : ` · ${nextEtaMin} min`
+                  : language === 'th'
+                    ? ' · กำลังถึง'
+                    : ' · Arriving'}
+              </span>
+            )}
           </div>
         </div>
       )}
