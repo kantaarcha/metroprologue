@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.24.0';
-export const CURRENT_PATCH = 'PATCH 24A';
+export const APP_VERSION = 'v0.24.1';
+export const CURRENT_PATCH = 'PATCH 25B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 25B',
+    version: 'v0.24.1',
+    titleTh: 'ระบบปิดบริการแบบไล่ปิดตามขบวนสุดท้าย (Rolling Closure) ไร้รถผี & ไหลเนียน 60fps หลังเที่ยงคืน',
+    titleEn: 'Authentic BTS/MRT Rolling Closure after midnight: zero ghost trains, smooth 60fps last service',
+    notesTh: [
+      'สร้างฟังก์ชันกลาง computeActiveLoopVehicles (src/utils/clock.ts) จำลองการปิดบริการจริงแบบ BTS/MRT: ขบวนที่ออกก่อนเวลาปิดยังคงวิ่งรับ–ส่งผู้โดยสารด้วยคันเดิมจนถึงปลายทางจริงแล้วค่อยกลับ Depot (ไม่เสกรถใหม่ทับ ไม่เกิดรถผี)',
+      'แก้บั๊กขบวนหลังเที่ยงคืนกระโดดเป็น pixel โดยใช้ smoothClockMin แบบ 60fps ตลอดทั้งคืน',
+      'ซิงค์ป้ายไฟ LED รายสถานีและรายทิศทาง: สถานีที่ขบวนสุดท้ายยังไม่ผ่านยังขึ้น “ขบวนสุดท้าย” และกด Follow ได้ปกติ ส่วนสถานีที่ขบวนสุดท้ายผ่านไปแล้วจะขึ้น “ปิดบริการ” ทันที',
+    ],
+    notesEn: [
+      'Added computeActiveLoopVehicles (src/utils/clock.ts) implementing authentic BTS/MRT Rolling Closure: every leg departing before lastDepartureMin keeps running smoothly to its terminus before returning to the depot (zero teleporting or ghost trains)',
+      'Fixed post-midnight pixel jumping by feeding 60fps smoothClockMin continuously instead of integer clockMinutes',
+      'Synced LED Departure Board per station & direction: stations ahead of the last train show LAST/followable rows, while stations already passed immediately show CLOSED',
+    ],
+  },
   {
     patch: 'PATCH 24A',
     version: 'v0.24.0',

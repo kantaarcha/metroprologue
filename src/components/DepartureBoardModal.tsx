@@ -7,7 +7,7 @@ import {
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import {
-  computeLiveVehiclePhase,
+  computeActiveLoopVehicles,
   computeStationFracs,
   computeStationOffsetMin,
   DAY_LABELS_SHORT,
@@ -15,8 +15,6 @@ import {
   getActiveLineSpan,
   getActiveScheduledTrips,
   getDayTypeFromDayOfWeek,
-  getTailWindowState,
-  isServiceOperating,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
@@ -325,84 +323,47 @@ export function DepartureBoardModal({
           profile
         )
       );
-      const isOperating = isServiceOperating(profile, normClock);
-
-      if (!isOperating) {
-        const tail = getTailWindowState(profile, normClock, totalTravelMin);
-        dirs.forEach(({ dir, target }) => {
-          const destName =
-            (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
-            target?.code ||
-            lineName;
-          const targetFrac = dir === 'outbound' ? stationFrac : 1 - stationFrac;
-          const rawEta = (targetFrac - tail.progress) * totalTravelMin;
-          if (!tail.inTail || rawEta < -1) {
-            pushClosedRow(dir, target);
-            return;
-          }
-          const diff = Math.max(0, Math.round(rawEta + dirAdjust));
-          const m = (normClock + diff + 1440) % 1440;
-          const countdown = boardLang === 'th' ? 'ขบวนสุดท้าย' : 'LAST';
-          const vKey = dir === 'outbound' ? `${line.id}__v_0` : `${line.id}__v_1`;
-          out.push({
-            key: `${line.id}_${dir}_tail_${vKey}`,
-            lineId: line.id,
-            vehicleKey: vKey,
-            followDirection: dir,
-            followRank: 0,
-            sortMin: diff,
-            timeDisplay: formatClockHHMM(m),
-            countdown,
-            serviceBadge: line.routeNumber || line.code || '•',
-            badgeColor: line.color,
-            isCircle: Boolean(line.routeNumber),
-            flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
-            mode: line.mode,
-            trainLabel: lineName,
-            destination: destName,
-            platform: getPlatform(dir),
-            statusText: countdown,
-            statusKind: 'last',
-            filterGroup: group,
-          });
-        });
-        return;
-      }
-
       const count = line.vehicleCount ?? 2;
       if (count <= 0) {
         dirs.forEach(({ dir, target }) => pushClosedRow(dir, target));
         return;
       }
 
-      const approxHeadwayMin = Math.max(1, (2 * totalTravelMin) / count);
+      const activeLoops = computeActiveLoopVehicles(
+        normClock,
+        profile,
+        totalTravelMin,
+        count
+      );
 
-      dirs.forEach(({ dir, target, ids }) => {
+      dirs.forEach(({ dir, target }) => {
         const destName =
           (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
           target?.code ||
           lineName;
-        const offsetFromOrigin = computeStationOffsetMin(
-          line,
-          stations,
-          ids,
-          station.id,
-          profile
-        );
+        const wantForward = dir === 'outbound';
+        const targetFrac = wantForward ? stationFrac : 1 - stationFrac;
 
-        const arrivals: Array<{ vehicleIndex: number; etaMin: number }> = [];
-        for (let i = 0; i < count; i++) {
-          const { phase } = computeLiveVehiclePhase(
-            normClock,
-            profile.firstDepartureMin,
-            totalTravelMin,
-            i,
-            count
-          );
-          const targetPhase = dir === 'outbound' ? stationFrac : 2 - stationFrac;
-          let deltaPhase = targetPhase - phase;
-          if (deltaPhase < -0.025) deltaPhase += 2;
-          arrivals.push({ vehicleIndex: i, etaMin: deltaPhase * totalTravelMin });
+        // Only genuinely active trains on the track that have NOT yet passed this station!
+        const arrivals: Array<{ vehicleIndex: number; etaMin: number; isLastTrain: boolean }> = [];
+        activeLoops.forEach((v) => {
+          if (v.goingForward !== wantForward) return;
+          const vFrac = wantForward ? v.rawU : 1 - v.rawU;
+          const rawEta = (targetFrac - vFrac) * totalTravelMin;
+          if (rawEta >= -0.8) {
+            arrivals.push({
+              vehicleIndex: v.i,
+              etaMin: Math.max(0, rawEta),
+              isLastTrain: v.isLastTrain,
+            });
+          }
+        });
+
+        // Rolling Closure: if no active train is approaching this station in this direction,
+        // THIS station/direction is now CLOSED (even if other stations further down still have the last train en route!)
+        if (arrivals.length === 0) {
+          pushClosedRow(dir, target);
+          return;
         }
 
         arrivals
@@ -412,10 +373,7 @@ export function DepartureBoardModal({
             const diff = Math.max(0, Math.round(arr.etaMin + dirAdjust));
             const m = (normClock + diff + 1440) % 1440;
             const isSoon = diff <= 1;
-            const isLastTrain = !isServiceOperating(
-              profile,
-              normClock + arr.etaMin - Math.max(0, Math.round(offsetFromOrigin)) + approxHeadwayMin
-            );
+            const isLastTrain = arr.isLastTrain;
             const countdown = isLastTrain
               ? boardLang === 'th'
                 ? 'ขบวนสุดท้าย'

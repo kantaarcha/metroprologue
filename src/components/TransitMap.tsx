@@ -36,13 +36,11 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
-  computeLiveVehiclePhase,
+  computeActiveLoopVehicles,
   computeStationFracs,
   computeStationOffsetMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
-  getTailWindowState,
-  isServiceOperating,
   isStationOpenAt,
 } from '../utils/clock';
 import { getStationPairKey, offsetPolylineMeters } from '../utils/tracks';
@@ -1475,43 +1473,26 @@ export function TransitMap() {
             return;
           }
 
-          const isOperating = isServiceOperating(profile, state.clockMinutes);
-          let label = baseLabel;
+          const count = line.vehicleCount ?? 2;
+          if (count <= 0) return;
+
+          const activeLoops = computeActiveLoopVehicles(
+            smoothClockMin,
+            profile,
+            totalTravelMin,
+            count
+          );
+          if (activeLoops.length === 0) return;
+
+          const lastTag = state.language === 'th' ? ' · ขบวนสุดท้าย' : ' · Last service';
+          const lastMap = new Map<number, boolean>();
           const rawPositions: Array<{ i: number; goingForward: boolean; u: number }> = [];
 
-          if (!isOperating) {
-            const tail = getTailWindowState(profile, state.clockMinutes, totalTravelMin);
-            if (!tail.inTail) return;
-
-            const lastTag = state.language === 'th' ? ' · ขบวนสุดท้าย' : ' · Last service';
-            label = `${baseLabel}${lastTag}`;
-            const p = Math.max(0, Math.min(1, tail.progress));
-            rawPositions.push({
-              i: 0,
-              goingForward: true,
-              u: applyStationDwell(p, stationFracs, skippedFlags),
-            });
-            rawPositions.push({
-              i: 1,
-              goingForward: false,
-              u: applyStationDwell(1 - p, stationFracs, skippedFlags),
-            });
-          } else {
-            const count = line.vehicleCount ?? 2;
-            if (count <= 0) return;
-
-            for (let i = 0; i < count; i++) {
-              const { goingForward, rawU } = computeLiveVehiclePhase(
-                smoothClockMin,
-                profile.firstDepartureMin,
-                totalTravelMin,
-                i,
-                count
-              );
-              const u = applyStationDwell(rawU, stationFracs, skippedFlags);
-              rawPositions.push({ i, goingForward, u });
-            }
-          }
+          activeLoops.forEach((v) => {
+            lastMap.set(v.i, v.isLastTrain);
+            const u = applyStationDwell(v.rawU, stationFracs, skippedFlags);
+            rawPositions.push({ i: v.i, goingForward: v.goingForward, u });
+          });
 
           // Silent same-direction anti-overlap spacing (prevents vehicles stacking/ghosting)
           const minGap = Math.min(0.06, 0.55 / Math.max(2, rawPositions.length));
@@ -1534,6 +1515,7 @@ export function TransitMap() {
 
           rawPositions.forEach(({ i, goingForward, u }) => {
             const key = `${line.id}__v_${i}`;
+            const label = lastMap.get(i) ? `${baseLabel}${lastTag}` : baseLabel;
             validKeys.add(key);
 
             const { coord, bearing } = samplePolylineAt(polyline, u);

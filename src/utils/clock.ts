@@ -336,6 +336,68 @@ export function computeLiveVehiclePhase(
   return { phase, goingForward, rawU };
 }
 
+export interface ActiveLoopVehicle {
+  i: number;
+  goingForward: boolean;
+  rawU: number;
+  phase: number;
+  legStartElapsed: number;
+  isLastTrain: boolean;
+}
+
+/**
+ * Computes the EXACT set of live non-scheduled vehicles currently on the track
+ * using Rolling Closure (real BTS/MRT operations):
+ * - Any leg whose origin departure (legStartElapsed) is in [0, serviceSpan] keeps
+ *   running smoothly all the way to its terminus — even after midnight!
+ * - Legs that would depart after lastDepartureMin never spawn (back to Depot).
+ * - Flags `isLastTrain = true` when no subsequent departure in that direction exists.
+ */
+export function computeActiveLoopVehicles(
+  clockMinutes: number,
+  profile: TimetableProfile,
+  totalTravelMin: number,
+  vehicleCount: number
+): ActiveLoopVehicle[] {
+  const travel = Math.max(1, totalTravelMin);
+  const count = Math.max(0, vehicleCount);
+  if (count <= 0) return [];
+
+  const firstDep = profile.firstDepartureMin;
+  const lastDep = profile.lastDepartureMin;
+  const serviceSpan =
+    lastDep >= firstDep ? lastDep - firstDep : lastDep + 1440 - firstDep;
+  const elapsed = (((clockMinutes - firstDep) % 1440) + 1440) % 1440;
+  const headway = (2 * travel) / count;
+  const out: ActiveLoopVehicle[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const rawPhase = elapsed / travel + (i * 2) / count;
+    const phase = rawPhase % 2;
+    const goingForward = phase <= 1;
+    const legProgressMin = (goingForward ? phase : phase - 1) * travel;
+    const legStartElapsed = elapsed - legProgressMin;
+
+    // Not yet departed for the day, or leg would have started after lastDepartureMin
+    if (legStartElapsed < -0.001 || legStartElapsed > serviceSpan + 0.001) {
+      continue;
+    }
+
+    const rawU = goingForward ? phase : 2 - phase;
+    const isLastTrain = legStartElapsed + headway > serviceSpan + 0.001;
+    out.push({
+      i,
+      goingForward,
+      rawU,
+      phase,
+      legStartElapsed,
+      isLastTrain,
+    });
+  }
+
+  return out;
+}
+
 export function getServicePeriod(
   profile: TimetableProfile,
   clockMinutes: number,
