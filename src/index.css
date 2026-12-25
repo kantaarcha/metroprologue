@@ -758,7 +758,7 @@ textarea {
   font-weight: 800;
 }
 
-/* PATCH 37A/38C: SRT TTS-style Timetable Comparison View (9 distinct columns) */
+/* PATCH 37A/38C/38E: SRT TTS-style Timetable Comparison View (9 distinct columns) */
 .mp-tts-cols,
 .mp-tts-row {
   display: grid;
@@ -771,21 +771,37 @@ textarea {
     60px
     82px
     62px
-    102px;
+    112px;
   gap: 8px;
   align-items: center;
   padding: 9px 14px;
-  min-width: 820px;
+  min-width: 830px;
 }
 
 .mp-vtts-cols,
 .mp-vtts-row {
   display: grid;
-  grid-template-columns: 36px minmax(150px, 1.5fr) 68px 68px 64px 86px 110px;
+  grid-template-columns: 36px minmax(150px, 1.5fr) 68px 68px 64px 86px 112px;
   gap: 8px;
   align-items: center;
   padding: 8px 14px;
-  min-width: 640px;
+  min-width: 642px;
+}
+
+/* PATCH 38E: Uniform status pill/bar width across every TTS row */
+.mp-tts-row .mp-pid-status,
+.mp-vtts-row .mp-pid-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 2px 6px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mp-vtts-cols {

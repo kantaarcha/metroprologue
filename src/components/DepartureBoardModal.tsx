@@ -921,14 +921,14 @@ export function DepartureBoardModal({
                 className={ttsDirFilter === 'outbound' ? 'is-active' : ''}
                 onClick={() => setTtsDirFilter('outbound')}
               >
-                {boardLang === 'th' ? 'ขาไป' : 'Out'}
+                {boardLang === 'th' ? 'ขาออก' : 'Departures'}
               </button>
               <button
                 type="button"
                 className={ttsDirFilter === 'return' ? 'is-active' : ''}
                 onClick={() => setTtsDirFilter('return')}
               >
-                {boardLang === 'th' ? 'ขากลับ' : 'Ret'}
+                {boardLang === 'th' ? 'ขาเข้า' : 'Arrivals'}
               </button>
             </div>
           )}

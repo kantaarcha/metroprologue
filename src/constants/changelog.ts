@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.3';
-export const CURRENT_PATCH = 'PATCH 38D';
+export const APP_VERSION = 'v0.38.4';
+export const CURRENT_PATCH = 'PATCH 38E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38E',
+    version: 'v0.38.4',
+    titleTh: 'ใช้คำว่า “ขาเข้า / ขาออก” ตรงกันทั้ง LED และ TTS พร้อมปรับบาร์สถานะใน TTS ให้กว้างเท่ากัน',
+    titleEn: 'Unify Departures/Arrivals wording across LED & TTS and make TTS status pills uniform width',
+    notesTh: [
+      'เปลี่ยนข้อความแท็บกรองทิศทางในตาราง TTS จาก “ขาไป / ขากลับ” เป็น “ขาออก / ขาเข้า” ให้ตรงกับจอ LED',
+      'ปรับความกว้างบาร์/ป้ายสถานะในตาราง TTS และตาราง TTS รายขบวนรถให้เท่ากันทุกบรรทัด (112px) เพื่อความเป็นระเบียบ',
+    ],
+    notesEn: [
+      'Changed TTS direction filter labels to Departures/Arrivals (ขาออก/ขาเข้า) to match the LED board',
+      'Made status pills uniform width (112px) across every row in both station and vehicle TTS tables',
+    ],
+  },
   {
     patch: 'PATCH 38D',
     version: 'v0.38.3',
