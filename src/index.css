@@ -3290,10 +3290,8 @@ textarea {
 .mp-st-meta-strip {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  text-align: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
   font-size: 10.5px;
   color: var(--text-muted);
   padding: 5px 8px;
@@ -4175,16 +4173,13 @@ textarea {
 .mp-st-line-block-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  text-align: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .mp-st-line-block-id {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   min-width: 0;
 }
@@ -4192,8 +4187,6 @@ textarea {
 .mp-st-line-block-title {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
   min-width: 0;
 }
 
@@ -4207,7 +4200,6 @@ textarea {
 .mp-st-line-block-meta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 4px;
   font-size: 10px;
   color: var(--text-secondary);
@@ -4216,8 +4208,7 @@ textarea {
 .mp-st-line-block-dep {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-end;
   gap: 1px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -5591,13 +5582,12 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* Authentic Wayfinding Transfer Ledger (centered & symmetric) */
+/* Authentic Wayfinding Transfer Ledger (21D horizontal layout + crisp vertical centering) */
 .mp-wf-fc-transfers {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  text-align: center;
-  gap: 5px;
+  gap: 12px;
   padding: 9px 16px;
   background: #10151c;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -5606,7 +5596,6 @@ button.mp-wf-pill:hover {
 .mp-wf-fc-tr-label {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 5px;
   font-size: 10px;
   font-weight: 800;
@@ -5614,6 +5603,7 @@ button.mp-wf-pill:hover {
   text-transform: uppercase;
   color: #94a3b8;
   white-space: nowrap;
+  line-height: 1;
 }
 
 .mp-wf-fc-tr-icon {
@@ -5625,23 +5615,17 @@ button.mp-wf-pill:hover {
 .mp-wf-fc-tr-rows {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: 100%;
   min-width: 0;
 }
 
 .mp-wf-fc-tr-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  width: 100%;
+  gap: 8px;
   padding: 3px 0;
   min-width: 0;
   font-size: 12px;
   line-height: 1.25;
-  text-align: center;
 }
 
 .mp-wf-fc-tr-row + .mp-wf-fc-tr-row {
@@ -5685,9 +5669,9 @@ button.mp-wf-pill:hover {
 }
 
 .mp-wf-fc-tr-target {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 4px;
   font-size: 11.5px;
   font-weight: 600;
@@ -5782,9 +5766,7 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  text-align: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 0 14px;
 }
@@ -5792,7 +5774,6 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-id {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   min-width: 0;
 }
@@ -5809,7 +5790,6 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-meta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   font-size: 11px;
   color: var(--text-secondary);

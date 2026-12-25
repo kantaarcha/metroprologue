@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.8';
-export const CURRENT_PATCH = 'PATCH 23I';
+export const APP_VERSION = 'v0.23.9';
+export const CURRENT_PATCH = 'PATCH 23J';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23J',
+    version: 'v0.23.9',
+    titleTh: 'คืนเลย์เอาต์แบบ 21D (ซ้าย–ขวา) และจัดกึ่งกลางแนวตั้ง (Vertical Center) ทุกบรรทัดให้พอดีขอบกลาง',
+    titleEn: 'Restore 21D horizontal ledger layout with crisp vertical centering on all rows',
+    notesTh: [
+      'ปรับเลย์เอาต์บล็อก “เชื่อมต่อ” ใน Follow Card กลับเป็น 2 คอลัมน์ซ้าย–ขวาแบบ 21D และปรับเป็น align-items: center พร้อมลบ padding-top ส่วนเกินเพื่อให้หัวข้อและรายการสายอยู่กึ่งกลางแนวตั้งพอดี ไม่ชิดขอบบนหรือขอบล่าง',
+      'ปรับแถวเลขสาย/ระดับทางและแถบสรุปในป้ายสถานี (StationCard) กลับเป็นจัดวางซ้าย–ขวาเหมือนเดิม โดยคงการจัดกึ่งกลางแนวตั้งไว้ทุกบรรทัด',
+    ],
+    notesEn: [
+      'Restored the 21D two-column left-right transfer ledger on VehicleFollowCard with align-items: center and balanced vertical padding',
+      'Restored left-right layout on StationCard line, grade, and metadata rows while keeping clean vertical centering',
+    ],
+  },
   {
     patch: 'PATCH 23I',
     version: 'v0.23.8',
