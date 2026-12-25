@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.25.2';
-export const CURRENT_PATCH = 'PATCH 26C';
+export const APP_VERSION = 'v0.27.0';
+export const CURRENT_PATCH = 'PATCH 27A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 27A',
+    version: 'v0.27.0',
+    titleTh: 'ปรับป้ายฮับสายเดียวกัน, รองรับ 4 ชานชาลาสำหรับสถานีหลายชั้น และรวม PATCH 26D (Auto-Loop)',
+    titleEn: 'Same-line hub label polish, 4 platforms for multi-deck hubs, and Auto-Loop (PATCH 26D)',
+    notesTh: [
+      'เลเบลบนแผนที่จะแสดงจุดสีหลายสีเฉพาะเมื่อเป็นสถานีที่มี “สีสายต่างกัน” เท่านั้น หากเป็นสายเดียวกันวิ่งผ่านหลายชั้น (เช่น ท่าพระ) จะไม่ขึ้นจุดสีซ้ำในเลเบล (ยังคงหมุดวงแหวนฮับขนาดใหญ่ไว้)',
+      'สถานีหลายชั้นในสายเดียวกันมี 4 ชานชาลาแยกตามชั้นอัตโนมัติ (ชั้นที่ 1: ชานชาลา 1–2, ชั้นที่ 2: ชานชาลา 3–4) ทั้งในหน้าแก้ไขชานชาลา (StationCard) และบนป้ายไฟ LED (DepartureBoardModal)',
+      'รวม PATCH 26D: ถอดปุ่มเปิด–ปิด Loop แบบแมนนวลออกจาก Route Inspector และเปลี่ยนมาตรวจจับวงรอบอัตโนมัติด้วย isLineClosedLoop() (ต้นทาง === ปลายทาง) กันมือลั่นและแยกสายวงปิดแท้กับสายเลข 6 ได้แม่นยำ',
+    ],
+    notesEn: [
+      'Map station labels now show colored interchange dots only when passing lines have distinct colors; single-line self-interchange hubs keep the enlarged hub ring without duplicate color dots',
+      'Multi-deck same-line hubs now automatically provide 4 platforms (Deck 1: platforms 1–2, Deck 2: platforms 3–4) in both Station Card editor and LED Departure Board',
+      'Includes PATCH 26D: removed manual Loop toggle from Route Inspector and replaced with automatic topology detection via isLineClosedLoop()',
+    ],
+  },
   {
     patch: 'PATCH 26C',
     version: 'v0.25.2',

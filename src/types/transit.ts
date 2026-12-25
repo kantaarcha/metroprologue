@@ -30,6 +30,8 @@ export type PlatformDirection = 'outbound' | 'return';
 export interface StationPlatformInfo {
   lineId: string;
   direction?: PlatformDirection;
+  /** Deck/passage index when the same line passes through this station >= 2 times (default 0) */
+  deckIndex?: number;
   platform: string;
   doorSide: DoorSide;
 }

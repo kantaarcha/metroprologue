@@ -208,7 +208,8 @@ interface TransitState {
     lineId: string,
     platform: string,
     doorSide: DoorSide,
-    direction?: PlatformDirection
+    direction?: PlatformDirection,
+    deckIndex?: number
   ) => void;
   deleteStation: (stationId: string) => void;
   deleteSelectedStations: () => void;
@@ -338,6 +339,16 @@ export function isSelfInterchangeStation(
 ): boolean {
   const list = Array.isArray(lines) ? lines : Object.values(lines);
   return list.some((l) => getStationPassagesInLine(l, stationId).length >= 2);
+}
+
+/**
+ * Automatically detects whether a line forms a true closed loop
+ * (first station === last station with at least 3 ordered entries).
+ * Figure-6 lines like MRT Blue Line (ends at mid-line Tha Phra) are NOT closed loops.
+ */
+export function isLineClosedLoop(line: TransitLine): boolean {
+  const ids = getLineStationIds(line);
+  return ids.length >= 3 && ids[0] === ids[ids.length - 1];
 }
 
 /**
@@ -1228,19 +1239,33 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
-      upsertStationPlatform: (stationId, lineId, platform, doorSide, direction = 'outbound') => {
+      upsertStationPlatform: (
+        stationId,
+        lineId,
+        platform,
+        doorSide,
+        direction = 'outbound',
+        deckIndex = 0
+      ) => {
         set((s) => {
           const st = s.stations[stationId];
           if (!st) return s;
           const existing = st.platforms ?? [];
           const idx = existing.findIndex(
-            (p) => p.lineId === lineId && (p.direction ?? 'outbound') === direction
+            (p) =>
+              p.lineId === lineId &&
+              (p.direction ?? 'outbound') === direction &&
+              (p.deckIndex ?? 0) === deckIndex
           );
           const next = [...existing];
+          const entry =
+            deckIndex > 0
+              ? { lineId, direction, deckIndex, platform, doorSide }
+              : { lineId, direction, platform, doorSide };
           if (idx >= 0) {
-            next[idx] = { lineId, direction, platform, doorSide };
+            next[idx] = entry;
           } else {
-            next.push({ lineId, direction, platform, doorSide });
+            next.push(entry);
           }
           return {
             past: pushPast(s.past, s.stations, s.lines, s.transfers),

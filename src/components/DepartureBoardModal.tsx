@@ -3,6 +3,7 @@ import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
+  isLineClosedLoop,
   useTransitStore,
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
@@ -108,11 +109,18 @@ export function DepartureBoardModal({
     const normClock = ((Math.floor(clockMinutes) % 1440) + 1440) % 1440;
     const out: BoardRow[] = [];
 
-    passingLines.forEach((line, lineIdx) => {
+    let platCursor = 0;
+    passingLines.forEach((line) => {
       // PATCH 23B: Pass-through stations do NOT appear on this station's LED board
       if (line.skippedStationIds?.includes(station.id)) return;
       const group = getFilterGroup(line.mode);
       const orderedIds = getLineStationIds(line);
+      const lineDeckCount = Math.max(
+        1,
+        orderedIds.filter((sid) => sid === station.id).length
+      );
+      const linePlatBase = platCursor;
+      platCursor += lineDeckCount * 2;
       const stIdx = orderedIds.indexOf(station.id);
       const firstSt = orderedIds[0] ? stations[orderedIds[0]] : undefined;
       const lastSt =
@@ -122,13 +130,16 @@ export function DepartureBoardModal({
       const lineName =
         (boardLang === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
 
-      // Custom platforms (e.g., A1, B2, C) always win; fallback numbers avoid colliding across lines
-      const getPlatform = (dir: 'outbound' | 'return') => {
+      // Custom platforms (e.g., A1, B2, C) always win; fallback numbers avoid colliding across lines & decks
+      const getPlatform = (dir: 'outbound' | 'return', deckIdx = 0) => {
         const found = station.platforms?.find(
-          (p) => p.lineId === line.id && (p.direction ?? 'outbound') === dir
+          (p) =>
+            p.lineId === line.id &&
+            (p.direction ?? 'outbound') === dir &&
+            (p.deckIndex ?? 0) === deckIdx
         );
         if (found?.platform) return found.platform;
-        const base = lineIdx * 2;
+        const base = linePlatBase + deckIdx * 2;
         return dir === 'outbound' ? String(base + 1) : String(base + 2);
       };
 
@@ -325,12 +336,13 @@ export function DepartureBoardModal({
         return;
       }
 
+      const isClosedLoop = isLineClosedLoop(line);
       const activeLoops = computeActiveLoopVehicles(
         normClock,
         profile,
         totalTravelMin,
         count,
-        Boolean(line.isLoop)
+        isClosedLoop
       );
 
       // Collect ALL passage indices for this station (handles Figure-6 / self-intersecting stations like Tha Phra!)
@@ -351,16 +363,16 @@ export function DepartureBoardModal({
         const wantForward = dir === 'outbound';
 
         // Check every passage of this station in this direction (e.g. both Upper & Lower Tha Phra decks)
-        const arrivals: Array<{ vehicleIndex: number; etaMin: number; isLastTrain: boolean }> = [];
+        const arrivals: Array<{ vehicleIndex: number; etaMin: number; isLastTrain: boolean; deckIdx: number }> = [];
         activeLoops.forEach((v) => {
           if (v.goingForward !== wantForward) return;
           const vFrac = wantForward ? v.rawU : 1 - v.rawU;
-          passageIndices.forEach((pIdx) => {
+          passageIndices.forEach((pIdx, deckIdx) => {
             const pFrac = stationFracs[pIdx] ?? 0;
             const targetFrac = wantForward ? pFrac : 1 - pFrac;
             let rawEta = (targetFrac - vFrac) * totalTravelMin;
             // On continuous loops, wrap around cleanly if the train just passed
-            if (line.isLoop && rawEta < -0.8) {
+            if (isClosedLoop && rawEta < -0.8) {
               rawEta += totalTravelMin;
             }
             if (rawEta >= -0.8) {
@@ -368,6 +380,7 @@ export function DepartureBoardModal({
                 vehicleIndex: v.i,
                 etaMin: Math.max(0, rawEta),
                 isLastTrain: v.isLastTrain,
+                deckIdx,
               });
             }
           });
@@ -401,7 +414,7 @@ export function DepartureBoardModal({
                   : `${diff} min`;
             const vKey = `${line.id}__v_${arr.vehicleIndex}`;
             out.push({
-              key: `${line.id}_${dir}_${idx}_${vKey}`,
+              key: `${line.id}_${dir}_${arr.deckIdx}_${idx}_${vKey}`,
               lineId: line.id,
               vehicleKey: vKey,
               followDirection: dir,
@@ -416,7 +429,7 @@ export function DepartureBoardModal({
               mode: line.mode,
               trainLabel: lineName,
               destination: destName,
-              platform: getPlatform(dir),
+              platform: getPlatform(dir, arr.deckIdx),
               statusText: countdown,
               statusKind: isLastTrain ? 'last' : isSoon ? 'boarding' : 'ontime',
               filterGroup: group,

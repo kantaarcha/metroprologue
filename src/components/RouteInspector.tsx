@@ -16,6 +16,7 @@ import {
   getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
+  isLineClosedLoop,
   useTransitStore,
 } from '../store/useTransitStore';
 import { lineDistanceKm, polylineDistanceKm } from '../utils/geometry';
@@ -723,47 +724,37 @@ export function RouteInspector() {
               })()}
             </div>
 
-            {/* PATCH 26A: Circle / Loop Line Mode (MRT Blue Line / Figure-6 / Ring) */}
-            <div className="mp-control-block">
-              <button
-                type="button"
-                className="mp-seg-toggle-btn"
-                style={{
-                  borderColor: activeLine.isLoop ? activeLine.color : undefined,
-                  color: activeLine.isLoop ? 'var(--text-primary)' : undefined,
-                }}
-                onClick={() =>
-                  updateLine(activeLine.id, { isLoop: !activeLine.isLoop })
-                }
-                aria-pressed={Boolean(activeLine.isLoop)}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span aria-hidden="true" style={{ fontSize: 13 }}>
-                    {activeLine.isLoop ? '↻' : '↔'}
-                  </span>
-                  <span>
-                    {language === 'th'
-                      ? 'รูปแบบการวิ่ง: เส้นทางวงรอบ (Loop / Figure-6)'
-                      : 'Service Pattern: Continuous Loop'}
-                  </span>
-                </span>
-                <span
+            {/* PATCH 26D: Auto-detected closed loop topology (manual toggle removed) */}
+            {isLineClosedLoop(activeLine) && (
+              <div className="mp-control-block">
+                <div
+                  className="mp-seg-toggle-btn"
                   style={{
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    color: activeLine.isLoop ? activeLine.color : 'var(--text-muted)',
+                    borderColor: activeLine.color,
+                    color: 'var(--text-primary)',
+                    cursor: 'default',
                   }}
                 >
-                  {activeLine.isLoop
-                    ? language === 'th'
-                      ? 'เปิด (วนรอบ)'
-                      : 'ON'
-                    : language === 'th'
-                      ? 'ไป–กลับ'
-                      : 'BACK-FORTH'}
-                </span>
-              </button>
-            </div>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span aria-hidden="true" style={{ fontSize: 13 }}>↻</span>
+                    <span>
+                      {language === 'th'
+                        ? 'รูปแบบการวิ่ง: วงรอบอัตโนมัติ (Loop)'
+                        : 'Service Pattern: Auto Loop'}
+                    </span>
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: activeLine.color,
+                    }}
+                  >
+                    {language === 'th' ? 'อัตโนมัติ' : 'AUTO'}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* PATCH 24A: Stop Pattern (collapsed dropdown + Stop All button) */}
             {(() => {

@@ -15,6 +15,7 @@ import {
   getLineStationIds,
   getLinesPassingStation,
   getStationPassagesInLine,
+  isLineClosedLoop,
   isLineShown,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -908,8 +909,9 @@ export function TransitMap() {
         const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
         if (passingLines.length === 0 && !isUnassigned) return null;
         const isSelected = selectedStationIds.includes(station.id);
-        const passageCounts = passingLines.map((l) => getStationPassagesInLine(l, station.id).length);
-        const isSelfInterchange = passageCounts.some((c) => c >= 2);
+        const isSelfInterchange = passingLines.some(
+          (l) => getStationPassagesInLine(l, station.id).length >= 2
+        );
         const isInterchange = passingLines.length >= 2 || isSelfInterchange;
         const isTerminus = terminusIds.has(station.id);
         const priority =
@@ -920,7 +922,6 @@ export function TransitMap() {
         return {
           station,
           passingLines,
-          passageCounts,
           isSelected,
           isSelfInterchange,
           isInterchange,
@@ -967,7 +968,7 @@ export function TransitMap() {
       }
     });
 
-    candidates.forEach(({ station, passingLines, passageCounts, isSelected, isSelfInterchange, isInterchange, isUnassigned }) => {
+    candidates.forEach(({ station, passingLines, isSelected, isSelfInterchange, isInterchange, isUnassigned }) => {
       validIds.add(station.id);
       let marker = existing.get(station.id);
       const primaryColor = passingLines[0]?.color ?? '#64748b';
@@ -1045,16 +1046,14 @@ export function TransitMap() {
         return;
       }
 
-      const hubColors: string[] = [];
-      passingLines.forEach((l, idx) => {
-        const count = Math.max(1, Math.min(2, passageCounts[idx] ?? 1));
-        for (let k = 0; k < count; k++) {
-          if (hubColors.length < 4) hubColors.push(l.color);
-        }
-      });
-      const dotsHtml = isInterchange
-        ? hubColors
-            .map((c) => `<span class="mp-hub-dot" style="background:${c}"></span>`)
+      const distinctColors = new Set(
+        passingLines.map((l) => l.color.trim().toLowerCase())
+      );
+      const showHubDots = passingLines.length >= 2 && distinctColors.size >= 2;
+      const dotsHtml = showHubDots
+        ? passingLines
+            .slice(0, 4)
+            .map((l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`)
             .join('')
         : '';
 
@@ -1493,7 +1492,7 @@ export function TransitMap() {
             profile,
             totalTravelMin,
             count,
-            Boolean(line.isLoop)
+            isLineClosedLoop(line)
           );
           if (activeLoops.length === 0) return;
 

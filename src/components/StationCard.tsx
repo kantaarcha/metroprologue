@@ -1008,191 +1008,228 @@ export function StationCard() {
             {t.stationCard.platformsTitle}
           </div>
           <div className="mp-platform-list">
-            {passingLines.map((line) => {
-              const distKm = lineDistanceKm(line, stations);
-              const dirIds = getLineStationIds(line);
-              const originSt = dirIds[0] ? stations[dirIds[0]] : undefined;
-              const destSt =
-                dirIds.length > 1 ? stations[dirIds[dirIds.length - 1]] : undefined;
+            {(() => {
+              let platformOffset = 0;
+              return passingLines.flatMap((line) => {
+                const distKm = lineDistanceKm(line, stations);
+                const dirIds = getLineStationIds(line);
+                const originSt = dirIds[0] ? stations[dirIds[0]] : undefined;
+                const destSt =
+                  dirIds.length > 1 ? stations[dirIds[dirIds.length - 1]] : undefined;
+                const passages = getStationPassagesInLine(line, station.id);
+                const effectivePassages =
+                  passages.length > 0
+                    ? passages
+                    : [{ index: -1, prevStId: null, nextStId: null, isTerminus: false }];
+                const isMultiDeck = effectivePassages.length >= 2;
+                const isRail =
+                  line.mode === 'train' || line.mode === 'metro' || line.mode === 'tram';
+                const isFerry = line.mode === 'ferry';
+                const isBus = line.mode === 'bus';
+                const hasBoardingSlot = isRail || isFerry || isBus;
 
-              const outInfo = station.platforms?.find(
-                (p) => p.lineId === line.id && (p.direction ?? 'outbound') === 'outbound'
-              ) ?? {
-                lineId: line.id,
-                direction: 'outbound' as const,
-                platform: '1',
-                doorSide: 'left' as DoorSide,
-              };
-              const retInfo = station.platforms?.find(
-                (p) => p.lineId === line.id && p.direction === 'return'
-              ) ?? {
-                lineId: line.id,
-                direction: 'return' as const,
-                platform: '2',
-                doorSide: 'left' as DoorSide,
-              };
-
-              const offsetMin = computeStationOffsetMin(
-                line,
-                stations,
-                dirIds,
-                station.id,
-                resolveTimetableProfile(line)
-              );
-              const depInfo = computeNextDepartures(
-                line,
-                distKm,
-                clockMinutes,
-                3,
-                'weekday',
-                offsetMin
-              );
-
-              const destName = destSt
-                ? `${destSt.code} ${language === 'th' ? destSt.nameTh : destSt.nameEn}`.trim()
-                : '';
-              const origName = originSt
-                ? `${originSt.code} ${language === 'th' ? originSt.nameTh : originSt.nameEn}`.trim()
-                : '';
-
-              const isRail =
-                line.mode === 'train' || line.mode === 'metro' || line.mode === 'tram';
-              const isFerry = line.mode === 'ferry';
-              const isBus = line.mode === 'bus';
-              const hasBoardingSlot = isRail || isFerry || isBus;
-
-              const slotPlaceholder = isFerry
-                ? language === 'th'
-                  ? 'ท่า / โป๊ะ'
-                  : 'Pier / Dock'
-                : isBus
+                const slotPlaceholder = isFerry
                   ? language === 'th'
-                    ? 'ป้าย / ช่อง'
-                    : 'Stop / Bay'
-                  : t.stationCard.platformLabel;
+                    ? 'ท่า / โป๊ะ'
+                    : 'Pier / Dock'
+                  : isBus
+                    ? language === 'th'
+                      ? 'ป้าย / ช่อง'
+                      : 'Stop / Bay'
+                    : t.stationCard.platformLabel;
 
-              const noPlatformLabel =
-                language === 'th'
-                  ? 'จุดจอด / วิน (ไม่มีชานชาลา · ไม่มีประตูซ้าย/ขวา)'
-                  : 'Curbside stop / stand (no platform or door side)';
+                const noPlatformLabel =
+                  language === 'th'
+                    ? 'จุดจอด / วิน (ไม่มีชานชาลา · ไม่มีประตูซ้าย/ขวา)'
+                    : 'Curbside stop / stand (no platform or door side)';
 
-              return (
-                <div key={line.id} className="mp-platform-item">
-                  <div className="mp-pf-line-head">
-                    <span
-                      className="mp-passing-chip"
-                      style={getLineBadgeStyle(line.color)}
-                    >
-                      {line.code}
-                    </span>
-                    {originSt && destSt && (
-                      <span className="mp-pf-terminus">
-                        {originSt.code} ↔ {destSt.code}
-                      </span>
-                    )}
-                  </div>
+                const profile = resolveTimetableProfile(line);
+                const destName = destSt
+                  ? `${destSt.code} ${language === 'th' ? destSt.nameTh : destSt.nameEn}`.trim()
+                  : '';
+                const origName = originSt
+                  ? `${originSt.code} ${language === 'th' ? originSt.nameTh : originSt.nameEn}`.trim()
+                  : '';
 
-                  {!hasBoardingSlot ? (
-                    <div className="mp-transfer-meta">{noPlatformLabel}</div>
-                  ) : (
-                    <>
-                      {/* Outbound direction (→ Destination) */}
-                      <div className="mp-pf-dir-block">
-                        <span className="mp-pf-dir-label">
-                          {language === 'th' ? 'ขาไป' : 'Outbound'}
-                          {destName ? ` → ${destName}` : ''}
+                return effectivePassages.map((passage, deckIdx) => {
+                  const defaultOutPlat = String(platformOffset + 1);
+                  const defaultRetPlat = String(platformOffset + 2);
+                  platformOffset += 2;
+
+                  const outInfo = station.platforms?.find(
+                    (p) =>
+                      p.lineId === line.id &&
+                      (p.direction ?? 'outbound') === 'outbound' &&
+                      (p.deckIndex ?? 0) === deckIdx
+                  ) ?? {
+                    lineId: line.id,
+                    direction: 'outbound' as const,
+                    deckIndex: deckIdx,
+                    platform: defaultOutPlat,
+                    doorSide: 'left' as DoorSide,
+                  };
+                  const retInfo = station.platforms?.find(
+                    (p) =>
+                      p.lineId === line.id &&
+                      p.direction === 'return' &&
+                      (p.deckIndex ?? 0) === deckIdx
+                  ) ?? {
+                    lineId: line.id,
+                    direction: 'return' as const,
+                    deckIndex: deckIdx,
+                    platform: defaultRetPlat,
+                    doorSide: 'left' as DoorSide,
+                  };
+
+                  const offsetMin = computeStationOffsetMin(
+                    line,
+                    stations,
+                    dirIds,
+                    station.id,
+                    profile,
+                    passage.index >= 0 ? passage.index : undefined
+                  );
+                  const depInfo = computeNextDepartures(
+                    line,
+                    distKm,
+                    clockMinutes,
+                    3,
+                    'weekday',
+                    offsetMin
+                  );
+
+                  const deckLabel = isMultiDeck
+                    ? language === 'th'
+                      ? `ชั้นที่ ${deckIdx + 1}`
+                      : `Level ${deckIdx + 1}`
+                    : '';
+
+                  return (
+                    <div key={`${line.id}_${deckIdx}`} className="mp-platform-item">
+                      <div className="mp-pf-line-head">
+                        <span
+                          className="mp-passing-chip"
+                          style={getLineBadgeStyle(line.color)}
+                        >
+                          {line.code}
                         </span>
-                        <div className="mp-platform-row">
-                          <input
-                            type="text"
-                            className="mp-input mp-pf-input"
-                            value={outInfo.platform}
-                            placeholder={slotPlaceholder}
-                            onChange={(e) =>
-                              upsertStationPlatform(
-                                station.id,
-                                line.id,
-                                e.target.value,
-                                outInfo.doorSide,
-                                'outbound'
-                              )
-                            }
-                            maxLength={10}
-                          />
-                          {isRail && (
-                            <select
-                              className="mp-select-input mp-door-select"
-                              value={outInfo.doorSide}
-                              onChange={(e) =>
-                                upsertStationPlatform(
-                                  station.id,
-                                  line.id,
-                                  outInfo.platform,
-                                  e.target.value as DoorSide,
-                                  'outbound'
-                                )
-                              }
-                            >
-                              <option value="left">{t.stationCard.doorLeft}</option>
-                              <option value="right">{t.stationCard.doorRight}</option>
-                              <option value="both">{t.stationCard.doorBoth}</option>
-                            </select>
-                          )}
-                        </div>
+                        {deckLabel && (
+                          <span className="mp-pf-terminus" style={{ fontWeight: 700 }}>
+                            {deckLabel}
+                          </span>
+                        )}
+                        {originSt && destSt && (
+                          <span className="mp-pf-terminus">
+                            {originSt.code} ↔ {destSt.code}
+                          </span>
+                        )}
                       </div>
 
-                      {/* Return direction (→ Origin) */}
-                      {dirIds.length >= 2 && (
-                        <div className="mp-pf-dir-block">
-                          <span className="mp-pf-dir-label">
-                            {language === 'th' ? 'ขากลับ' : 'Return'}
-                            {origName ? ` → ${origName}` : ''}
-                          </span>
-                          <div className="mp-platform-row">
-                            <input
-                              type="text"
-                              className="mp-input mp-pf-input"
-                              value={retInfo.platform}
-                              placeholder={slotPlaceholder}
-                              onChange={(e) =>
-                                upsertStationPlatform(
-                                  station.id,
-                                  line.id,
-                                  e.target.value,
-                                  retInfo.doorSide,
-                                  'return'
-                                )
-                              }
-                              maxLength={10}
-                            />
-                            {isRail && (
-                              <select
-                                className="mp-select-input mp-door-select"
-                                value={retInfo.doorSide}
+                      {!hasBoardingSlot ? (
+                        <div className="mp-transfer-meta">{noPlatformLabel}</div>
+                      ) : (
+                        <>
+                          {/* Outbound direction (→ Destination) */}
+                          <div className="mp-pf-dir-block">
+                            <span className="mp-pf-dir-label">
+                              {language === 'th' ? 'ขาไป' : 'Outbound'}
+                              {destName ? ` → ${destName}` : ''}
+                            </span>
+                            <div className="mp-platform-row">
+                              <input
+                                type="text"
+                                className="mp-input mp-pf-input"
+                                value={outInfo.platform}
+                                placeholder={slotPlaceholder}
                                 onChange={(e) =>
                                   upsertStationPlatform(
                                     station.id,
                                     line.id,
-                                    retInfo.platform,
-                                    e.target.value as DoorSide,
-                                    'return'
+                                    e.target.value,
+                                    outInfo.doorSide,
+                                    'outbound',
+                                    deckIdx
                                   )
                                 }
-                              >
-                                <option value="left">{t.stationCard.doorLeft}</option>
-                                <option value="right">{t.stationCard.doorRight}</option>
-                                <option value="both">{t.stationCard.doorBoth}</option>
-                              </select>
-                            )}
+                                maxLength={10}
+                              />
+                              {isRail && (
+                                <select
+                                  className="mp-select-input mp-door-select"
+                                  value={outInfo.doorSide}
+                                  onChange={(e) =>
+                                    upsertStationPlatform(
+                                      station.id,
+                                      line.id,
+                                      outInfo.platform,
+                                      e.target.value as DoorSide,
+                                      'outbound',
+                                      deckIdx
+                                    )
+                                  }
+                                >
+                                  <option value="left">{t.stationCard.doorLeft}</option>
+                                  <option value="right">{t.stationCard.doorRight}</option>
+                                  <option value="both">{t.stationCard.doorBoth}</option>
+                                </select>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </>
-                  )}
 
-                  <div className="mp-departures-row">
-                    {depInfo.status === 'closed' ? (
-                      <span className="mp-dep-closed">
+                          {/* Return direction (→ Origin) */}
+                          {dirIds.length >= 2 && (
+                            <div className="mp-pf-dir-block">
+                              <span className="mp-pf-dir-label">
+                                {language === 'th' ? 'ขากลับ' : 'Return'}
+                                {origName ? ` → ${origName}` : ''}
+                              </span>
+                              <div className="mp-platform-row">
+                                <input
+                                  type="text"
+                                  className="mp-input mp-pf-input"
+                                  value={retInfo.platform}
+                                  placeholder={slotPlaceholder}
+                                  onChange={(e) =>
+                                    upsertStationPlatform(
+                                      station.id,
+                                      line.id,
+                                      e.target.value,
+                                      retInfo.doorSide,
+                                      'return',
+                                      deckIdx
+                                    )
+                                  }
+                                  maxLength={10}
+                                />
+                                {isRail && (
+                                  <select
+                                    className="mp-select-input mp-door-select"
+                                    value={retInfo.doorSide}
+                                    onChange={(e) =>
+                                      upsertStationPlatform(
+                                        station.id,
+                                        line.id,
+                                        retInfo.platform,
+                                        e.target.value as DoorSide,
+                                        'return',
+                                        deckIdx
+                                      )
+                                    }
+                                  >
+                                    <option value="left">{t.stationCard.doorLeft}</option>
+                                    <option value="right">{t.stationCard.doorRight}</option>
+                                    <option value="both">{t.stationCard.doorBoth}</option>
+                                  </select>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      <div className="mp-departures-row">
+                        {depInfo.status === 'closed' ? (
+                          <span className="mp-dep-closed">
                         {t.timetable.periodClosed} · {t.timetable.firstTrip}{' '}
                         <strong>{depInfo.firstDeparture}</strong>
                       </span>
@@ -1211,8 +1248,10 @@ export function StationCard() {
                     )}
                   </div>
                 </div>
-              );
-            })}
+                  );
+                });
+              });
+            })()}
           </div>
         </div>
 
