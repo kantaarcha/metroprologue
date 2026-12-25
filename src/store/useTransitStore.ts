@@ -26,7 +26,7 @@ import {
   haversineDistanceKm,
   pointToPolylineDistanceKm,
 } from '../utils/geometry';
-import { resolveChainedTrackSegments } from '../utils/tracks';
+import { resolveChainedTrackSegments, resolveTrackRefSegments } from '../utils/tracks';
 import type { AppearancePresetId } from '../constants/appearance';
 
 function createId(prefix: string): string {
@@ -282,6 +282,12 @@ interface TransitState {
   ) => void;
   deleteTrack: (trackId: string) => void;
   setLineTrackRefs: (lineId: string, trackRefs: LineTrackRef[]) => void;
+  appendTrackSliceToLine: (
+    lineId: string,
+    trackId: string,
+    fromStationId: string,
+    toStationId: string
+  ) => void;
   toggleLineSkippedStation: (lineId: string, stationId: string) => void;
 
   importProjectData: (raw: unknown) => boolean;
@@ -2060,6 +2066,90 @@ export const useTransitStore = create<TransitState>()(
                 ...line,
                 trackRefs: cleaned,
                 segments: resolvedSegments.length > 0 ? resolvedSegments : line.segments,
+              },
+            },
+          };
+        });
+      },
+
+      appendTrackSliceToLine: (lineId, trackId, fromStationId, toStationId) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          const tr = s.tracks[trackId];
+          if (!line || !tr || !fromStationId || !toStationId || fromStationId === toStationId) {
+            return s;
+          }
+          const slice = resolveTrackRefSegments(
+            tr,
+            { trackId, fromStationId, toStationId },
+            `${lineId}_slice_${Date.now().toString(36)}`
+          );
+          if (slice.length === 0) return s;
+
+          if (s.soundEnabled) sfx.interchange();
+          const realExisting = line.segments.filter(
+            (seg) => seg.fromStationId !== seg.toStationId
+          );
+          let nextSegments: RouteSegment[];
+          if (realExisting.length === 0) {
+            nextSegments = slice;
+          } else {
+            const headId = realExisting[0].fromStationId;
+            const tailId = realExisting[realExisting.length - 1].toStationId;
+            const sliceStartId = slice[0].fromStationId;
+            const sliceEndId = slice[slice.length - 1].toStationId;
+
+            if (sliceStartId === tailId) {
+              // Exact tail continuation
+              nextSegments = [...realExisting, ...slice];
+            } else if (sliceEndId === headId) {
+              // Exact head continuation
+              nextSegments = [...slice, ...realExisting];
+            } else {
+              // Pick the closer endpoint and add a connector segment if needed
+              const tailSt = s.stations[tailId];
+              const headSt = s.stations[headId];
+              const sStartSt = s.stations[sliceStartId];
+              const sEndSt = s.stations[sliceEndId];
+              const dTail =
+                tailSt && sStartSt
+                  ? haversineDistanceKm(tailSt.coordinates, sStartSt.coordinates)
+                  : Number.POSITIVE_INFINITY;
+              const dHead =
+                headSt && sEndSt
+                  ? haversineDistanceKm(headSt.coordinates, sEndSt.coordinates)
+                  : Number.POSITIVE_INFINITY;
+
+              if (dHead < dTail) {
+                const connector: RouteSegment = {
+                  id: createId('seg'),
+                  fromStationId: sliceEndId,
+                  toStationId: headId,
+                  waypoints: [],
+                  grade: s.defaultGrade,
+                };
+                nextSegments = [...slice, connector, ...realExisting];
+              } else {
+                const connector: RouteSegment = {
+                  id: createId('seg'),
+                  fromStationId: tailId,
+                  toStationId: sliceStartId,
+                  waypoints: [],
+                  grade: s.defaultGrade,
+                };
+                nextSegments = [...realExisting, connector, ...slice];
+              }
+            }
+          }
+
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                segments: nextSegments,
               },
             },
           };

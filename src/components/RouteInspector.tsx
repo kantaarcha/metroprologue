@@ -79,6 +79,7 @@ export function RouteInspector() {
   const tracks = useTransitStore((s) => s.tracks);
   const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
   const setLineTrackRefs = useTransitStore((s) => s.setLineTrackRefs);
+  const appendTrackSliceToLine = useTransitStore((s) => s.appendTrackSliceToLine);
   const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
   const updateStation = useTransitStore((s) => s.updateStation);
 
@@ -675,54 +676,82 @@ export function RouteInspector() {
                         </option>
                       ))}
                     </select>
-                    {trStIds.length >= 2 && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-                        <select
-                          className="mp-select-input"
-                          value={pickFromStId}
-                          onChange={(e) => setPickFromStId(e.target.value)}
-                        >
-                          <option value="">{language === 'th' ? 'จากต้นราง' : 'From start'}</option>
-                          {trStIds.map((sid) => (
-                            <option key={sid} value={sid}>
-                              {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className="mp-select-input"
-                          value={pickToStId}
-                          onChange={(e) => setPickToStId(e.target.value)}
-                        >
-                          <option value="">{language === 'th' ? 'ถึงปลายราง' : 'To end'}</option>
-                          {trStIds.map((sid) => (
-                            <option key={sid} value={sid}>
-                              {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      className="mp-btn-ghost"
-                      style={{ justifyContent: 'center', fontSize: 12 }}
-                      onClick={() => {
-                        const existingRefs = activeLine.trackRefs ?? [];
-                        setLineTrackRefs(activeLine.id, [
-                          ...existingRefs,
-                          {
-                            trackId: activePickId,
-                            fromStationId: pickFromStId || undefined,
-                            toStationId: pickToStId || undefined,
-                          },
-                        ]);
-                        setPickFromStId('');
-                        setPickToStId('');
-                      }}
-                    >
-                      {language === 'th' ? '+ ต่อรางนี้เข้าสาย' : '+ Attach Track to Line'}
-                    </button>
+                    {trStIds.length >= 2 && (() => {
+                      const canAttach =
+                        Boolean(pickFromStId) &&
+                        Boolean(pickToStId) &&
+                        pickFromStId !== pickToStId;
+                      return (
+                        <>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                            <select
+                              className="mp-select-input"
+                              value={pickFromStId}
+                              onChange={(e) => setPickFromStId(e.target.value)}
+                            >
+                              <option value="">
+                                {language === 'th' ? 'เลือกสถานีต้นช่วง' : 'From station'}
+                              </option>
+                              {trStIds.map((sid) => (
+                                <option key={sid} value={sid}>
+                                  {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              className="mp-select-input"
+                              value={pickToStId}
+                              onChange={(e) => setPickToStId(e.target.value)}
+                            >
+                              <option value="">
+                                {language === 'th' ? 'เลือกสถานีปลายช่วง' : 'To station'}
+                              </option>
+                              {trStIds.map((sid) => (
+                                <option key={sid} value={sid}>
+                                  {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            className="mp-btn-ghost"
+                            disabled={!canAttach}
+                            style={{
+                              justifyContent: 'center',
+                              fontSize: 12,
+                              opacity: canAttach ? 1 : 0.5,
+                            }}
+                            onClick={() => {
+                              if (!canAttach) return;
+                              appendTrackSliceToLine(
+                                activeLine.id,
+                                activePickId,
+                                pickFromStId,
+                                pickToStId
+                              );
+                              setPickFromStId('');
+                              setPickToStId('');
+                            }}
+                          >
+                            {language === 'th'
+                              ? '+ ต่อเฉพาะช่วงรางนี้เข้าสาย'
+                              : '+ Append Selected Track Segment'}
+                          </button>
+                          <div
+                            style={{
+                              fontSize: 10.5,
+                              color: 'var(--text-muted)',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            {language === 'th'
+                              ? 'ต่อเฉพาะช่วงสถานีที่เลือกเข้าหัวหรือท้ายสาย โดยไม่ทับเส้นทางเดิมที่สายนี้แยกออกไปเส้นอื่น'
+                              : 'Attaches only the selected segment without overwriting existing branches on this line.'}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 );
               })()}

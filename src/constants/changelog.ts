@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.29.0';
-export const CURRENT_PATCH = 'PATCH 29A';
+export const APP_VERSION = 'v0.29.1';
+export const CURRENT_PATCH = 'PATCH 29B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 29B',
+    version: 'v0.29.1',
+    titleTh: 'เปลี่ยนการผูกรางเป็น “ผูกเฉพาะช่วงสถานี” (ไม่ทับเส้นทางเดิมทั้งสาย)',
+    titleEn: 'Segment-only track binding (preserves existing line branches)',
+    notesTh: [
+      'เพิ่ม appendTrackSliceToLine: ต่อเฉพาะช่วงสถานีที่เลือก (ต้นช่วง → ปลายช่วง) เข้ากับหัวหรือท้ายสายที่เชื่อมกัน โดยไม่ลบ/ทับเส้นทางเดิมที่สายนี้แยกออกไปเส้นอื่น',
+      'บังคับเลือกสถานีต้นช่วง–ปลายช่วงให้ชัดเจนใน Route Inspector และลดความเสี่ยงเผลอผูกรางทั้งสายทับกัน',
+    ],
+    notesEn: [
+      'Added appendTrackSliceToLine to safely attach only the selected station range (from → to) to the matching/nearest end of a line without overwriting existing branches',
+      'Route Inspector now requires explicit from/to stations for segment-only track binding',
+    ],
+  },
   {
     patch: 'PATCH 29A',
     version: 'v0.29.0',
