@@ -5775,8 +5775,9 @@ button.mp-wf-pill:hover {
 
 .mp-pid-rows {
   overflow-y: auto;
-  max-height: calc(84vh - 165px);
-  padding: 4px 0 8px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 8px;
 }
 
 .mp-pid-row {

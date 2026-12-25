@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.40.1';
-export const CURRENT_PATCH = 'PATCH 40B';
+export const APP_VERSION = 'v0.40.2';
+export const CURRENT_PATCH = 'PATCH 40C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 40C',
+    version: 'v0.40.2',
+    titleTh: 'ปรับหัวข้อตาราง TTS ทั้งสถานีและคันรถให้ชิดขอบบนสนิท ไม่มีช่องว่าง',
+    titleEn: 'Flush sticky TTS headers to the very top edge with zero gap',
+    notesTh: [
+      'ลบ padding-top: 4px บน .mp-pid-rows ทำให้หัวตารางทั้ง TTS สถานีและ TTS คันรถติดขอบด้านบนสนิททั้งตอนนิ่งและตอนเลื่อน scroll',
+    ],
+    notesEn: [
+      'Removed top padding from .mp-pid-rows so sticky headers in both Station TTS and Vehicle TTS sit completely flush at the top edge',
+    ],
+  },
   {
     patch: 'PATCH 40B',
     version: 'v0.40.1',
