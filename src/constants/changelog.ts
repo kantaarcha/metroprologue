@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.36.0';
-export const CURRENT_PATCH = 'PATCH 36A';
+export const APP_VERSION = 'v0.36.1';
+export const CURRENT_PATCH = 'PATCH 36B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 36B',
+    version: 'v0.36.1',
+    titleTh: 'แก้เส้นขนานสลับบน-ล่างที่พญาไท และเชื่อมปลายเส้นที่ขาดตอนซูมใกล้ (กรุงเทพอภิวัฒน์)',
+    titleEn: 'Fix Phaya Thai 45-degree lane flip & weld shared station segment joins at close zoom',
+    notesTh: [
+      'แก้ลำดับเส้นสลับบน-ล่างที่พญาไท: เปลี่ยนจากเทียบแกน 45° (dLat vs dLng) มาอิงทิศทางต่อเนื่องของสายอ้างอิงเส้นแรกที่วิ่งผ่านช่วงนั้น ทำให้เส้นขนานไม่พลิกกลับด้านตอนโค้งผ่าน 45°',
+      'แก้เส้นขาด/ไม่ต่อกันเมื่อซูมใกล้ (เช่น กรุงเทพอภิวัฒน์): เชื่อมพิกัดจุดจบและจุดเริ่มของช่วงทางที่ติดกันในสายเดียวกันเข้าหากันเป็นจุดร่วมเดียว ทำให้เส้นต่อเนื่องสนิททุกระดับการซูม',
+    ],
+    notesEn: [
+      'Replaced 45-degree axis-switching offset sign with the first sharing line continuous travel direction so parallel corridors never flip top/bottom across corners like Phaya Thai',
+      'Welded shared station endpoints between consecutive segments of the same line to eliminate visible gaps when zooming into junctions like Krung Thep Aphiwat',
+    ],
+  },
   {
     patch: 'PATCH 36A',
     version: 'v0.36.0',

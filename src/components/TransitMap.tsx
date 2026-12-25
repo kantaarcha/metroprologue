@@ -139,7 +139,10 @@ function buildLinesGeoJSON(
   const visibleLines = Object.values(lines).filter((l) => isLineShown(l, modeFilters));
 
   // First pass: map canonical station pairs -> ordered line IDs sharing that physical segment
+  // and record the continuous travel direction of the FIRST (reference) line on each pair
+  // so adjacent segments never flip 180° across the 45° diagonal (fixes Phaya Thai top/bottom swap).
   const pairLinesMap = new Map<string, string[]>();
+  const pairRefFromMap = new Map<string, string>();
   visibleLines.forEach((line) => {
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
@@ -149,6 +152,7 @@ function buildLinesGeoJSON(
       if (!list) {
         list = [];
         pairLinesMap.set(pk, list);
+        pairRefFromMap.set(pk, seg.fromStationId);
       }
       if (!list.includes(line.id)) {
         list.push(line.id);
@@ -160,6 +164,14 @@ function buildLinesGeoJSON(
   [...visibleLines].reverse().forEach((line) => {
     const span = getActiveLineSpan(line, stations, clockMinutes);
     let realSegIdx = 0;
+    const prepared: Array<{
+      seg: TransitLine['segments'][number];
+      fromGrade: string;
+      toGrade: string;
+      closed: boolean;
+      coords: LngLat[];
+    }> = [];
+
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       const fromSt = stations[seg.fromStationId];
@@ -182,24 +194,46 @@ function buildLinesGeoJSON(
         toSt.coordinates,
       ];
       let coords =
-        line.lineStyle === 'smooth' ? smoothPolyline(rawCoords, 10) : rawCoords;
+        line.lineStyle === 'smooth' ? smoothPolyline(rawCoords, 10) : [...rawCoords];
 
       const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
       const sharing = pairLinesMap.get(pk);
       if (sharing && sharing.length > 1) {
         const slot = sharing.indexOf(line.id);
-        // PATCH 36A: Canonical geographic orientation so adjacent segments & copied/reversed lines
-        // ALWAYS keep exact sidebar lane order (zero flipping/crossing like 3-2-1 <-> 1-2-3!)
-        const dLat = toSt.coordinates[1] - fromSt.coordinates[1];
-        const dLng = toSt.coordinates[0] - fromSt.coordinates[0];
-        const isCanonicalDir = Math.abs(dLat) >= Math.abs(dLng) ? dLat >= 0 : dLng >= 0;
-        const dirSign = isCanonicalDir ? 1 : -1;
+        // PATCH 36B: Use the first sharing line's continuous travel direction (never flips at 45°!)
+        const refFromId = pairRefFromMap.get(pk);
+        const dirSign = refFromId === undefined || seg.fromStationId === refFromId ? 1 : -1;
         // Tight corridor lane spacing so parallel tracks sit neatly bundled around central hubs
         const laneStep = Math.min(6.5, 78 / Math.max(1, sharing.length - 1));
         const offsetMeters = (slot - (sharing.length - 1) / 2) * laneStep * dirSign;
         coords = offsetPolylineMeters(coords, offsetMeters);
       }
 
+      prepared.push({ seg, fromGrade, toGrade, closed, coords });
+    });
+
+    // PATCH 36B: Snap shared station vertices between consecutive segments of the same line
+    // so parallel tracks join seamlessly with zero gap at any zoom level (e.g. Krung Thep Aphiwat).
+    for (let i = 1; i < prepared.length; i++) {
+      const prev = prepared[i - 1];
+      const curr = prepared[i];
+      if (
+        prev.seg.toStationId === curr.seg.fromStationId &&
+        prev.coords.length >= 2 &&
+        curr.coords.length >= 2
+      ) {
+        const endPrev = prev.coords[prev.coords.length - 1];
+        const startCurr = curr.coords[0];
+        const joinPt: LngLat = [
+          (endPrev[0] + startCurr[0]) * 0.5,
+          (endPrev[1] + startCurr[1]) * 0.5,
+        ];
+        prev.coords[prev.coords.length - 1] = joinPt;
+        curr.coords[0] = joinPt;
+      }
+    }
+
+    prepared.forEach(({ seg, fromGrade, toGrade, closed, coords }) => {
       if (fromGrade === toGrade || coords.length < 2) {
         features.push({
           type: 'Feature',
