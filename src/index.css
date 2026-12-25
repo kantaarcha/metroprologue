@@ -6835,7 +6835,35 @@ button.mp-wf-pill:hover {
     grid-column: 1 / -1;
   }
 
-  /* LED Departure Board fits cleanly inside mobile viewport with safe-area padding */
+  /* Compass, 2D/3D, and MapLibre Zoom +/- cleared cleanly above mobile bottom nav */
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom) + 10px) !important;
+    right: 6px !important;
+    z-index: 20 !important;
+  }
+
+  .maplibregl-ctrl-bottom-left {
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom) + 8px) !important;
+    left: 6px !important;
+    z-index: 20 !important;
+  }
+
+  .mp-map-compass-bar {
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom) + 88px) !important;
+    right: 10px !important;
+    z-index: 21 !important;
+  }
+
+  /* Hide map floating buttons when a mobile bottom sheet is open so nothing peeks through */
+  .mp-app.is-mobile-lines-open .mp-map-compass-bar,
+  .mp-app.is-mobile-details-open .mp-map-compass-bar,
+  .mp-app.is-mobile-lines-open .maplibregl-ctrl-bottom-right,
+  .mp-app.is-mobile-details-open .maplibregl-ctrl-bottom-right {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* LED Departure Board: horizontal scroll so text flows cleanly like a real board */
   .mp-modal-backdrop {
     padding: var(--mp-mobile-safe-top) 6px calc(var(--mp-mobile-safe-bottom) + 6px);
     align-items: flex-start;
@@ -6848,13 +6876,19 @@ button.mp-wf-pill:hover {
     border-radius: 12px;
   }
 
+  .mp-pid-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .mp-pid-cols,
   .mp-pid-row {
-    grid-template-columns: 50px 1fr 1fr 38px 72px;
-    gap: 4px;
-    padding-left: 8px;
-    padding-right: 8px;
-    font-size: 11px;
+    min-width: 560px;
+    grid-template-columns: 62px 1.25fr 1.2fr 64px 104px;
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 12px;
   }
 
   /* Hide cluttered desktop overlays on compact portrait phone */
@@ -6879,11 +6913,14 @@ button.mp-wf-pill:hover {
   .mp-wf-fc-st-name,
   .mp-follow-next-name,
   .mp-follow-dest-name,
-  .mp-pid-dest,
-  .mp-pid-line-label,
   .mp-pid-station-name {
     white-space: normal !important;
     word-break: keep-all;
     overflow-wrap: break-word;
+  }
+
+  .mp-pid-dest,
+  .mp-pid-line-label {
+    white-space: nowrap !important;
   }
 }

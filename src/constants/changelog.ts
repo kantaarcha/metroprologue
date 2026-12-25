@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.32.0';
-export const CURRENT_PATCH = 'PATCH 32A';
+export const APP_VERSION = 'v0.32.1';
+export const CURRENT_PATCH = 'PATCH 32B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 32B',
+    version: 'v0.32.1',
+    titleTh: 'แก้มุมมองมือถือ (LED เลื่อนข้างได้, โหมดเลือกเป็นค่าเริ่มต้น, ขยับปุ่มเข็มทิศ/ซูม/2D-3D) และกรองประเภท 5 + 1',
+    titleEn: 'Mobile fixes (scrollable LED board, select-only default, lifted compass/zoom/2D-3D) & 5+1 mode filters',
+    notesTh: [
+      'LED บนมือถือเปลี่ยนเป็นเลื่อนแนวนอนได้ (overflow-x: auto) ข้อความไหลได้ครบไม่ถูกบีบ',
+      'บังคับค่าเริ่มต้นบนมือถือเป็นโหมดเลือกเท่านั้น (select) กันมือเผลอแตะสร้างหมุดบนแผนที่',
+      'ขยับปุ่มเข็มทิศ, 2D/3D และปุ่มซูม +/- ขึ้นมาเหนือแถบเมนูด้านล่างชัดเจน พร้อมซ่อนอัตโนมัติขณะเปิด Bottom Sheet',
+      'ปรับตัวกรองประเภททุกแพลตฟอร์มเหลือ 5 ประเภทหลัก (รถไฟ / รถไฟฟ้า / เรือ / รถเมล์ / รถราง) + 1 ปุ่ม “อื่น ๆ” รวมประเภทเสริม',
+    ],
+    notesEn: [
+      'LED board now scrolls horizontally on mobile so text flows smoothly without squishing',
+      'Default toolMode to select-only on phones to avoid accidental map taps creating stations',
+      'Lifted compass, 2D/3D, and zoom +/- controls above mobile bottom nav and hide when sheets are open',
+      'Simplified mode filter bar to 5 core modes (Train, Metro, Ferry, Bus, Tram) + 1 expandable Others group',
+    ],
+  },
   {
     patch: 'PATCH 32A',
     version: 'v0.32.0',

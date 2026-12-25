@@ -83,6 +83,12 @@ export function App() {
   }, [setIsFullscreen, triggerMapResize]);
 
   useEffect(() => {
+    if (window.innerWidth <= 640 && useTransitStore.getState().toolMode !== 'select') {
+      useTransitStore.getState().setToolMode('select');
+    }
+  }, []);
+
+  useEffect(() => {
     document.documentElement.style.setProperty('--mp-ui-scale', String(uiScale / 100));
     triggerMapResize();
   }, [uiScale, triggerMapResize]);

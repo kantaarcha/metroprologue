@@ -25,6 +25,8 @@ import { PipeText } from './PipeText';
 import { SystemPicker } from './SystemPicker';
 
 const MODES = ALL_TRANSIT_MODES;
+const CORE_FILTER_MODES: TransitMode[] = ['train', 'metro', 'ferry', 'bus', 'tram'];
+const OTHER_FILTER_MODES: TransitMode[] = MODES.filter((m) => !CORE_FILTER_MODES.includes(m));
 const UNCATEGORIZED_KEY = '__uncategorized__';
 
 export function LineSidebar() {
@@ -66,6 +68,7 @@ export function LineSidebar() {
   const [dragOverLineId, setDragOverLineId] = useState<string | null>(null);
   const [dragOverGroupKey, setDragOverGroupKey] = useState<string | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [showOtherFilters, setShowOtherFilters] = useState(false);
 
   const handleModePick = (nextMode: TransitMode) => {
     setMode(nextMode);
@@ -261,7 +264,7 @@ export function LineSidebar() {
       <div className="mp-filter-bar">
         <span className="mp-label">{t.sidebar.filterTitle}</span>
         <div className="mp-mode-grid">
-          {MODES.map((m) => (
+          {CORE_FILTER_MODES.map((m) => (
             <button
               key={m}
               type="button"
@@ -273,7 +276,35 @@ export function LineSidebar() {
               <span>{t.modes[m]}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className={`mp-filter-chip ${
+              OTHER_FILTER_MODES.some((m) => modeFilters[m]) ? 'is-on' : 'is-off'
+            }`}
+            onClick={() => setShowOtherFilters((v) => !v)}
+            aria-expanded={showOtherFilters}
+            title={language === 'th' ? 'ประเภทอื่น ๆ' : 'Other modes'}
+          >
+            <Plus size={13} />
+            <span>{language === 'th' ? 'อื่น ๆ' : 'Others'}</span>
+          </button>
         </div>
+        {showOtherFilters && (
+          <div className="mp-mode-grid" style={{ marginTop: 6 }}>
+            {OTHER_FILTER_MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
+                onClick={() => toggleModeFilter(m)}
+                title={t.modes[m]}
+              >
+                <ModeIcon mode={m} size={13} />
+                <span>{t.modes[m]}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {isCreating && (
