@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.6';
-export const CURRENT_PATCH = 'PATCH 38G';
+export const APP_VERSION = 'v0.39.0';
+export const CURRENT_PATCH = 'PATCH 39A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 39A',
+    version: 'v0.39.0',
+    titleTh: 'เพิ่มการ์ดขยายแผนผังสายรถไฟฟ้าแบบยาว ขยายหัว–ท้ายจุดจอด และแก้หัวคอลัมน์ TTS เยื้อง',
+    titleEn: 'Expandable horizontal line strip map card, emphasized Stop Pattern termini & pixel-aligned TTS headers',
+    notesTh: [
+      'เพิ่มปุ่ม “ขยาย” บนแผนผังสายรถไฟฟ้าในแท็บขวา เพื่อเปิดการ์ดแผนผังแนวนอนแบบยาว (Strip Map) สไตล์ป้ายเหนือประตูรถไฟฟ้า พร้อมป้ายเชื่อมต่อ สลับฝั่ง และคลิกกระโดดไปสถานีได้',
+      'ปรับแถว “ต้นทาง” และ “ปลายทาง” ในจุดจอด / วิ่งผ่านไม่จอด ให้ตัวอักษรและจุดสถานีใหญ่และเด่นกว่าจุดกลางทางเล็กน้อย',
+      'แก้บั๊กหัวคอลัมน์ตาราง TTS เยื้องไม่ตรงกับแถวข้อมูล โดยย้าย header เข้ามาอยู่ภายใน scroll container เดียวกันกับแถวข้อมูล (ไม่ถูก scrollbar ดันเบี้ยวอีกต่อไป)',
+    ],
+    notesEn: [
+      'Added Expand button on the RouteInspector vertical diagram to open a horizontal Wayfinding LineStripModal card with transfer badges and clickable stations',
+      'Enlarged and emphasized Origin and Terminus anchor rows inside the Stop Pattern editor',
+      'Fixed TTS header/row column shift by moving sticky column headers inside the same scroll container as rows',
+    ],
+  },
   {
     patch: 'PATCH 38G',
     version: 'v0.38.6',

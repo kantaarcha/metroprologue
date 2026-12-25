@@ -8,9 +8,11 @@ import {
   Download,
   Flag,
   Layers,
+  Maximize2,
   Navigation,
   Trash2,
 } from 'lucide-react';
+import { LineStripModal } from './LineStripModal';
 import { exportSingleLineJson } from '../utils/backup';
 import {
   getActiveStationList,
@@ -92,6 +94,7 @@ export function RouteInspector() {
   const [copyFromStId, setCopyFromStId] = useState('');
   const [copyToStId, setCopyToStId] = useState('');
   const [stopPatternOpen, setStopPatternOpen] = useState(false);
+  const [stripModalOpen, setStripModalOpen] = useState(false);
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -288,6 +291,19 @@ export function RouteInspector() {
                 <span>
                   {getStationCodeForLine(destSt, line.id)} ({language === 'th' ? destSt.nameTh : destSt.nameEn})
                 </span>
+                <button
+                  type="button"
+                  className="mp-vline-expand-btn"
+                  onClick={() => setStripModalOpen(true)}
+                  title={
+                    language === 'th'
+                      ? 'ขยายดูแผนผังสายรถไฟฟ้าแบบยาว'
+                      : 'Expand horizontal line strip map'
+                  }
+                >
+                  <Maximize2 size={11} />
+                  <span>{language === 'th' ? 'ขยาย' : 'Expand'}</span>
+                </button>
               </div>
             )}
 
@@ -1617,6 +1633,15 @@ export function RouteInspector() {
           })()
         )}
       </div>
+      {activeLine && (
+        <LineStripModal
+          open={stripModalOpen}
+          line={activeLine}
+          initialReverse={reverseDiagram}
+          onClose={() => setStripModalOpen(false)}
+          onSelectStation={(sid) => setSelectedStationId(sid)}
+        />
+      )}
     </aside>
   );
 }

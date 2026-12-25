@@ -224,16 +224,16 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
         </div>
 
         <div className="mp-pid-table-wrap">
-          <div className="mp-vtts-cols">
-            <span className="is-center">#</span>
-            <span>{language === 'th' ? 'สถานี' : 'STATION'}</span>
-            <span className="is-center">{language === 'th' ? 'ถึง' : 'ARR'}</span>
-            <span className="is-center">{language === 'th' ? 'ออก' : 'DEP'}</span>
-            <span className="is-center">{language === 'th' ? 'จอด' : 'DWELL'}</span>
-            <span className="is-center">{language === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
-            <span className="is-right">{language === 'th' ? 'สถานะ' : 'STATUS'}</span>
-          </div>
           <div className="mp-pid-rows">
+            <div className="mp-vtts-cols">
+              <span className="is-center">#</span>
+              <span>{language === 'th' ? 'สถานี' : 'STATION'}</span>
+              <span className="is-center">{language === 'th' ? 'ถึง' : 'ARR'}</span>
+              <span className="is-center">{language === 'th' ? 'ออก' : 'DEP'}</span>
+              <span className="is-center">{language === 'th' ? 'จอด' : 'DWELL'}</span>
+              <span className="is-center">{language === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
+              <span className="is-center">{language === 'th' ? 'สถานะ' : 'STATUS'}</span>
+            </div>
             {rows.map((r) => (
               <div
                 key={r.key}

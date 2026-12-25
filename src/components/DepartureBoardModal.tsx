@@ -952,18 +952,18 @@ export function DepartureBoardModal({
 
         {viewMode === 'tts' ? (
           <div className="mp-pid-table-wrap">
-            <div className="mp-tts-cols">
-              <span>{boardLang === 'th' ? 'ขบวน / สาย' : 'TRAIN / LINE'}</span>
-              <span>{boardLang === 'th' ? 'ต้นทาง' : 'ORIGIN'}</span>
-              <span>{boardLang === 'th' ? 'ปลายทาง' : 'DEST.'}</span>
-              <span className="is-center">{boardLang === 'th' ? 'ถึง' : 'ARR'}</span>
-              <span className="is-center">{boardLang === 'th' ? 'ออก' : 'DEP'}</span>
-              <span className="is-center">{boardLang === 'th' ? 'จอด' : 'DWELL'}</span>
-              <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
-              <span className="is-center">{boardLang === 'th' ? 'ชานชาลา' : 'PLAT.'}</span>
-              <span className="is-right">{boardLang === 'th' ? 'สถานะ' : 'STATUS'}</span>
-            </div>
             <div className="mp-pid-rows">
+              <div className="mp-tts-cols">
+                <span>{boardLang === 'th' ? 'ขบวน / สาย' : 'TRAIN / LINE'}</span>
+                <span>{boardLang === 'th' ? 'ต้นทาง' : 'ORIGIN'}</span>
+                <span>{boardLang === 'th' ? 'ปลายทาง' : 'DEST.'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'ถึง' : 'ARR'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'ออก' : 'DEP'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'จอด' : 'DWELL'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'ชานชาลา' : 'PLAT.'}</span>
+                <span className="is-center">{boardLang === 'th' ? 'สถานะ' : 'STATUS'}</span>
+              </div>
               {ttsRows.length === 0 ? (
                 <div className="mp-pid-empty">
                   {boardLang === 'th'
