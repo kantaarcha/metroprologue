@@ -14,6 +14,7 @@ import { SearchModal } from './components/SearchModal';
 import { VehicleFollowCard } from './components/VehicleFollowCard';
 import { MobileBottomNav, type MobileSheetMode } from './components/MobileBottomNav';
 import { CloudSyncModal, type CloudSyncState } from './components/CloudSyncModal';
+import { LandingScreen } from './components/LandingScreen';
 import { useFollowStore } from './store/useFollowStore';
 import { useTransitStore } from './store/useTransitStore';
 import { getMapInstance } from './utils/mapBridge';
@@ -34,6 +35,7 @@ export function App() {
   const transfers = useTransitStore((s) => s.transfers);
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
 
+  const [landingOpen, setLandingOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncState>('idle');
@@ -257,10 +259,21 @@ export function App() {
           cloudSyncStatus={cloudSyncStatus}
         />
       )}
-      <SettingsModal />
+      <SettingsModal
+        onOpenCloudSync={() => setCloudOpen(true)}
+        onOpenLanding={() => setLandingOpen(true)}
+      />
       <TimetableModal />
       <ChangelogModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <LandingScreen
+        open={landingOpen}
+        onStart={() => {
+          setLandingOpen(false);
+          triggerMapResize();
+        }}
+        onOpenCloudSync={() => setCloudOpen(true)}
+      />
       <CloudSyncModal
         open={cloudOpen}
         onClose={() => setCloudOpen(false)}

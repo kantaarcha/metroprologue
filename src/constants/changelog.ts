@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.39.0';
-export const CURRENT_PATCH = 'PATCH 39A';
+export const APP_VERSION = 'v0.40.0';
+export const CURRENT_PATCH = 'PATCH 40A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 40A',
+    version: 'v0.40.0',
+    titleTh: 'หน้าแรก Metroprologue แบบอุโมงค์รถไฟมีชีวิต และจัดระเบียบหน้าตั้งค่าใหม่',
+    titleEn: 'Animated tunnel Metroprologue landing screen & reorganized Settings modal',
+    notesTh: [
+      'เพิ่มหน้าแรก Metroprologue สไตล์ Save Game ตรงกลางจอ พร้อมพื้นหลังแอนิเมชันอุโมงค์รถไฟฟ้า แสงไฟสปอตไลท์ รางรถไฟพุ่งเข้าหา และสถิติโครงข่ายปัจจุบัน (สาย / สถานี / จุดเชื่อม / ระยะทาง) พร้อมปุ่มเริ่มต้นใช้งานและปุ่มผูก Cloud Sync',
+      'ปรับ UI หน้าการตั้งค่าใหม่ แยกหมวดเป็น 4 แท็บชัดเจน: บัญชี & สถิติ | การแสดงผล | หน่วย & เสียง | ข้อมูล & แพทช์',
+      'ลบช่อง “ข้อมูลนักออกแบบ” ออก และเปลี่ยนมาแสดงบัญชี Google จาก Cloud Sync แทน',
+      'เพิ่มปุ่มกลับไปหน้าแรกได้จากแท็บ “ข้อมูล & แพทช์” ในหน้าตั้งค่า',
+    ],
+    notesEn: [
+      'Added animated underground tunnel save-game LandingScreen showing live stats, Start/Continue CTA, and direct Cloud Sync shortcut',
+      'Reorganized SettingsModal into 4 clean tabs: Account | Display | Units | Data',
+      'Removed legacy local designer profile inputs and replaced with connected Google Cloud account card',
+      'Added Return to Landing Screen button inside Settings -> Data',
+    ],
+  },
   {
     patch: 'PATCH 39A',
     version: 'v0.39.0',
