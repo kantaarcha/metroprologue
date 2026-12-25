@@ -187,7 +187,9 @@ function buildLinesGeoJSON(
       if (sharing && sharing.length > 1) {
         const slot = sharing.indexOf(line.id);
         const dirSign = seg.fromStationId < seg.toStationId ? 1 : -1;
-        const offsetMeters = (slot - (sharing.length - 1) / 2) * 38 * dirSign;
+        // Tight corridor lane spacing so central hubs with dozens of lines stay compact
+        const laneStep = Math.min(10, 120 / Math.max(1, sharing.length - 1));
+        const offsetMeters = (slot - (sharing.length - 1) / 2) * laneStep * dirSign;
         coords = offsetPolylineMeters(coords, offsetMeters);
       }
 
@@ -912,10 +914,13 @@ export function TransitMap() {
         const isSelfInterchange = passingLines.some(
           (l) => getStationPassagesInLine(l, station.id).length >= 2
         );
-        const isInterchange = passingLines.length >= 2 || isSelfInterchange;
+        const isTierHub = station.tier === 'junction' || station.tier === 'central';
+        const isInterchange = passingLines.length >= 2 || isSelfInterchange || isTierHub;
         const isTerminus = terminusIds.has(station.id);
         const priority =
           (isSelected ? 1000 : 0) +
+          (station.tier === 'central' ? 650 : 0) +
+          (station.tier === 'junction' ? 520 : 0) +
           (isInterchange ? 500 : 0) +
           (isTerminus ? 200 : 0) +
           (isUnassigned ? 150 : 0);
@@ -1027,6 +1032,8 @@ export function TransitMap() {
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
       el.classList.toggle('is-self-interchange', isSelfInterchange);
+      el.classList.toggle('is-tier-junction', station.tier === 'junction');
+      el.classList.toggle('is-tier-central', station.tier === 'central');
       el.classList.toggle('is-unassigned', isUnassigned);
       el.classList.toggle('is-closed', isClosed);
       el.style.borderColor = isInterchange ? '' : primaryColor;

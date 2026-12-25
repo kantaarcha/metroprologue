@@ -58,7 +58,16 @@ interface BoardRow {
   destination: string;
   platform: string;
   statusText: string;
-  statusKind: 'ontime' | 'boarding' | 'delayed' | 'last' | 'departed' | 'closed';
+  statusKind:
+    | 'ontime'
+    | 'confirmed'
+    | 'boarding'
+    | 'finalcall'
+    | 'gateclosed'
+    | 'delayed'
+    | 'last'
+    | 'departed'
+    | 'closed';
   filterGroup: Exclude<BoardFilter, 'all'>;
 }
 
@@ -216,7 +225,7 @@ export function DepartureBoardModal({
 
           let statusKind: BoardRow['statusKind'] = 'ontime';
           let statusText = boardLang === 'th' ? 'ตรงเวลา' : 'ON TIME';
-          if (diff < -10) {
+          if (diff < 0) {
             statusKind = 'departed';
             statusText =
               direction === 'departures'
@@ -226,7 +235,25 @@ export function DepartureBoardModal({
                 : boardLang === 'th'
                   ? 'ถึงแล้ว'
                   : 'ARRIVED';
-          } else if (diff >= -2 && diff <= 5) {
+          } else if (delay > 0 && diff > 15) {
+            statusKind = 'delayed';
+            statusText =
+              boardLang === 'th' ? `ช้า +${delay} นาที` : `DELAY +${delay}m`;
+          } else if (direction === 'departures' && line.mode === 'train') {
+            if (diff <= 2) {
+              statusKind = 'gateclosed';
+              statusText = boardLang === 'th' ? 'ประตูปิด' : 'GATE CLOSED';
+            } else if (diff <= 5) {
+              statusKind = 'finalcall';
+              statusText = boardLang === 'th' ? 'เรียกครั้งสุดท้าย' : 'FINAL CALL';
+            } else if (diff <= 15) {
+              statusKind = 'boarding';
+              statusText = boardLang === 'th' ? 'ขึ้นขบวนรถ' : 'BOARDING';
+            } else if (diff <= 30) {
+              statusKind = 'confirmed';
+              statusText = boardLang === 'th' ? 'ยืนยัน' : 'CONFIRMED';
+            }
+          } else if (diff <= 5) {
             statusKind = delay > 0 ? 'delayed' : 'boarding';
             statusText =
               delay > 0
@@ -580,8 +607,28 @@ export function DepartureBoardModal({
                   ? 'ยังไม่มีขบวนรถหรือสายที่ผ่านสถานีนี้'
                   : 'No active departures for this station'}
               </div>
-            ) : (
-              rows.map((r) => (
+            ) : (() => {
+              const handleRowClick = (r: BoardRow) => {
+                setActiveLineId(r.lineId);
+                if (r.vehicleKey) {
+                  useFollowStore.getState().followVehicle(r.vehicleKey);
+                } else if (r.followDirection) {
+                  useFollowStore
+                    .getState()
+                    .followNearestVehicle(
+                      r.lineId,
+                      station.coordinates,
+                      r.followDirection === 'outbound',
+                      station.id,
+                      r.followRank ?? 0
+                    );
+                } else {
+                  panToKeepingZoom(station.coordinates, 13.5);
+                }
+                onClose();
+              };
+
+              const renderRow = (r: BoardRow) => (
                 <div
                   key={r.key}
                   className={`mp-pid-row is-${r.statusKind} is-clickable`}
@@ -596,45 +643,11 @@ export function DepartureBoardModal({
                         ? 'คลิกเพื่อโฟกัสสายนี้ที่สถานี (ไม่ซูมออก)'
                         : 'Click to focus this line at the station'
                   }
-                  onClick={() => {
-                    setActiveLineId(r.lineId);
-                    if (r.vehicleKey) {
-                      useFollowStore.getState().followVehicle(r.vehicleKey);
-                    } else if (r.followDirection) {
-                      useFollowStore
-                        .getState()
-                        .followNearestVehicle(
-                          r.lineId,
-                          station.coordinates,
-                          r.followDirection === 'outbound',
-                          station.id,
-                          r.followRank ?? 0
-                        );
-                    } else {
-                      panToKeepingZoom(station.coordinates, 13.5);
-                    }
-                    onClose();
-                  }}
+                  onClick={() => handleRowClick(r)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setActiveLineId(r.lineId);
-                      if (r.vehicleKey) {
-                        useFollowStore.getState().followVehicle(r.vehicleKey);
-                      } else if (r.followDirection) {
-                        useFollowStore
-                          .getState()
-                          .followNearestVehicle(
-                            r.lineId,
-                            station.coordinates,
-                            r.followDirection === 'outbound',
-                            station.id,
-                            r.followRank ?? 0
-                          );
-                      } else {
-                        panToKeepingZoom(station.coordinates, 13.5);
-                      }
-                      onClose();
+                      handleRowClick(r);
                     }
                   }}
                 >
@@ -668,8 +681,44 @@ export function DepartureBoardModal({
                     {r.statusText}
                   </div>
                 </div>
-              ))
-            )}
+              );
+
+              const trainRows = rows.filter((r) => r.filterGroup === 'train');
+              const otherRows = rows.filter((r) => r.filterGroup !== 'train');
+              const shouldSplit =
+                filter === 'all' && trainRows.length > 0 && otherRows.length > 0;
+
+              if (!shouldSplit) {
+                return rows.map(renderRow);
+              }
+
+              return (
+                <div className="mp-pid-split-wrap">
+                  <div>
+                    <div className="mp-pid-pane-title">
+                      <span>
+                        {boardLang === 'th'
+                          ? 'รถไฟทางไกล / ชานเมือง (RAIL)'
+                          : 'LONG-DISTANCE & REGIONAL RAIL'}
+                      </span>
+                      <span>{trainRows.length}</span>
+                    </div>
+                    {trainRows.map(renderRow)}
+                  </div>
+                  <div>
+                    <div className="mp-pid-pane-title">
+                      <span>
+                        {boardLang === 'th'
+                          ? 'รถไฟฟ้า / ระบบขนส่งในเมือง (METRO & URBAN)'
+                          : 'METRO & URBAN TRANSIT'}
+                      </span>
+                      <span>{otherRows.length}</span>
+                    </div>
+                    {otherRows.map(renderRow)}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>

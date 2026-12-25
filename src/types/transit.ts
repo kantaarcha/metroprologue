@@ -27,11 +27,21 @@ export type LngLat = [number, number];
 export type DoorSide = 'left' | 'right' | 'both';
 export type PlatformDirection = 'outbound' | 'return';
 
+export type StationTier = 'normal' | 'junction' | 'central';
+
+export interface CustomPlatformEntry {
+  id: string;
+  floor: string;
+  platform: string;
+  label?: string;
+}
+
 export interface StationPlatformInfo {
   lineId: string;
   direction?: PlatformDirection;
   /** Deck/passage index when the same line passes through this station >= 2 times (default 0) */
   deckIndex?: number;
+  floorLabel?: string;
   platform: string;
   doorSide: DoorSide;
 }
@@ -41,10 +51,16 @@ export type StationServiceStatus = 'default' | 'custom' | 'closed';
 export interface Station {
   id: string;
   code: string;
+  /** Optional per-line station codes (e.g. RN01 for Dark Red, RW01 for Light Red, กภ. for SRT) */
+  lineCodes?: Record<string, string>;
+  /** Optional station importance tier (normal / junction / central terminal) */
+  tier?: StationTier;
   nameTh: string;
   nameEn: string;
   coordinates: LngLat;
   platforms?: StationPlatformInfo[];
+  /** Unlimited custom floor/platform entries for complex central terminals (e.g. Krung Thep Aphiwat) */
+  customPlatforms?: CustomPlatformEntry[];
   /** True when placed freely on the map before being assigned to any line */
   unassigned?: boolean;
   /** Optional operating status / custom open-close hours */

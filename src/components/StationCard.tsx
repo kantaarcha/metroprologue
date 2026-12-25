@@ -17,6 +17,7 @@ import { ModeIcon } from './ModeIcon';
 import { DepartureBoardModal } from './DepartureBoardModal';
 import {
   formatSystemLabel,
+  type CustomPlatformEntry,
   type DoorSide,
   type StationServiceStatus,
 } from '../types/transit';
@@ -24,6 +25,7 @@ import {
   getActiveStationList,
   getLineStationIds,
   getLinesPassingStation,
+  getStationCodeForLine,
   getStationPassagesInLine,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -437,6 +439,10 @@ export function StationCard() {
                           </span>
                           <span className="mp-st-two-line-name">
                             {lName}
+                            {(() => {
+                              const lCode = getStationCodeForLine(station, info.line.id);
+                              return lCode && lCode !== station.code ? ` [${lCode}]` : '';
+                            })()}
                             {info.deckLabel ? ` · ${info.deckLabel}` : ''}
                           </span>
                         </span>
@@ -874,6 +880,31 @@ export function StationCard() {
           </label>
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
+              {language === 'th' ? 'ประเภทสถานี (สัญลักษณ์บนแผนที่)' : 'Station tier'}
+            </span>
+            <select
+              className="mp-select-input"
+              value={station.tier ?? 'normal'}
+              onChange={(e) => {
+                sfx.toggle();
+                updateStation(station.id, {
+                  tier: e.target.value as 'normal' | 'junction' | 'central',
+                });
+              }}
+            >
+              <option value="normal">
+                {language === 'th' ? 'สถานีปกติ (Normal)' : 'Normal'}
+              </option>
+              <option value="junction">
+                {language === 'th' ? 'สถานีชุมทาง (Junction)' : 'Junction'}
+              </option>
+              <option value="central">
+                {language === 'th' ? 'สถานีกลาง (Central Terminal)' : 'Central Terminal'}
+              </option>
+            </select>
+          </label>
+          <label className="mp-field" style={{ marginTop: 6 }}>
+            <span>
               {language === 'th'
                 ? 'เวลาจอดสถานี (นาที · เว้นว่างใช้ค่าเริ่มต้น)'
                 : 'Dwell time (min · blank = default)'}
@@ -1123,6 +1154,33 @@ export function StationCard() {
                             {originSt.code} ↔ {destSt.code}
                           </span>
                         )}
+                        {deckIdx === 0 && (
+                          <input
+                            type="text"
+                            className="mp-input"
+                            style={{
+                              width: 58,
+                              padding: '2px 5px',
+                              fontSize: 11,
+                              marginLeft: 'auto',
+                            }}
+                            value={station.lineCodes?.[line.id] ?? ''}
+                            placeholder={station.code || (language === 'th' ? 'รหัส' : 'Code')}
+                            title={
+                              language === 'th'
+                                ? 'รหัสสถานีเฉพาะสายนี้ (เช่น RN01, RW01, กภ.)'
+                                : 'Per-line station code (e.g. RN01, RW01)'
+                            }
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const nextCodes = { ...(station.lineCodes ?? {}) };
+                              if (val.trim()) nextCodes[line.id] = val;
+                              else delete nextCodes[line.id];
+                              updateStation(station.id, { lineCodes: nextCodes });
+                            }}
+                            maxLength={12}
+                          />
+                        )}
                       </div>
 
                       {!hasBoardingSlot ? (
@@ -1252,6 +1310,103 @@ export function StationCard() {
                 });
               });
             })()}
+          </div>
+          {/* PATCH 28A: Unlimited custom floors / platforms (e.g. Krung Thep Aphiwat) */}
+          <div style={{ marginTop: 10 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 6,
+              }}
+            >
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
+                {language === 'th'
+                  ? 'ชั้น / ชานชาลาเพิ่มเติม (สถานีกลาง)'
+                  : 'Custom floors / platforms'}
+              </span>
+              <button
+                type="button"
+                className="mp-btn-ghost"
+                style={{ fontSize: 11, padding: '2px 8px' }}
+                onClick={() => {
+                  const next: CustomPlatformEntry[] = [
+                    ...(station.customPlatforms ?? []),
+                    {
+                      id: `cp_${Date.now().toString(36)}`,
+                      floor: language === 'th' ? 'ชั้น 2' : 'Level 2',
+                      platform: String((station.customPlatforms?.length ?? 0) + 1),
+                      label: '',
+                    },
+                  ];
+                  updateStation(station.id, { customPlatforms: next });
+                }}
+              >
+                {language === 'th' ? '+ เพิ่มชั้น / ชานชาลา' : '+ Add floor/platform'}
+              </button>
+            </div>
+            {(station.customPlatforms ?? []).map((cp, idx) => (
+              <div
+                key={cp.id}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '68px 58px 1fr 24px',
+                  gap: 4,
+                  marginBottom: 4,
+                  alignItems: 'center',
+                }}
+              >
+                <input
+                  type="text"
+                  className="mp-input"
+                  style={{ fontSize: 11, padding: '3px 6px' }}
+                  value={cp.floor}
+                  placeholder={language === 'th' ? 'ชั้น' : 'Floor'}
+                  onChange={(e) => {
+                    const next = [...(station.customPlatforms ?? [])];
+                    next[idx] = { ...cp, floor: e.target.value };
+                    updateStation(station.id, { customPlatforms: next });
+                  }}
+                />
+                <input
+                  type="text"
+                  className="mp-input"
+                  style={{ fontSize: 11, padding: '3px 6px' }}
+                  value={cp.platform}
+                  placeholder={language === 'th' ? 'ชานฯ' : 'Plat.'}
+                  onChange={(e) => {
+                    const next = [...(station.customPlatforms ?? [])];
+                    next[idx] = { ...cp, platform: e.target.value };
+                    updateStation(station.id, { customPlatforms: next });
+                  }}
+                />
+                <input
+                  type="text"
+                  className="mp-input"
+                  style={{ fontSize: 11, padding: '3px 6px' }}
+                  value={cp.label ?? ''}
+                  placeholder={language === 'th' ? 'รายละเอียด (เช่น สายเหนือ)' : 'Note'}
+                  onChange={(e) => {
+                    const next = [...(station.customPlatforms ?? [])];
+                    next[idx] = { ...cp, label: e.target.value };
+                    updateStation(station.id, { customPlatforms: next });
+                  }}
+                />
+                <button
+                  type="button"
+                  className="mp-icon-btn"
+                  style={{ width: 22, height: 22, padding: 0 }}
+                  aria-label="Remove platform"
+                  onClick={() => {
+                    const next = (station.customPlatforms ?? []).filter((x) => x.id !== cp.id);
+                    updateStation(station.id, { customPlatforms: next });
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 

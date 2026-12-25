@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.27.0';
-export const CURRENT_PATCH = 'PATCH 27A';
+export const APP_VERSION = 'v0.28.0';
+export const CURRENT_PATCH = 'PATCH 28A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 28A',
+    version: 'v0.28.0',
+    titleTh: 'ชุดระบบสถานีกลางกรุงเทพอภิวัฒน์: เชื่อมหัว–ท้ายใกล้สุด, รหัสแยกตามสาย, ระดับสถานี, LED แยกหน้าต่าง และสถานะขึ้นขบวนรถ',
+    titleEn: 'Central Terminal suite: nearest-end linking, per-line codes, station tiers, split LED panes, boarding phases & compact track spacing',
+    notesTh: [
+      'แก้ฟังก์ชันเชื่อมสถานีเดิมเข้ากับสาย (connectExistingStationToActiveLine) ให้เลือกเชื่อมกับปลายทางที่ใกล้ที่สุด (หัวหรือท้ายสาย) แทนการต่อหางไกลสุดเสมอ',
+      'รองรับรหัสสถานีแยกตามสาย (lineCodes เช่น RN01 / RW01 / กภ.) และระดับความสำคัญสถานี (ปกติ / ชุมทาง / สถานีกลาง) พร้อมขยายหมุดฮับบนแผนที่',
+      'ป้ายไฟ LED แยกหน้าต่าง “รถไฟทางไกล” และ “รถไฟฟ้า” อัตโนมัติเมื่อสถานีให้บริการทั้งสองระบบ พร้อมสถานะขึ้นขบวนรถแบบสมจริง (ยืนยัน / ขึ้นขบวนรถ / เรียกครั้งสุดท้าย / ประตูปิด)',
+      'สถานีกลางสามารถเพิ่มชั้นและชานชาลาแบบกำหนดเองได้ไม่จำกัด และลดระยะห่างการซ้อนรางขนานจาก 38 ม. เหลือไม่เกิน 10 ม. เพื่อรองรับหลายสิบสายในสถานีกลาง',
+    ],
+    notesEn: [
+      'connectExistingStationToActiveLine now connects to the nearest line endpoint (head or tail) instead of always appending to the farthest tail',
+      'Added per-line station codes (lineCodes e.g. RN01 / RW01 / กภ.) and station tiers (normal / junction / central) with enlarged hub markers',
+      'LED Departure Board automatically splits Train and Metro panels when a station serves both modes, adding authentic boarding phases (CONFIRMED / BOARDING / FINAL CALL / GATE CLOSED)',
+      'Unlimited custom floors/platforms for central terminals, and tightened shared-track parallel lane spacing from 38m to max 10m per lane',
+    ],
+  },
   {
     patch: 'PATCH 27A',
     version: 'v0.27.0',

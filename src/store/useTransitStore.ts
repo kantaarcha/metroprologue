@@ -199,7 +199,17 @@ interface TransitState {
     patch: Partial<
       Pick<
         Station,
-        'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime' | 'dwellMinutes' | 'grade'
+        | 'code'
+        | 'lineCodes'
+        | 'tier'
+        | 'nameTh'
+        | 'nameEn'
+        | 'serviceStatus'
+        | 'openTime'
+        | 'closeTime'
+        | 'dwellMinutes'
+        | 'grade'
+        | 'customPlatforms'
       >
     >
   ) => void;
@@ -349,6 +359,12 @@ export function isSelfInterchangeStation(
 export function isLineClosedLoop(line: TransitLine): boolean {
   const ids = getLineStationIds(line);
   return ids.length >= 3 && ids[0] === ids[ids.length - 1];
+}
+
+/** Returns the line-specific station code if set (e.g. RN01, RW01, กภ.), falling back to station.code. */
+export function getStationCodeForLine(station: Station, lineId: string): string {
+  const custom = station.lineCodes?.[lineId]?.trim();
+  return custom || station.code;
 }
 
 /**
@@ -1188,11 +1204,48 @@ export const useTransitStore = create<TransitState>()(
         const station = state.stations[stationId];
         if (!activeLine || !station) return;
 
-        const nextSegments = appendStationIdToSegments(
-          activeLine,
-          stationId,
-          state.defaultGrade
+        // Pick the nearest endpoint (head vs tail) instead of always appending to the farthest tail
+        const realSegs = activeLine.segments.filter(
+          (seg) => seg.fromStationId !== seg.toStationId
         );
+        let nextSegments = activeLine.segments;
+        if (realSegs.length > 0) {
+          const headId = realSegs[0].fromStationId;
+          const tailId = realSegs[realSegs.length - 1].toStationId;
+          const headSt = state.stations[headId];
+          const tailSt = state.stations[tailId];
+          const dHead = headSt
+            ? haversineDistanceKm(station.coordinates, headSt.coordinates)
+            : Number.POSITIVE_INFINITY;
+          const dTail = tailSt
+            ? haversineDistanceKm(station.coordinates, tailSt.coordinates)
+            : Number.POSITIVE_INFINITY;
+
+          if (dHead < dTail && headId !== stationId) {
+            nextSegments = [
+              {
+                id: createId('seg'),
+                fromStationId: stationId,
+                toStationId: headId,
+                waypoints: [],
+                grade: state.defaultGrade,
+              },
+              ...realSegs,
+            ];
+          } else {
+            nextSegments = appendStationIdToSegments(
+              activeLine,
+              stationId,
+              state.defaultGrade
+            );
+          }
+        } else {
+          nextSegments = appendStationIdToSegments(
+            activeLine,
+            stationId,
+            state.defaultGrade
+          );
+        }
         if (nextSegments === activeLine.segments) return;
 
         set((s) => {
