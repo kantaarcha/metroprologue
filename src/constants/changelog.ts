@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.24.2';
-export const CURRENT_PATCH = 'PATCH 25C';
+export const APP_VERSION = 'v0.25.0';
+export const CURRENT_PATCH = 'PATCH 26A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 26A',
+    version: 'v0.25.0',
+    titleTh: 'รองรับเส้นทางวงรอบ / เลข 6 (Circle & Figure-6) เต็มระบบ เช่น MRT สายสีน้ำเงินที่ “ท่าพระ”',
+    titleEn: 'Full Circle / Loop & Figure-6 multi-occurrence station support (e.g. MRT Blue Line at Tha Phra)',
+    notesTh: [
+      'เพิ่มโหมด “เส้นทางวงรอบ (isLoop)” ใน Route Inspector: ขบวนคู่–คี่วิ่งวนต่อเนื่อง 2 ทิศทาง (0→1→0 และ 1→0→1) ไม่ดีดกลับลำ พร้อมระบบ Rolling Closure หลังเที่ยงคืนครบ',
+      'รองรับสถานีที่ปรากฏซ้ำหลายครั้ง/หลายชั้นในสายเดียวกัน (เช่น ท่าพระ ชั้นบน–ชั้นล่าง) บนป้ายไฟ LED ทุกเที่ยวที่ผ่านทั้งสองชั้น',
+      'ปรับ buildFullLinePolyline ให้แทรกพิกัดต้นทางใหม่เมื่อเจอ segment ที่ไม่ได้ต่อปลายเดิม ลดอาการเส้น/รถวาร์ปข้ามช่วง',
+    ],
+    notesEn: [
+      'Added Continuous Loop mode (isLoop) in Route Inspector: even/odd vehicles circulate continuously in both directions (0→1→0 and 1→0→1) with full Rolling Closure support',
+      'LED Departure Board now tracks every occurrence/passage of repeated stations (e.g. upper & lower decks at Tha Phra on MRT Blue Line)',
+      'Hardened buildFullLinePolyline to preserve segment origins across non-contiguous junctions',
+    ],
+  },
   {
     patch: 'PATCH 25C',
     version: 'v0.24.2',

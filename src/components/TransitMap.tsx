@@ -102,13 +102,17 @@ function buildFullLinePolyline(
     endIdx !== undefined ? realSegs.slice(startIdx, endIdx) : realSegs.slice(startIdx);
   if (sliced.length === 0) return [];
   const points: LngLat[] = [];
-  sliced.forEach((seg, idx) => {
+  let prevToId: string | null = null;
+  sliced.forEach((seg) => {
     const fromSt = stations[seg.fromStationId];
     const toSt = stations[seg.toStationId];
     if (!fromSt || !toSt) return;
-    if (idx === 0) points.push(fromSt.coordinates);
+    if (prevToId === null || seg.fromStationId !== prevToId) {
+      points.push(fromSt.coordinates);
+    }
     seg.waypoints.forEach((wp) => points.push(wp));
     points.push(toSt.coordinates);
+    prevToId = seg.toStationId;
   });
   return line.lineStyle === 'smooth' ? smoothPolyline(points, 8) : points;
 }
@@ -1480,7 +1484,8 @@ export function TransitMap() {
             smoothClockMin,
             profile,
             totalTravelMin,
-            count
+            count,
+            Boolean(line.isLoop)
           );
           if (activeLoops.length === 0) return;
 

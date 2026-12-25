@@ -357,7 +357,8 @@ export function computeActiveLoopVehicles(
   clockMinutes: number,
   profile: TimetableProfile,
   totalTravelMin: number,
-  vehicleCount: number
+  vehicleCount: number,
+  isLoop = false
 ): ActiveLoopVehicle[] {
   const travel = Math.max(1, totalTravelMin);
   const count = Math.max(0, vehicleCount);
@@ -368,9 +369,41 @@ export function computeActiveLoopVehicles(
   const serviceSpan =
     lastDep >= firstDep ? lastDep - firstDep : lastDep + 1440 - firstDep;
   const elapsed = (((clockMinutes - firstDep) % 1440) + 1440) % 1440;
-  const headway = (2 * travel) / count;
   const out: ActiveLoopVehicle[] = [];
 
+  if (isLoop) {
+    // True continuous loop service (e.g., MRT Blue Line / Circle Line):
+    // Even indices run forward/clockwise (0→1→0); odd indices run reverse/counter-clockwise (1→0→1).
+    const perDir = Math.max(1, Math.ceil(count / 2));
+    const headway = travel / perDir;
+    for (let i = 0; i < count; i++) {
+      const goingForward = i % 2 === 0;
+      const dirSlot = Math.floor(i / 2);
+      const dirCount = goingForward ? Math.ceil(count / 2) : Math.floor(count / 2);
+      const offset = dirSlot / Math.max(1, dirCount);
+      const phase = (elapsed / travel + offset) % 1;
+      const legProgressMin = phase * travel;
+      const legStartElapsed = elapsed - legProgressMin;
+
+      if (legStartElapsed < -0.001 || legStartElapsed > serviceSpan + 0.001) {
+        continue;
+      }
+
+      const rawU = goingForward ? phase : 1 - phase;
+      const isLastTrain = legStartElapsed + headway > serviceSpan + 0.001;
+      out.push({
+        i,
+        goingForward,
+        rawU,
+        phase: goingForward ? phase : 1 + phase,
+        legStartElapsed,
+        isLastTrain,
+      });
+    }
+    return out;
+  }
+
+  const headway = (2 * travel) / count;
   for (let i = 0; i < count; i++) {
     const rawPhase = elapsed / travel + (i * 2) / count;
     const phase = rawPhase % 2;

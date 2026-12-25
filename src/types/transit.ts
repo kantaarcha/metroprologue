@@ -132,6 +132,8 @@ export interface TransitLine {
   trackRefs?: LineTrackRef[];
   /** Optional stations along the line that this service passes through without stopping (PATCH 23B) */
   skippedStationIds?: string[];
+  /** True when this line operates as a continuous loop / circle / figure-6 service (PATCH 26A) */
+  isLoop?: boolean;
   segments: RouteSegment[];
   visible: boolean;
 }

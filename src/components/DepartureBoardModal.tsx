@@ -312,7 +312,6 @@ export function DepartureBoardModal({
       }
 
       const stationFracs = computeStationFracs(line, stations, span.startIdx, span.endIdx);
-      const stationFrac = stationFracs[spanStIdx] ?? 0;
       const totalTravelMin = Math.max(
         1,
         computeStationOffsetMin(
@@ -333,8 +332,19 @@ export function DepartureBoardModal({
         normClock,
         profile,
         totalTravelMin,
-        count
+        count,
+        Boolean(line.isLoop)
       );
+
+      // Collect ALL passage indices for this station (handles Figure-6 / self-intersecting stations like Tha Phra!)
+      const passageIndices: number[] = [];
+      spanIds.forEach((sid, idx) => {
+        if (sid === station.id) passageIndices.push(idx);
+      });
+      if (passageIndices.length === 0) {
+        dirs.forEach(({ dir, target }) => pushClosedRow(dir, target));
+        return;
+      }
 
       dirs.forEach(({ dir, target }) => {
         const destName =
@@ -342,21 +352,28 @@ export function DepartureBoardModal({
           target?.code ||
           lineName;
         const wantForward = dir === 'outbound';
-        const targetFrac = wantForward ? stationFrac : 1 - stationFrac;
 
-        // Only genuinely active trains on the track that have NOT yet passed this station!
+        // Check every passage of this station in this direction (e.g. both Upper & Lower Tha Phra decks)
         const arrivals: Array<{ vehicleIndex: number; etaMin: number; isLastTrain: boolean }> = [];
         activeLoops.forEach((v) => {
           if (v.goingForward !== wantForward) return;
           const vFrac = wantForward ? v.rawU : 1 - v.rawU;
-          const rawEta = (targetFrac - vFrac) * totalTravelMin;
-          if (rawEta >= -0.8) {
-            arrivals.push({
-              vehicleIndex: v.i,
-              etaMin: Math.max(0, rawEta),
-              isLastTrain: v.isLastTrain,
-            });
-          }
+          passageIndices.forEach((pIdx) => {
+            const pFrac = stationFracs[pIdx] ?? 0;
+            const targetFrac = wantForward ? pFrac : 1 - pFrac;
+            let rawEta = (targetFrac - vFrac) * totalTravelMin;
+            // On continuous loops, wrap around cleanly if the train just passed
+            if (line.isLoop && rawEta < -0.8) {
+              rawEta += totalTravelMin;
+            }
+            if (rawEta >= -0.8) {
+              arrivals.push({
+                vehicleIndex: v.i,
+                etaMin: Math.max(0, rawEta),
+                isLastTrain: v.isLastTrain,
+              });
+            }
+          });
         });
 
         // Rolling Closure: if no active train is approaching this station in this direction,

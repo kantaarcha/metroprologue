@@ -723,6 +723,48 @@ export function RouteInspector() {
               })()}
             </div>
 
+            {/* PATCH 26A: Circle / Loop Line Mode (MRT Blue Line / Figure-6 / Ring) */}
+            <div className="mp-control-block">
+              <button
+                type="button"
+                className="mp-seg-toggle-btn"
+                style={{
+                  borderColor: activeLine.isLoop ? activeLine.color : undefined,
+                  color: activeLine.isLoop ? 'var(--text-primary)' : undefined,
+                }}
+                onClick={() =>
+                  updateLine(activeLine.id, { isLoop: !activeLine.isLoop })
+                }
+                aria-pressed={Boolean(activeLine.isLoop)}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span aria-hidden="true" style={{ fontSize: 13 }}>
+                    {activeLine.isLoop ? '↻' : '↔'}
+                  </span>
+                  <span>
+                    {language === 'th'
+                      ? 'รูปแบบการวิ่ง: เส้นทางวงรอบ (Loop / Figure-6)'
+                      : 'Service Pattern: Continuous Loop'}
+                  </span>
+                </span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    color: activeLine.isLoop ? activeLine.color : 'var(--text-muted)',
+                  }}
+                >
+                  {activeLine.isLoop
+                    ? language === 'th'
+                      ? 'เปิด (วนรอบ)'
+                      : 'ON'
+                    : language === 'th'
+                      ? 'ไป–กลับ'
+                      : 'BACK-FORTH'}
+                </span>
+              </button>
+            </div>
+
             {/* PATCH 24A: Stop Pattern (collapsed dropdown + Stop All button) */}
             {(() => {
               const allIds = getLineStationIds(activeLine);

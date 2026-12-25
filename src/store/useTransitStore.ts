@@ -177,7 +177,7 @@ interface TransitState {
     patch: Partial<
       Pick<
         TransitLine,
-        'code' | 'routeNumber' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips' | 'skippedStationIds'
+        'code' | 'routeNumber' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips' | 'skippedStationIds' | 'isLoop'
       >
     >
   ) => void;
