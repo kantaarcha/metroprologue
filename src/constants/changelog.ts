@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.4';
-export const CURRENT_PATCH = 'PATCH 38E';
+export const APP_VERSION = 'v0.38.5';
+export const CURRENT_PATCH = 'PATCH 38F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38F',
+    version: 'v0.38.5',
+    titleTh: 'เพิ่มแอนิเมชันเลื่อนข้อความ (Marquee) อัตโนมัติเมื่อชื่อสถานียาวเกินเฟรมใน TTS และ LED',
+    titleEn: 'Auto ping-pong marquee scroll animation for overflowing names in TTS & LED boards',
+    notesTh: [
+      'เพิ่มคอมโพเนนต์ MarqueeText ที่ตรวจจับข้อความที่ล้นกรอบอัตโนมัติ (โดยเฉพาะชื่อภาษาอังกฤษยาว ๆ) และเลื่อนไป–กลับนุ่มนวลเหมือนป้ายไฟรถไฟฟ้าจริง แทนการชนขอบหรือตัดด้วย …',
+      'นำไปใช้ทั้งในตาราง TTS, หน้าต่าง TTS รายขบวนรถ และจอ LED (ขบวน/สาย, ต้นทาง, ปลายทาง, ชื่อสถานี และป้ายสถานะ)',
+      'หยุดเลื่อนชั่วคราวเมื่อเอาเมาส์ชี้แถว เพื่อให้อ่านหรือกดคลิกได้ง่าย',
+    ],
+    notesEn: [
+      'Added reusable MarqueeText component that automatically ping-pong scrolls overflowing labels inside clipped cells instead of clipping or showing ellipsis',
+      'Applied across station TTS, vehicle TTS, and LED boards (line/train label, origin, destination, station names, and status pills)',
+      'Pauses marquee smoothly on row hover for easier reading and clicking',
+    ],
+  },
   {
     patch: 'PATCH 38E',
     version: 'v0.38.4',

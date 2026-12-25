@@ -16,6 +16,7 @@ import {
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { stripPipeBreaks } from '../utils/textBreak';
+import { MarqueeText } from './MarqueeText';
 
 interface VehicleTtsModalProps {
   open: boolean;
@@ -244,12 +245,14 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
                   {r.order}
                 </div>
                 <div className="mp-pid-dest">
-                  {r.code ? (
-                    <span style={{ color: '#94a3b8', fontSize: 11, marginRight: 6 }}>
-                      {r.code}
-                    </span>
-                  ) : null}
-                  <strong>{r.name}</strong>
+                  <MarqueeText text={r.code ? `${r.code} ${r.name}` : r.name}>
+                    {r.code ? (
+                      <span style={{ color: '#94a3b8', fontSize: 11, marginRight: 6 }}>
+                        {r.code}
+                      </span>
+                    ) : null}
+                    <strong>{r.name}</strong>
+                  </MarqueeText>
                 </div>
                 <div className="mp-tts-cell is-center">
                   <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
@@ -285,7 +288,7 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
                 </div>
                 <div className="mp-tts-cell is-right">
                   <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
-                    {r.statusText}
+                    <MarqueeText text={r.statusText} />
                   </span>
                 </div>
               </div>

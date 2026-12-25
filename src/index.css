@@ -801,7 +801,55 @@ textarea {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* PATCH 38F: Smooth ping-pong marquee for overflowing transit names */
+.mp-tts-row > *,
+.mp-vtts-row > *,
+.mp-pid-row > *,
+.mp-pid-line-cell,
+.mp-pid-line-label,
+.mp-pid-dest {
+  min-width: 0;
+}
+
+.mp-mq-clip {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.mp-mq-track {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.mp-mq-clip.is-scrolling .mp-mq-track {
+  animation: mp-marquee-pingpong var(--mq-dur, 7s) ease-in-out infinite;
+}
+
+@keyframes mp-marquee-pingpong {
+  0%,
+  18% {
+    transform: translateX(0);
+  }
+  50%,
+  68% {
+    transform: translateX(var(--mq-dist, 0px));
+  }
+  96%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.mp-tts-row:hover .mp-mq-clip.is-scrolling .mp-mq-track,
+.mp-vtts-row:hover .mp-mq-clip.is-scrolling .mp-mq-track,
+.mp-pid-row:hover .mp-mq-clip.is-scrolling .mp-mq-track {
+  animation-play-state: paused;
 }
 
 .mp-vtts-cols {

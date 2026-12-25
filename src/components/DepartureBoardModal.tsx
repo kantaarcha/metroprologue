@@ -32,6 +32,7 @@ import { ModeIcon } from './ModeIcon';
 
 import { panToKeepingZoom } from '../utils/mapBridge';
 import { sfx } from '../utils/sound';
+import { MarqueeText } from './MarqueeText';
 
 interface DepartureBoardModalProps {
   open: boolean;
@@ -1007,11 +1008,15 @@ export function DepartureBoardModal({
                         ) : (
                           <ModeIcon mode={r.mode} size={12} />
                         )}
-                        <span>{r.trainLabel}</span>
+                        <MarqueeText text={r.trainLabel} />
                       </span>
                     </div>
-                    <div className="mp-pid-dest">{r.originText}</div>
-                    <div className="mp-pid-dest">{r.destText}</div>
+                    <div className="mp-pid-dest">
+                      <MarqueeText text={r.originText} />
+                    </div>
+                    <div className="mp-pid-dest">
+                      <MarqueeText text={r.destText} />
+                    </div>
                     <div className="mp-tts-cell is-center">
                       <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
                       {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
@@ -1051,7 +1056,7 @@ export function DepartureBoardModal({
                     </div>
                     <div className="mp-tts-cell is-right">
                       <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
-                        {r.statusText}
+                        <MarqueeText text={r.statusText} />
                       </span>
                     </div>
                   </div>
@@ -1148,14 +1153,16 @@ export function DepartureBoardModal({
                       ) : (
                         <ModeIcon mode={r.mode} size={12} />
                       )}
-                      <span>{r.trainLabel}</span>
+                      <MarqueeText text={r.trainLabel} />
                     </span>
                   </div>
 
-                  <div className="mp-pid-dest">{r.destination}</div>
+                  <div className="mp-pid-dest">
+                    <MarqueeText text={r.destination} />
+                  </div>
                   <div className="mp-pid-plat">{r.platform}</div>
                   <div className={`mp-pid-status is-${r.statusKind}`}>
-                    {r.statusText}
+                    <MarqueeText text={r.statusText} />
                   </div>
                 </div>
               );
