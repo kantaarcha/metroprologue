@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.33.0';
-export const CURRENT_PATCH = 'PATCH 33A';
+export const APP_VERSION = 'v0.33.1';
+export const CURRENT_PATCH = 'PATCH 33B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 33B',
+    version: 'v0.33.1',
+    titleTh: 'เรียงสถานีจุดจอดตามขาไป–ขามา และไม่นับสายที่วิ่งผ่านไม่จอดเป็นสถานีเชื่อม',
+    titleEn: 'Direction-ordered Stop Pattern list and exclude pass-through lines from map interchange hubs',
+    notesTh: [
+      'ในเมนูจุดจอด / วิ่งผ่านไม่จอด (RouteInspector) เพิ่มปุ่มสลับเรียงสถานีตาม “ขาไป / ขามา” (เชื่อมกับ reverseDiagram) และแสดงรหัสสถานีเฉพาะสายนำหน้า',
+      'บนแผนที่ (TransitMap) สายที่ตั้งค่า “วิ่งผ่านไม่จอด” ที่สถานีใด จะไม่ถูกนับรวมเป็นสถานีเชื่อมต่อ (ไม่ขยายเป็นฮับ / ไม่ขึ้นจุดสีหรือรหัสสายที่ผ่าน)',
+    ],
+    notesEn: [
+      'Stop Pattern dropdown now follows outbound/inbound direction order with a compact toggle and per-line station code prefix',
+      'Lines marked as pass-through (no stop) at a station no longer count toward map interchange hubs, hub dots, or combined station codes',
+    ],
+  },
   {
     patch: 'PATCH 33A',
     version: 'v0.33.0',

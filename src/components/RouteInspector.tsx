@@ -721,6 +721,7 @@ export function RouteInspector() {
                   : language === 'th'
                     ? 'จอดทุกสถานี'
                     : 'All stops';
+              const orderedMidIds = reverseDiagram ? [...midIds].reverse() : midIds;
               return (
                 <div className="mp-control-block">
                   <button
@@ -765,16 +766,35 @@ export function RouteInspector() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
+                          gap: 6,
                           padding: '6px 10px',
                           borderBottom: '1px solid var(--border-subtle)',
                           background: 'var(--bg-subtle)',
                         }}
                       >
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'th'
-                            ? 'คลิกสถานีเพื่อสลับจอด / ผ่านไม่จอด'
-                            : 'Toggle stop / pass-through'}
-                        </span>
+                        <button
+                          type="button"
+                          className="mp-btn-ghost"
+                          style={{
+                            fontSize: 11,
+                            padding: '2px 7px',
+                            borderRadius: 3,
+                            gap: 4,
+                          }}
+                          onClick={() => setReverseDiagram((v) => !v)}
+                          title={language === 'th' ? 'สลับเรียงขาไป / ขามา' : 'Toggle direction order'}
+                        >
+                          <ArrowLeftRight size={11} />
+                          <span>
+                            {reverseDiagram
+                              ? language === 'th'
+                                ? 'ขามา'
+                                : 'Inbound'
+                              : language === 'th'
+                                ? 'ขาไป'
+                                : 'Outbound'}
+                          </span>
+                        </button>
                         <button
                           type="button"
                           className="mp-btn-ghost"
@@ -793,15 +813,18 @@ export function RouteInspector() {
                         </button>
                       </div>
 
-                      {midIds.map((sid, idx) => {
+                      {orderedMidIds.map((sid, idx) => {
                         const st = stations[sid];
                         if (!st) return null;
                         const skipped = skippedSet.has(sid);
+                        const stCode = getStationCodeForLine(st, activeLine.id);
+                        const name =
+                          (language === 'th' ? st.nameTh : st.nameEn) || stCode || sid;
                         const label =
-                          (language === 'th' ? st.nameTh : st.nameEn) || st.code || sid;
+                          stCode && name && name !== stCode ? `${stCode} · ${name}` : name;
                         return (
                           <button
-                            key={sid}
+                            key={`${sid}_${idx}`}
                             type="button"
                             onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
                             style={{

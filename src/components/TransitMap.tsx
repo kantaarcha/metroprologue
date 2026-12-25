@@ -909,14 +909,19 @@ export function TransitMap() {
         const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
           isLineShown(l, modeFilters)
         );
+        // PATCH 33B: Only lines that actually STOP at this station count as interchange connections
+        const stoppingLines = passingLines.filter(
+          (l) => !l.skippedStationIds?.includes(station.id)
+        );
+        const effectiveHubLines = stoppingLines.length > 0 ? stoppingLines : passingLines;
         const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
         if (passingLines.length === 0 && !isUnassigned) return null;
         const isSelected = selectedStationIds.includes(station.id);
-        const isSelfInterchange = passingLines.some(
+        const isSelfInterchange = stoppingLines.some(
           (l) => getStationPassagesInLine(l, station.id).length >= 2
         );
         const isTierHub = station.tier === 'junction' || station.tier === 'central';
-        const isInterchange = passingLines.length >= 2 || isSelfInterchange || isTierHub;
+        const isInterchange = stoppingLines.length >= 2 || isSelfInterchange || isTierHub;
         const isTerminus = terminusIds.has(station.id);
         const priority =
           (isSelected ? 1000 : 0) +
@@ -927,7 +932,7 @@ export function TransitMap() {
           (isUnassigned ? 150 : 0);
         return {
           station,
-          passingLines,
+          passingLines: effectiveHubLines,
           isSelected,
           isSelfInterchange,
           isInterchange,
