@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sfx } from '../utils/sound';
+import { panToKeepingZoom } from '../utils/mapBridge';
 import {
   ArrowLeft,
   CalendarClock,
@@ -50,6 +51,13 @@ export function StationCard() {
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
+  const jumpToStation = (targetId: string) => {
+    const target = stations[targetId];
+    setSelectedStationId(targetId);
+    if (target) {
+      panToKeepingZoom(target.coordinates);
+    }
+  };
   const updateStation = useTransitStore((s) => s.updateStation);
   const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
   const deleteStation = useTransitStore((s) => s.deleteStation);
@@ -429,7 +437,7 @@ export function StationCard() {
                               <button
                                 type="button"
                                 className="mp-st-dir-btn"
-                                onClick={() => setSelectedStationId(info.prevStId!)}
+                                onClick={() => jumpToStation(info.prevStId!)}
                                 title={language === 'th' ? `ไปดูสถานี ${info.prevStName}` : `View ${info.prevStName}`}
                               >
                                 <span className="mp-st-dir-arrow" style={{ color: info.line.color }}>←</span>
@@ -447,7 +455,7 @@ export function StationCard() {
                               <button
                                 type="button"
                                 className="mp-st-dir-btn is-right"
-                                onClick={() => setSelectedStationId(info.nextStId!)}
+                                onClick={() => jumpToStation(info.nextStId!)}
                                 title={language === 'th' ? `ไปดูสถานี ${info.nextStName}` : `View ${info.nextStName}`}
                               >
                                 <span className="mp-st-dir-name">{info.nextStName}</span>
@@ -476,7 +484,7 @@ export function StationCard() {
                     <button
                       type="button"
                       className="mp-st-dir-btn"
-                      onClick={() => setSelectedStationId(singleInfo.prevStId!)}
+                      onClick={() => jumpToStation(singleInfo.prevStId!)}
                       title={language === 'th' ? `ไปดูสถานี ${singleInfo.prevStName}` : `View ${singleInfo.prevStName}`}
                     >
                       <span className="mp-st-dir-arrow" style={{ color: primaryColor }}>←</span>
@@ -494,7 +502,7 @@ export function StationCard() {
                     <button
                       type="button"
                       className="mp-st-dir-btn is-right"
-                      onClick={() => setSelectedStationId(singleInfo.nextStId!)}
+                      onClick={() => jumpToStation(singleInfo.nextStId!)}
                       title={language === 'th' ? `ไปดูสถานี ${singleInfo.nextStName}` : `View ${singleInfo.nextStName}`}
                     >
                       <span className="mp-st-dir-name">{singleInfo.nextStName}</span>
@@ -568,7 +576,7 @@ export function StationCard() {
                       key={tr.id}
                       className="mp-wf-pill"
                       style={{ borderLeftColor: '#0f172a' }}
-                      onClick={() => setSelectedStationId(otherId)}
+                      onClick={() => jumpToStation(otherId)}
                       title={language === 'th' ? `ไปดูสถานี ${otherName}` : `View ${otherName}`}
                     >
                       <span className="mp-wf-text">
@@ -589,7 +597,7 @@ export function StationCard() {
                     key={`${tr.id}-${ol.id}`}
                     className="mp-wf-pill"
                     style={{ borderLeftColor: ol.color }}
-                    onClick={() => setSelectedStationId(otherId)}
+                    onClick={() => jumpToStation(otherId)}
                     title={language === 'th' ? `ไปดูสถานี ${otherName}` : `View ${otherName}`}
                   >
                     <span

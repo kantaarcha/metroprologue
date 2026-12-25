@@ -1,4 +1,4 @@
-import { Check, Navigation, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
@@ -186,39 +186,105 @@ export function VehicleFollowCard() {
     );
   }
 
-  // Compact Follow Card for Metro / Tram / Ferry / Bus / Local modes
+  // Determine whether vehicle is currently stopped/arriving at a station (BTS/MRT signboard)
+  let atStationIdx = -1;
+  for (let i = 0; i < dirFracs.length; i++) {
+    if (Math.abs(clampedU - dirFracs[i]) <= 0.018) {
+      atStationIdx = i;
+      break;
+    }
+  }
+  const atStationId = atStationIdx >= 0 ? orderedIds[atStationIdx] : undefined;
+  const atStationObj = atStationId ? stations[atStationId] : undefined;
+  const atStationName = getStName(atStationId);
+  const prevStationId = orderedIds[Math.max(0, passedCount)];
+  const prevStationName = getStName(prevStationId);
+  const isAtStation = Boolean(atStationId && !isSkipped(atStationId));
+
+  // Compact Follow Card for Metro / Tram / Ferry / Bus / Local modes (BTS/MRT PID Style!)
   return (
-    <div className="mp-follow-card is-compact" role="status" aria-live="polite">
-      <div className="mp-follow-compact-inner">
-        <Navigation size={13} className="mp-follow-nav-icon" />
-        <span
-          className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-          style={getLineBadgeStyle(line.color)}
-        >
-          {badgeText}
-        </span>
-        <strong className="mp-follow-compact-line">{lineName}</strong>
-        <span className="mp-follow-compact-sep">·</span>
-        <span className="mp-follow-compact-next">
-          {nextIsPass
-            ? language === 'th'
-              ? 'ผ่าน (ไม่จอด)'
-              : 'Pass'
-            : language === 'th'
-              ? 'ถัดไป'
-              : 'Next'}
-          : <strong>{nextIdLabel}</strong>
-        </span>
-        <span className="mp-follow-compact-sep">→</span>
-        <span className="mp-follow-compact-dest">{getStName(destId)}</span>
+    <div
+      className={`mp-follow-card is-bts ${isAtStation ? 'is-at-station' : 'is-moving'}`}
+      role="status"
+      aria-live="polite"
+      style={{ '--mp-follow-line-color': line.color } as React.CSSProperties}
+    >
+      <div className="mp-follow-bts-head">
+        <div className="mp-follow-title-wrap">
+          <span
+            className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+            style={getLineBadgeStyle(line.color)}
+          >
+            {badgeText}
+          </span>
+          <strong className="mp-follow-compact-line">{lineName}</strong>
+          <span className="mp-follow-bts-dest">
+            → {getStName(destId)}
+          </span>
+        </div>
         <button
           type="button"
           className="mp-follow-close"
           onClick={stopFollowing}
           title={language === 'th' ? 'หยุดติดตาม (Esc)' : 'Stop following (Esc)'}
         >
-          <X size={14} />
+          <X size={13} />
         </button>
+      </div>
+
+      {isAtStation ? (
+        <div className="mp-follow-station-banner" style={{ borderColor: line.color }}>
+          <span className="mp-follow-kicker is-amber">
+            {language === 'th' ? 'สถานีปัจจุบัน' : 'CURRENT STATION'}
+          </span>
+          <div className="mp-follow-banner-main">
+            {atStationObj?.code && (
+              <span
+                className="mp-follow-banner-code"
+                style={getLineBadgeStyle(line.color)}
+              >
+                {atStationObj.code}
+              </span>
+            )}
+            <strong className="mp-follow-banner-name">{atStationName}</strong>
+          </div>
+        </div>
+      ) : (
+        <div className="mp-follow-arrow-strip">
+          <div className="mp-follow-arrow-stop is-prev">
+            <span className="mp-follow-kicker">
+              {language === 'th' ? 'ออกจาก' : 'FROM'}
+            </span>
+            <span className="mp-follow-arrow-name">{prevStationName}</span>
+          </div>
+
+          <div className="mp-follow-chevrons" aria-hidden="true">
+            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
+            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
+            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
+            <span className="mp-follow-chev" style={{ color: line.color }}>›</span>
+          </div>
+
+          <div className="mp-follow-arrow-stop is-next">
+            <span className="mp-follow-kicker is-amber">
+              {nextIsPass
+                ? language === 'th'
+                  ? 'ผ่าน (ไม่จอด)'
+                  : 'PASS (NO STOP)'
+                : language === 'th'
+                  ? 'สถานีต่อไป'
+                  : 'NEXT STATION'}
+            </span>
+            <strong className="mp-follow-arrow-name is-next">{nextIdLabel}</strong>
+          </div>
+        </div>
+      )}
+
+      <div className="mp-follow-progress-track">
+        <div
+          className="mp-follow-progress-fill"
+          style={{ width: `${Math.round(clampedU * 100)}%`, backgroundColor: line.color }}
+        />
       </div>
     </div>
   );

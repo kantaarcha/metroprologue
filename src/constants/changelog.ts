@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.2';
-export const CURRENT_PATCH = 'PATCH 23C';
+export const APP_VERSION = 'v0.23.3';
+export const CURRENT_PATCH = 'PATCH 23D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23D',
+    version: 'v0.23.3',
+    titleTh: 'กล้องตามเมื่อกดสถานีซ้าย/ขวา & ยกระดับป้าย Follow สไตล์ BTS/MRT ย้ายขึ้นด้านบน',
+    titleEn: 'Camera pan on adjacent/transfer station clicks & BTS/MRT-style top Follow Card',
+    notesTh: [
+      'เวลากดปุ่มสถานีทางซ้าย/ขวา หรือสถานีเชื่อมต่อใน StationCard กล้องจะแพนตามไปยังสถานีนั้นทันที (รักษาระดับซูมเดิม)',
+      'ป้าย Follow รถไฟฟ้า/รถราง/รถเมล์/เรือ ปรับเป็นสไตล์ BTS/MRT: เมื่อถึง/จอดที่สถานีจะขึ้น “ป้ายสถานีปัจจุบัน” เด่นชัด และเมื่อออกจากสถานีจะแสดง “ลูกศรวิ่งเคลื่อนไหว” ไปยังสถานีถัดไป',
+      'ย้ายป้าย Follow จากด้านล่างขึ้นด้านบน (อิง --mp-fs-top ในโหมด fullscreen) เพื่อไม่บังปุ่มควบคุมด้านล่างอีกต่อไป',
+    ],
+    notesEn: [
+      'Clicking previous/next or connecting transfer stations in StationCard now smoothly pans the camera while preserving zoom',
+      'Upgraded non-train Follow Card to BTS/MRT PID style: bold current-station signboard banner when stopped, animated running chevron arrows when moving toward the next station',
+      'Moved Follow Card from the bottom edge to the top zone (respecting --mp-fs-top) so it never blocks bottom controls',
+    ],
+  },
   {
     patch: 'PATCH 23C',
     version: 'v0.23.2',
