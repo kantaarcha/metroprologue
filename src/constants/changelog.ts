@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.32.1';
-export const CURRENT_PATCH = 'PATCH 32B';
+export const APP_VERSION = 'v0.33.0';
+export const CURRENT_PATCH = 'PATCH 33A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 33A',
+    version: 'v0.33.0',
+    titleTh: 'ถอดระบบ “รางกลาง” ออก และแก้บั๊กคัดลอกช่วงทางย้อนกลับไปเชื่อมต้นช่วง',
+    titleEn: 'Remove Shared Track UI and fix segment copy loopback connector bug',
+    notesTh: [
+      'ถอดแท็บ “รางกลาง” จาก LineSidebar และส่วน “รางกลางที่ใช้ร่วม” จาก RouteInspector ออก เหลือเพียง “คัดลอกช่วงทางจากสายอื่น” ที่เข้าใจง่ายกว่า (ยังรองรับข้อมูลเก่าในไฟล์ JSON)',
+      'แก้บั๊กใน copySegmentSliceFromLine: ลบการสร้างเส้นเชื่อมอัตโนมัติ (connector) ที่เคยย้อนกลับไปเชื่อมต้นช่วง เพื่อให้ได้เฉพาะช่วง ต้น – ปลาย ที่เลือกจริง ๆ',
+    ],
+    notesEn: [
+      'Removed Shared Track tabs/controls from LineSidebar and RouteInspector in favor of direct cross-line segment copy (existing JSON files remain compatible)',
+      'Fixed copySegmentSliceFromLine so it no longer synthesizes loopback connector segments back to the start station — strictly copies From – To',
+    ],
+  },
   {
     patch: 'PATCH 32B',
     version: 'v0.32.1',

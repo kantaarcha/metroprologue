@@ -32,7 +32,6 @@ const UNCATEGORIZED_KEY = '__uncategorized__';
 export function LineSidebar() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
-  const tracks = useTransitStore((s) => s.tracks);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const activeLineId = useTransitStore((s) => s.activeLineId);
@@ -40,9 +39,6 @@ export function LineSidebar() {
   const createLine = useTransitStore((s) => s.createLine);
   const updateLine = useTransitStore((s) => s.updateLine);
   const deleteLine = useTransitStore((s) => s.deleteLine);
-  const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
-  const updateTrack = useTransitStore((s) => s.updateTrack);
-  const deleteTrack = useTransitStore((s) => s.deleteTrack);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
@@ -52,9 +48,7 @@ export function LineSidebar() {
 
   const t = TRANSLATIONS[language];
   const lineList = Object.values(lines);
-  const trackList = Object.values(tracks);
 
-  const [sidebarTab, setSidebarTab] = useState<'lines' | 'tracks'>('lines');
   const [isCreating, setIsCreating] = useState(false);
   const [mode, setMode] = useState<TransitMode>('metro');
   const [system, setSystem] = useState('');
@@ -102,165 +96,17 @@ export function LineSidebar() {
   return (
     <aside className="mp-sidebar">
       <div className="mp-sidebar-header">
-        <h2>{sidebarTab === 'tracks' ? (language === 'th' ? 'รางกลาง' : 'Tracks') : t.sidebar.linesTitle}</h2>
-        {sidebarTab === 'lines' && (
-          <button
-            type="button"
-            className="mp-btn-primary"
-            onClick={() => setIsCreating((v) => !v)}
-          >
-            <Plus size={15} />
-            <span>{t.sidebar.newLine}</span>
-          </button>
-        )}
-      </div>
-
-      <div
-        className="mp-seg-group"
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, padding: '0 12px 8px' }}
-      >
+        <h2>{t.sidebar.linesTitle}</h2>
         <button
           type="button"
-          className={`mp-btn-ghost ${sidebarTab === 'lines' ? 'is-active' : ''}`}
-          style={{
-            justifyContent: 'center',
-            fontWeight: sidebarTab === 'lines' ? 700 : 500,
-            borderColor: sidebarTab === 'lines' ? 'var(--accent)' : undefined,
-            color: sidebarTab === 'lines' ? 'var(--accent)' : undefined,
-          }}
-          onClick={() => setSidebarTab('lines')}
+          className="mp-btn-primary"
+          onClick={() => setIsCreating((v) => !v)}
         >
-          {language === 'th' ? `สาย (${lineList.length})` : `Lines (${lineList.length})`}
-        </button>
-        <button
-          type="button"
-          className={`mp-btn-ghost ${sidebarTab === 'tracks' ? 'is-active' : ''}`}
-          style={{
-            justifyContent: 'center',
-            fontWeight: sidebarTab === 'tracks' ? 700 : 500,
-            borderColor: sidebarTab === 'tracks' ? 'var(--accent)' : undefined,
-            color: sidebarTab === 'tracks' ? 'var(--accent)' : undefined,
-          }}
-          onClick={() => {
-            setIsCreating(false);
-            setSidebarTab('tracks');
-          }}
-        >
-          {language === 'th' ? `ราง (${trackList.length})` : `Tracks (${trackList.length})`}
+          <Plus size={15} />
+          <span>{t.sidebar.newLine}</span>
         </button>
       </div>
 
-      {sidebarTab === 'tracks' && (
-        <div className="mp-line-list" style={{ padding: '0 12px 12px', gap: 8 }}>
-          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-            {language === 'th'
-              ? 'แก้หมุดที่รางกลางทีเดียว ทุกสายที่ผูกอยู่จะขยับตามอัตโนมัติ (ลบรางระบบจะเก็บหมุดเข้าสายเดิมให้ไม่หาย)'
-              : 'Editing a shared track updates every linked line automatically. Deleting a track safely bakes its geometry into linked lines.'}
-          </div>
-
-          {trackList.length === 0 ? (
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '8px 0' }}>
-              {language === 'th' ? 'ยังไม่มีรางกลาง — กดแปลงจากสายที่มีด้านล่างได้เลย' : 'No shared tracks yet — promote an existing line below.'}
-            </div>
-          ) : (
-            trackList.map((tr) => {
-              const linkedCount = lineList.filter((l) =>
-                l.trackRefs?.some((r) => r.trackId === tr.id)
-              ).length;
-              return (
-                <div
-                  key={tr.id}
-                  style={{
-                    border: '1px solid var(--border-subtle)',
-                    borderLeft: '3px solid var(--accent)',
-                    borderRadius: 4,
-                    padding: '8px 10px',
-                    background: 'var(--bg-surface)',
-                    display: 'grid',
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <ModeIcon mode={tr.mode} size={14} />
-                    <input
-                      type="text"
-                      className="mp-input"
-                      style={{ flex: 1, padding: '4px 8px', fontSize: 12 }}
-                      value={language === 'th' ? tr.nameTh : tr.nameEn}
-                      onChange={(e) =>
-                        updateTrack(
-                          tr.id,
-                          language === 'th' ? { nameTh: e.target.value } : { nameEn: e.target.value }
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="mp-icon-btn is-danger"
-                      title={
-                        language === 'th'
-                          ? 'ลบราง (แปลงหมุดเก็บเข้าสายเดิมอัตโนมัติ)'
-                          : 'Delete track (bakes geometry into linked lines)'
-                      }
-                      onClick={() => deleteTrack(tr.id)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                    <span>
-                      {language === 'th' ? `${tr.segments.length} ช่วง` : `${tr.segments.length} segs`}
-                    </span>
-                    <span>
-                      {language === 'th' ? `ผูกอยู่ ${linkedCount} สาย` : `${linkedCount} linked`}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
-          )}
-
-          {lineList.some((l) => l.segments.length > 0 && !l.trackRefs?.length) && (
-            <div style={{ marginTop: 6, display: 'grid', gap: 6 }}>
-              <span className="mp-label">
-                {language === 'th' ? 'แปลงสายเดิมเป็นรางกลาง' : 'Promote existing line'}
-              </span>
-              {lineList
-                .filter((l) => l.segments.length > 0 && !l.trackRefs?.length)
-                .map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="mp-btn-ghost"
-                    style={{ justifyContent: 'space-between', fontSize: 12, padding: '6px 10px' }}
-                    onClick={() => promoteLineToTrack(l.id)}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          background: l.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {(language === 'th' ? l.nameTh : l.nameEn) || l.code || l.id}
-                      </span>
-                    </span>
-                    <span style={{ color: 'var(--accent)', fontWeight: 600, flexShrink: 0 }}>
-                      {language === 'th' ? '+ แปลงเป็นราง' : '+ Promote'}
-                    </span>
-                  </button>
-                ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {sidebarTab === 'lines' && (
-      <>
       <div className="mp-filter-bar">
         <span className="mp-label">{t.sidebar.filterTitle}</span>
         <div className="mp-mode-grid">
@@ -713,8 +559,6 @@ export function LineSidebar() {
             <span>{t.sidebar.clearAll}</span>
           </button>
         </div>
-      )}
-      </>
       )}
     </aside>
   );

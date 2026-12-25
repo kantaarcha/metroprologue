@@ -2209,38 +2209,8 @@ export const useTransitStore = create<TransitState>()(
             } else if (sliceEndId === headId) {
               nextSegments = [...slice, ...realExisting];
             } else {
-              const tailSt = s.stations[tailId];
-              const headSt = s.stations[headId];
-              const sStartSt = s.stations[sliceStartId];
-              const sEndSt = s.stations[sliceEndId];
-              const dTail =
-                tailSt && sStartSt
-                  ? haversineDistanceKm(tailSt.coordinates, sStartSt.coordinates)
-                  : Number.POSITIVE_INFINITY;
-              const dHead =
-                headSt && sEndSt
-                  ? haversineDistanceKm(headSt.coordinates, sEndSt.coordinates)
-                  : Number.POSITIVE_INFINITY;
-
-              if (dHead < dTail) {
-                const connector: RouteSegment = {
-                  id: createId('seg'),
-                  fromStationId: sliceEndId,
-                  toStationId: headId,
-                  waypoints: [],
-                  grade: s.defaultGrade,
-                };
-                nextSegments = [...slice, connector, ...realExisting];
-              } else {
-                const connector: RouteSegment = {
-                  id: createId('seg'),
-                  fromStationId: tailId,
-                  toStationId: sliceStartId,
-                  waypoints: [],
-                  grade: s.defaultGrade,
-                };
-                nextSegments = [...realExisting, connector, ...slice];
-              }
+              // Strictly append only the copied A–B slice without creating a loopback connector
+              nextSegments = [...realExisting, ...slice];
             }
           }
 
