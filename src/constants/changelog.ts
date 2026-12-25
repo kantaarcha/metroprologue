@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.29.2';
-export const CURRENT_PATCH = 'PATCH 29C';
+export const APP_VERSION = 'v0.29.3';
+export const CURRENT_PATCH = 'PATCH 29D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 29D',
+    version: 'v0.29.3',
+    titleTh: 'แก้รหัสสถานีในหน้า Following Card ให้แสดงตรงกับสายที่กำลังติดตาม',
+    titleEn: 'Show per-line station code inside VehicleFollowCard',
+    notesTh: [
+      'เปลี่ยนป้ายรหัสสถานีใน VehicleFollowCard มาใช้ getStationCodeForLine(station, line.id) เพื่อให้ขบวนสายสีม่วงแสดง PP16 แทน BL10',
+    ],
+    notesEn: [
+      'Updated VehicleFollowCard station code badge to use getStationCodeForLine(station, line.id) so Purple Line trains show PP16 instead of BL10',
+    ],
+  },
   {
     patch: 'PATCH 29C',
     version: 'v0.29.2',

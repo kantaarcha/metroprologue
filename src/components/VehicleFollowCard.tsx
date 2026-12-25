@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesPassingStation,
+  getStationCodeForLine,
   useTransitStore,
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
@@ -34,7 +35,13 @@ export function VehicleFollowCard() {
   const getStName = (id?: string) => {
     const st = id ? stations[id] : undefined;
     if (!st) return '—';
-    return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || st.code || '—';
+    return (
+      (language === 'th' ? st.nameTh : st.nameEn) ||
+      st.nameTh ||
+      st.nameEn ||
+      getStationCodeForLine(st, line.id) ||
+      '—'
+    );
   };
 
   // Inserts <wbr /> strictly at real Thai word boundaries (respects manual | breaks)
@@ -435,12 +442,12 @@ export function VehicleFollowCard() {
             </span>
           </div>
           <div className="mp-wf-fc-station-main">
-            {atStationObj?.code && (
+            {atStationObj && getStationCodeForLine(atStationObj, line.id) && (
               <span
                 className="mp-wf-fc-st-code"
                 style={{ backgroundColor: headerStyle.backgroundColor, color: headerStyle.color }}
               >
-                {atStationObj.code}
+                {getStationCodeForLine(atStationObj, line.id)}
               </span>
             )}
             <strong className="mp-wf-fc-st-name">{renderWrappedName(atStationName)}</strong>
