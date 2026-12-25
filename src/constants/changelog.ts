@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.35.1';
-export const CURRENT_PATCH = 'PATCH 35B';
+export const APP_VERSION = 'v0.35.2';
+export const CURRENT_PATCH = 'PATCH 35C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 35C',
+    version: 'v0.35.2',
+    titleTh: 'Following Card รถไฟฟ้าข้ามสถานีที่ “ผ่านไม่จอด” แสดงเฉพาะสถานีที่จอดจริง (คงไว้เฉพาะโหมดรถไฟ)',
+    titleEn: 'Hide pass-through stations from non-train Following Card (kept on train sleeper-cabin mode)',
+    notesTh: [
+      'ในโหมดรถไฟฟ้า (BTS/MRT/ARL/Tram) จะข้ามสถานีที่ตั้งค่าไม่จอดทั้งช่อง “ออกจาก” และ “สถานีต่อไป” พร้อมคำนวณ ETA และจุดเชื่อมต่อให้ตรงกับสถานีที่จอดจริงถัดไป ไม่ขึ้น “กำลังผ่าน (ไม่จอด)”',
+      'โหมดรถไฟ (จอ LCD ตู้นอน) ยังคงแสดงทั้งสถานีที่ผ่านไม่จอด `(ผ่าน)` และสถานีที่จอดจริงครบเหมือนเดิม',
+    ],
+    notesEn: [
+      'Non-train Following Card now skips pass-through stations for FROM, NEXT STATION, ETA, and transfers — no longer showing "PASSING"',
+      'Train sleeper-cabin LCD mode keeps displaying both passed/skipped stations and stopping stations',
+    ],
+  },
   {
     patch: 'PATCH 35B',
     version: 'v0.35.1',

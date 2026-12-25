@@ -368,11 +368,22 @@ export function VehicleFollowCard() {
   const atStationId = atStationIdx >= 0 ? orderedIds[atStationIdx] : undefined;
   const atStationObj = atStationId ? stations[atStationId] : undefined;
   const atStationName = getStName(atStationId);
-  const prevIdx = Math.max(0, Math.min(passedCount, Math.max(0, nextIdx - 1)));
-  const prevStationId = orderedIds[prevIdx];
+  // PATCH 35C: Non-train modes (BTS/MRT/ARL/Tram/etc.) NEVER show pass-through/skipped stations
+  // as "FROM", "THIS STATION", or "NEXT STATION" — only real stopping stations.
+  let prevStopIdx = Math.max(0, Math.min(passedCount, Math.max(0, stopCount - 1)));
+  while (prevStopIdx > 0 && isSkipped(orderedIds[prevStopIdx])) {
+    prevStopIdx--;
+  }
+  let nextStopIdx = nextIdx;
+  while (nextStopIdx < stopCount - 1 && isSkipped(orderedIds[nextStopIdx])) {
+    nextStopIdx++;
+  }
+  const prevStationId = orderedIds[prevStopIdx];
   const prevStationName = getStName(prevStationId);
+  const nextStopId = orderedIds[nextStopIdx];
+  const nextStopLabel = getStName(nextStopId);
   const isAtStation = Boolean(atStationId && !isSkipped(atStationId));
-  const activeTransfers = getInterchangeItems(isAtStation ? atStationId : nextId);
+  const activeTransfers = getInterchangeItems(isAtStation ? atStationId : nextStopId);
   const headerStyle = getLineBadgeStyle(line.color);
 
   // Real ETA synced with clockMinutes & computeStationOffsetMin
@@ -383,7 +394,7 @@ export function VehicleFollowCard() {
     orderedIds,
     profile
   );
-  const nextFrac = dirFracs[nextIdx] ?? clampedU;
+  const nextFrac = dirFracs[nextStopIdx] ?? clampedU;
   const nextEtaMin = Math.max(0, Math.round((nextFrac - clampedU) * totalTravelMin));
   const destEtaMin = Math.max(0, Math.round((1 - clampedU) * totalTravelMin));
   const nextEtaClock = formatClockHHMM(clockMinutes + nextEtaMin);
@@ -391,7 +402,7 @@ export function VehicleFollowCard() {
 
   const isOriginStation = isAtStation && atStationIdx === 0;
   const isTerminusStation = isAtStation && atStationIdx === stopCount - 1;
-  const nextIsTerminus = nextIdx === stopCount - 1;
+  const nextIsTerminus = nextStopIdx === stopCount - 1;
 
   // Authentic Wayfinding Transfer Ledger (zero nested boxes — pure transit signage rows)
   const renderTransferStrip = (items: ReturnType<typeof getInterchangeItems>) => {
@@ -518,7 +529,7 @@ export function VehicleFollowCard() {
                   : language === 'th'
                     ? 'สถานีต่อไป'
                     : 'Next station'}
-                : <strong>{renderWrappedName(nextIdLabel)}</strong>
+                : <strong>{renderWrappedName(nextStopLabel)}</strong>
               </span>
               <span className="mp-wf-fc-eta">
                 ({nextEtaClock}
@@ -536,7 +547,7 @@ export function VehicleFollowCard() {
         <div className="mp-wf-fc-transit">
           <div className="mp-wf-fc-col is-from">
             <span className="mp-wf-fc-kicker is-muted">
-              {prevIdx === 0
+              {prevStopIdx === 0
                 ? language === 'th'
                   ? 'ต้นทาง'
                   : 'ORIGIN'
@@ -571,31 +582,25 @@ export function VehicleFollowCard() {
 
           <div className="mp-wf-fc-col is-to">
             <span className="mp-wf-fc-kicker is-signal">
-              {nextIsPass
+              {nextIsTerminus
                 ? language === 'th'
-                  ? 'กำลังผ่าน (ไม่จอด)'
-                  : 'PASSING'
-                : nextIsTerminus
-                  ? language === 'th'
-                    ? 'สถานีปลายทาง'
-                    : 'TERMINUS'
-                  : language === 'th'
-                    ? 'สถานีต่อไป'
-                    : 'NEXT STATION'}
+                  ? 'สถานีปลายทาง'
+                  : 'TERMINUS'
+                : language === 'th'
+                  ? 'สถานีต่อไป'
+                  : 'NEXT STATION'}
             </span>
-            <strong className="mp-wf-fc-stop-name is-next">{renderWrappedName(nextIdLabel)}</strong>
-            {!nextIsPass && (
-              <span className="mp-wf-fc-eta is-next">
-                {language === 'th' ? 'ถึง' : 'ETA'} {nextEtaClock}
-                {nextEtaMin > 0
-                  ? language === 'th'
-                    ? ` · อีก ${nextEtaMin} นาที`
-                    : ` · ${nextEtaMin} min`
-                  : language === 'th'
-                    ? ' · กำลังถึง'
-                    : ' · Arriving'}
-              </span>
-            )}
+            <strong className="mp-wf-fc-stop-name is-next">{renderWrappedName(nextStopLabel)}</strong>
+            <span className="mp-wf-fc-eta is-next">
+              {language === 'th' ? 'ถึง' : 'ETA'} {nextEtaClock}
+              {nextEtaMin > 0
+                ? language === 'th'
+                  ? ` · อีก ${nextEtaMin} นาที`
+                  : ` · ${nextEtaMin} min`
+                : language === 'th'
+                  ? ' · กำลังถึง'
+                  : ' · Arriving'}
+            </span>
           </div>
         </div>
       )}
