@@ -857,11 +857,19 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #94a3b8;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.72);
+  border-bottom: 1px solid #1e293b;
+  background: #0b1220;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
+}
+
+.mp-vtts-cols .is-center {
+  text-align: center;
+}
+
+.mp-vtts-cols .is-right {
+  text-align: right;
 }
 
 .mp-vtts-row {
@@ -916,11 +924,11 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #94a3b8;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.72);
+  border-bottom: 1px solid #1e293b;
+  background: #0b1220;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
 }
 
 .mp-tts-cols .is-center,

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.40.0';
-export const CURRENT_PATCH = 'PATCH 40A';
+export const APP_VERSION = 'v0.40.1';
+export const CURRENT_PATCH = 'PATCH 40B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 40B',
+    version: 'v0.40.1',
+    titleTh: 'ทำให้หัวข้อตาราง TTS คันรถทึบ (Sticky) และจัดกึ่งกลางให้ตรงคอลัมน์แนวตั้ง',
+    titleEn: 'Solid opaque sticky headers & centered column alignment in Vehicle TTS table',
+    notesTh: [
+      'เปลี่ยนพื้นหลังหัวคอลัมน์ .mp-vtts-cols และ .mp-tts-cols เป็นสีทึบ #0b1220 (z-index: 4) ไม่ให้แถวข้อมูลทะลุตอนเลื่อน scroll',
+      'เพิ่มกฎ .mp-vtts-cols .is-center / .is-right ที่ขาดไป ทำให้หัวข้อ #, ถึง, ออก, จอด, เทียบเวลา และสถานะ ตรงแนวตั้งเป๊ะกับแถวด้านล่าง',
+    ],
+    notesEn: [
+      'Changed .mp-vtts-cols and .mp-tts-cols background to solid #0b1220 (z-index: 4) so scrolling rows never bleed through sticky headers',
+      'Added missing .mp-vtts-cols .is-center / .is-right rules so every column header aligns straight over its cells',
+    ],
+  },
   {
     patch: 'PATCH 40A',
     version: 'v0.40.0',
