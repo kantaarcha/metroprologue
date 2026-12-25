@@ -93,6 +93,22 @@ export interface ScheduledTrip {
   arriveTime: string;
 }
 
+export interface TransitTrack {
+  id: string;
+  nameTh: string;
+  nameEn: string;
+  mode: TransitMode;
+  segments: RouteSegment[];
+}
+
+export interface LineTrackRef {
+  trackId: string;
+  /** Optional start station ID within this track (defaults to track origin) */
+  fromStationId?: string;
+  /** Optional end station ID within this track (defaults to track terminus) */
+  toStationId?: string;
+}
+
 export interface TransitLine {
   id: string;
   code: string;
@@ -112,6 +128,10 @@ export interface TransitLine {
   lineStyle?: LineStyle;
   /** Optional user-defined origin departure -> destination arrival trips (primarily for train lines) */
   customTrips?: ScheduledTrip[];
+  /** Optional live-linked shared track corridor chain (PATCH 23A) */
+  trackRefs?: LineTrackRef[];
+  /** Optional stations along the line that this service passes through without stopping (PATCH 23B) */
+  skippedStationIds?: string[];
   segments: RouteSegment[];
   visible: boolean;
 }
@@ -132,6 +152,7 @@ export interface TransitProjectData {
   schemaVersion: 1;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
+  tracks?: Record<string, TransitTrack>;
   transfers?: StationTransferLink[];
 }
 

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.22.4';
-export const CURRENT_PATCH = 'PATCH 22E';
+export const APP_VERSION = 'v0.23.0';
+export const CURRENT_PATCH = 'PATCH 23A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23A',
+    version: 'v0.23.0',
+    titleTh: 'ระบบ “รางกลาง (Shared Track Corridor)” แยกจากสายเดินรถ + วาดเส้นขนานอัตโนมัติ',
+    titleEn: 'Shared Track Corridors decoupled from Lines + automatic parallel lane offset',
+    notesTh: [
+      'เพิ่มชั้นข้อมูล TransitTrack และ LineTrackRef รองรับทุกโหมด (รถไฟ/รถไฟฟ้า/รถราง/รถเมล์/เรือ) โดยไม่กระทบเซฟเดิมหรือ Cloud Sync',
+      'เพิ่มแท็บ “ราง” ในแถบซ้าย และบล็อก “รางกลางที่ใช้ร่วม” ในแท็บขวา: แปลงสายเดิมเป็นรางกลางได้ในคลิกเดียว, ต่อหลายรางต่อเนื่องกันได้ (รองรับย้อนทิศทาง), และแก้หมุดทีเดียวทุกสายที่ผูกอยู่ขยับตามสด',
+      'ถ้าลบรางกลางที่มีสายใช้งานอยู่ ระบบจะ Detach/Bake หมุดเก็บเข้าแต่ละสายอัตโนมัติ ไม่มีสายหายหรือพัง',
+      'วาดเส้นขนานแยกสีอัตโนมัติเมื่อมีหลายสายวิ่งทับรางเดียวกันบนแผนที่',
+    ],
+    notesEn: [
+      'Added TransitTrack and LineTrackRef model across all modes with full backward compatibility for existing saves & Cloud Sync',
+      'Added Tracks tab in Left Sidebar and Shared Track controls in Route Inspector: 1-click promote line to track, multi-track chaining (forward & reverse), and live waypoint sync across linked lines',
+      'Safe Delete Track automatically detaches/bakes geometry into linked lines so no line is ever lost',
+      'Automatic parallel lane offsetting when multiple visible lines share the same physical segment',
+    ],
+  },
   {
     patch: 'PATCH 22E',
     version: 'v0.22.4',

@@ -6,6 +6,7 @@ import {
   type DoorSide,
   type Language,
   type LineStyle,
+  type LineTrackRef,
   type LngLat,
   type MapStyle,
   type MapTheme,
@@ -18,12 +19,14 @@ import {
   type TransferLinkType,
   type TransitLine,
   type TransitMode,
+  type TransitTrack,
 } from '../types/transit';
 import { sfx } from '../utils/sound';
 import {
   haversineDistanceKm,
   pointToPolylineDistanceKm,
 } from '../utils/geometry';
+import { resolveChainedTrackSegments } from '../utils/tracks';
 import type { AppearancePresetId } from '../constants/appearance';
 
 function createId(prefix: string): string {
@@ -120,6 +123,7 @@ interface TransitState {
   customSystems: Partial<Record<TransitMode, string[]>>;
   stations: Record<string, Station>;
   lines: Record<string, TransitLine>;
+  tracks: Record<string, TransitTrack>;
   transfers: StationTransferLink[];
 
   // History (ephemeral, not persisted)
@@ -258,6 +262,16 @@ interface TransitState {
   removeTransferWaypoint: (transferId: string, waypointIndex: number) => void;
 
   // Reset & Import
+  // Shared Track Corridor Actions (PATCH 23A)
+  promoteLineToTrack: (lineId: string, nameTh?: string, nameEn?: string) => string | null;
+  createTrack: (input: { nameTh: string; nameEn: string; mode: TransitMode }) => string;
+  updateTrack: (
+    trackId: string,
+    patch: Partial<Pick<TransitTrack, 'nameTh' | 'nameEn' | 'mode'>>
+  ) => void;
+  deleteTrack: (trackId: string) => void;
+  setLineTrackRefs: (lineId: string, trackRefs: LineTrackRef[]) => void;
+
   importProjectData: (raw: unknown) => boolean;
   clearAll: () => void;
 }
@@ -552,6 +566,7 @@ export const useTransitStore = create<TransitState>()(
       customSystems: {},
       stations: {},
       lines: {},
+      tracks: {},
       transfers: [],
       past: [],
       future: [],
@@ -1592,19 +1607,71 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           const line = s.lines[lineId];
           if (!line) return s;
+          let editedSeg: RouteSegment | null = null;
           const segments = line.segments.map((seg) => {
             if (seg.id !== segmentId) return seg;
             if (!seg.waypoints[waypointIndex]) return seg;
             const waypoints = [...seg.waypoints];
             waypoints[waypointIndex] = coordinates;
-            return { ...seg, waypoints };
+            editedSeg = { ...seg, waypoints };
+            return editedSeg;
           });
-          return {
-            lines: {
-              ...s.lines,
-              [lineId]: { ...line, segments },
-            },
+          if (!editedSeg || !line.trackRefs || line.trackRefs.length === 0) {
+            return {
+              lines: {
+                ...s.lines,
+                [lineId]: { ...line, segments },
+              },
+            };
+          }
+          const targetSeg = editedSeg as RouteSegment;
+          const touchedTrackIds = new Set<string>();
+          const nextTracks = { ...s.tracks };
+          line.trackRefs.forEach((ref) => {
+            const tr = nextTracks[ref.trackId];
+            if (!tr) return;
+            let changed = false;
+            const nextSegs = tr.segments.map((ts) => {
+              if (
+                ts.fromStationId === targetSeg.fromStationId &&
+                ts.toStationId === targetSeg.toStationId
+              ) {
+                changed = true;
+                return { ...ts, waypoints: targetSeg.waypoints.map((w) => [w[0], w[1]] as LngLat) };
+              }
+              if (
+                ts.fromStationId === targetSeg.toStationId &&
+                ts.toStationId === targetSeg.fromStationId
+              ) {
+                changed = true;
+                return {
+                  ...ts,
+                  waypoints: [...targetSeg.waypoints].reverse().map((w) => [w[0], w[1]] as LngLat),
+                };
+              }
+              return ts;
+            });
+            if (changed) {
+              nextTracks[ref.trackId] = { ...tr, segments: nextSegs };
+              touchedTrackIds.add(ref.trackId);
+            }
+          });
+          const nextLines: Record<string, TransitLine> = {
+            ...s.lines,
+            [lineId]: { ...line, segments },
           };
+          if (touchedTrackIds.size > 0) {
+            Object.values(s.lines).forEach((other) => {
+              if (other.id === lineId || !other.trackRefs?.length) return;
+              if (other.trackRefs.some((r) => touchedTrackIds.has(r.trackId))) {
+                nextLines[other.id] = {
+                  ...other,
+                  segments: resolveChainedTrackSegments(nextTracks, other.trackRefs, other.id),
+                };
+              }
+            });
+          }
+          return { tracks: nextTracks, lines: nextLines };
         });
       },
 
@@ -1613,18 +1680,67 @@ export const useTransitStore = create<TransitState>()(
           const line = s.lines[lineId];
           if (!line) return s;
           if (s.soundEnabled) sfx.delete();
+          let editedSeg: RouteSegment | null = null;
           const segments = line.segments.map((seg) => {
             if (seg.id !== segmentId) return seg;
             const waypoints = seg.waypoints.filter((_, idx) => idx !== waypointIndex);
-            return { ...seg, waypoints };
+            editedSeg = { ...seg, waypoints };
+            return editedSeg;
           });
+          const nextLines: Record<string, TransitLine> = {
+            ...s.lines,
+            [lineId]: { ...line, segments },
+          };
+          const nextTracks = { ...s.tracks };
+          if (editedSeg && line.trackRefs?.length) {
+            const targetSeg = editedSeg as RouteSegment;
+            const touchedTrackIds = new Set<string>();
+            line.trackRefs.forEach((ref) => {
+              const tr = nextTracks[ref.trackId];
+              if (!tr) return;
+              let changed = false;
+              const nextSegs = tr.segments.map((ts) => {
+                if (
+                  ts.fromStationId === targetSeg.fromStationId &&
+                  ts.toStationId === targetSeg.toStationId
+                ) {
+                  changed = true;
+                  return { ...ts, waypoints: targetSeg.waypoints.map((w) => [w[0], w[1]] as LngLat) };
+                }
+                if (
+                  ts.fromStationId === targetSeg.toStationId &&
+                  ts.toStationId === targetSeg.fromStationId
+                ) {
+                  changed = true;
+                  return {
+                    ...ts,
+                    waypoints: [...targetSeg.waypoints].reverse().map((w) => [w[0], w[1]] as LngLat),
+                  };
+                }
+                return ts;
+              });
+              if (changed) {
+                nextTracks[ref.trackId] = { ...tr, segments: nextSegs };
+                touchedTrackIds.add(ref.trackId);
+              }
+            });
+            if (touchedTrackIds.size > 0) {
+              Object.values(s.lines).forEach((other) => {
+                if (other.id === lineId || !other.trackRefs?.length) return;
+                if (other.trackRefs.some((r) => touchedTrackIds.has(r.trackId))) {
+                  nextLines[other.id] = {
+                    ...other,
+                    segments: resolveChainedTrackSegments(nextTracks, other.trackRefs, other.id),
+                  };
+                }
+              });
+            }
+          }
           return {
-            past: pushPast(s.past, s.stations, s.lines),
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
             future: [],
-            lines: {
-              ...s.lines,
-              [lineId]: { ...line, segments },
-            },
+            tracks: nextTracks,
+            lines: nextLines,
           };
         });
       },
@@ -1682,6 +1798,132 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
+      promoteLineToTrack: (lineId, nameTh, nameEn) => {
+        const state = useTransitStore.getState();
+        const line = state.lines[lineId];
+        if (!line || line.segments.filter((s) => s.fromStationId !== s.toStationId).length === 0) {
+          return null;
+        }
+        const trackId = createId('track');
+        const track: TransitTrack = {
+          id: trackId,
+          nameTh: nameTh?.trim() || line.nameTh || line.code || 'รางกลาง',
+          nameEn: nameEn?.trim() || line.nameEn || line.code || 'Track Corridor',
+          mode: line.mode,
+          segments: structuredClone(line.segments.filter((s) => s.fromStationId !== s.toStationId)),
+        };
+        set((s) => {
+          if (s.soundEnabled) sfx.interchange();
+          const curLine = s.lines[lineId];
+          if (!curLine) return s;
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            tracks: { ...s.tracks, [trackId]: track },
+            lines: {
+              ...s.lines,
+              [lineId]: { ...curLine, trackRefs: [{ trackId }] },
+            },
+          };
+        });
+        return trackId;
+      },
+
+      createTrack: (input) => {
+        const id = createId('track');
+        const track: TransitTrack = {
+          id,
+          nameTh: input.nameTh.trim() || 'รางใหม่',
+          nameEn: input.nameEn.trim() || 'New Track',
+          mode: input.mode,
+          segments: [],
+        };
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            tracks: { ...s.tracks, [id]: track },
+          };
+        });
+        return id;
+      },
+
+      updateTrack: (trackId, patch) => {
+        set((s) => {
+          const existing = s.tracks[trackId];
+          if (!existing) return s;
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            tracks: { ...s.tracks, [trackId]: { ...existing, ...patch } },
+          };
+        });
+      },
+
+      deleteTrack: (trackId) => {
+        set((s) => {
+          const existing = s.tracks[trackId];
+          if (!existing) return s;
+          if (s.soundEnabled) sfx.delete();
+          // Detach/Bake current resolved segments into every line using this track so no line is ever lost
+          const nextLines: Record<string, TransitLine> = {};
+          Object.values(s.lines).forEach((line) => {
+            if (!line.trackRefs?.some((r) => r.trackId === trackId)) {
+              nextLines[line.id] = line;
+              return;
+            }
+            const remainingRefs = line.trackRefs.filter((r) => r.trackId !== trackId);
+            nextLines[line.id] = {
+              ...line,
+              trackRefs: remainingRefs.length > 0 ? remainingRefs : undefined,
+              // Keep baked segments intact!
+              segments: structuredClone(line.segments),
+            };
+          });
+          const nextTracks = { ...s.tracks };
+          delete nextTracks[trackId];
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            tracks: nextTracks,
+            lines: nextLines,
+          };
+        });
+      },
+
+      setLineTrackRefs: (lineId, trackRefs) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          if (s.soundEnabled) sfx.toggle();
+          const cleaned = trackRefs.filter((r) => Boolean(s.tracks[r.trackId]));
+          if (cleaned.length === 0) {
+            return {
+              past: pushPast(s.past, s.stations, s.lines, s.transfers),
+              future: [],
+              lines: {
+                ...s.lines,
+                [lineId]: { ...line, trackRefs: undefined },
+              },
+            };
+          }
+          const resolvedSegments = resolveChainedTrackSegments(s.tracks, cleaned, lineId);
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                trackRefs: cleaned,
+                segments: resolvedSegments.length > 0 ? resolvedSegments : line.segments,
+              },
+            },
+          };
+        });
+      },
+
       importProjectData: (raw) => {
         if (!raw || typeof raw !== 'object') return false;
         const data = raw as Record<string, unknown>;
@@ -1696,6 +1938,10 @@ export const useTransitStore = create<TransitState>()(
         }
         const rawStations = data.stations as Record<string, Station>;
         const lines = data.lines as Record<string, TransitLine>;
+        const tracks =
+          data.tracks && typeof data.tracks === 'object'
+            ? (data.tracks as Record<string, TransitTrack>)
+            : {};
         const stations = pruneOrphanStations(rawStations, lines);
         const rawTransfers = Array.isArray(data.transfers)
           ? (data.transfers as StationTransferLink[])
@@ -1704,10 +1950,11 @@ export const useTransitStore = create<TransitState>()(
           (tr) => tr && stations[tr.stationAId] && stations[tr.stationBId]
         );
         set((s) => ({
-          past: pushPast(s.past, s.stations, s.lines),
+          past: pushPast(s.past, s.stations, s.lines, s.transfers),
           future: [],
           stations,
           lines,
+          tracks,
           transfers,
           activeLineId: Object.keys(lines)[0] ?? null,
           selectedStationId: null,
@@ -1718,10 +1965,11 @@ export const useTransitStore = create<TransitState>()(
 
       clearAll: () =>
         set((s) => ({
-          past: pushPast(s.past, s.stations, s.lines),
+          past: pushPast(s.past, s.stations, s.lines, s.transfers),
           future: [],
           stations: {},
           lines: {},
+          tracks: {},
           transfers: [],
           activeLineId: null,
           selectedStationId: null,
@@ -1732,6 +1980,9 @@ export const useTransitStore = create<TransitState>()(
       name: 'metroprologue_state_v1',
       onRehydrateStorage: () => (state) => {
         if (!state) return;
+        if (!state.tracks || typeof state.tracks !== 'object') {
+          state.tracks = {};
+        }
         const cleaned = pruneOrphanStations(state.stations, state.lines);
         if (Object.keys(cleaned).length !== Object.keys(state.stations).length) {
           state.stations = cleaned;
@@ -1769,6 +2020,7 @@ export const useTransitStore = create<TransitState>()(
         activeLineId: state.activeLineId,
         stations: state.stations,
         lines: state.lines,
+        tracks: state.tracks,
         transfers: state.transfers,
       }),
     }

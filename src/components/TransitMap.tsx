@@ -45,6 +45,7 @@ import {
   isServiceOperating,
   isStationOpenAt,
 } from '../utils/clock';
+import { getStationPairKey, offsetPolylineMeters } from '../utils/tracks';
 import { sfx } from '../utils/sound';
 import { ensureVehicleSprite } from '../utils/vehicleSprites';
 
@@ -130,9 +131,27 @@ function buildLinesGeoJSON(
   clockMinutes: number
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  const visibleLines = Object.values(lines).filter((l) => isLineShown(l, modeFilters));
 
-  Object.values(lines).forEach((line) => {
-    if (!isLineShown(line, modeFilters)) return;
+  // First pass: map canonical station pairs -> ordered line IDs sharing that physical segment
+  const pairLinesMap = new Map<string, string[]>();
+  visibleLines.forEach((line) => {
+    line.segments.forEach((seg) => {
+      if (seg.fromStationId === seg.toStationId) return;
+      if (!stations[seg.fromStationId] || !stations[seg.toStationId]) return;
+      const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
+      let list = pairLinesMap.get(pk);
+      if (!list) {
+        list = [];
+        pairLinesMap.set(pk, list);
+      }
+      if (!list.includes(line.id)) {
+        list.push(line.id);
+      }
+    });
+  });
+
+  visibleLines.forEach((line) => {
     const span = getActiveLineSpan(line, stations, clockMinutes);
     let realSegIdx = 0;
     line.segments.forEach((seg) => {
@@ -162,8 +181,17 @@ function buildLinesGeoJSON(
         ...seg.waypoints,
         toSt.coordinates,
       ];
-      const coords =
+      let coords =
         line.lineStyle === 'smooth' ? smoothPolyline(rawCoords, 10) : rawCoords;
+
+      const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
+      const sharing = pairLinesMap.get(pk);
+      if (sharing && sharing.length > 1) {
+        const slot = sharing.indexOf(line.id);
+        const dirSign = seg.fromStationId < seg.toStationId ? 1 : -1;
+        const offsetMeters = (slot - (sharing.length - 1) / 2) * 38 * dirSign;
+        coords = offsetPolylineMeters(coords, offsetMeters);
+      }
 
       features.push({
         type: 'Feature',

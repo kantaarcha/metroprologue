@@ -19,6 +19,7 @@ import {
   useTransitStore,
 } from '../store/useTransitStore';
 import { lineDistanceKm, polylineDistanceKm } from '../utils/geometry';
+import { getOrderedSegmentStationIds } from '../utils/tracks';
 import {
   formatDistanceValue,
   formatSpeed,
@@ -75,6 +76,9 @@ export function RouteInspector() {
   const updateLineVehicleCount = useTransitStore((s) => s.updateLineVehicleCount);
   const updateLineStyle = useTransitStore((s) => s.updateLineStyle);
   const openTimetable = useTransitStore((s) => s.openTimetable);
+  const tracks = useTransitStore((s) => s.tracks);
+  const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
+  const setLineTrackRefs = useTransitStore((s) => s.setLineTrackRefs);
 
   const [rangeFromId, setRangeFromId] = useState('');
   const [rangeToId, setRangeToId] = useState('');
@@ -84,6 +88,9 @@ export function RouteInspector() {
   const [tripLineId, setTripLineId] = useState('');
   const [tripFromId, setTripFromId] = useState('');
   const [tripToId, setTripToId] = useState('');
+  const [pickTrackId, setPickTrackId] = useState('');
+  const [pickFromStId, setPickFromStId] = useState('');
+  const [pickToStId, setPickToStId] = useState('');
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -560,6 +567,158 @@ export function RouteInspector() {
                 <Download size={14} />
                 <span>JSON</span>
               </button>
+            </div>
+
+            {/* PATCH 23A: Shared Track Corridor (live-linked multi-track chaining) */}
+            <div className="mp-control-block">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <span className="mp-label">
+                  {language === 'th' ? 'รางกลางที่ใช้ร่วม (Track)' : 'Shared Track Corridor'}
+                </span>
+                {activeLine.segments.length > 0 && !activeLine.trackRefs?.length && (
+                  <button
+                    type="button"
+                    className="mp-btn-ghost"
+                    style={{ fontSize: 11, padding: '3px 8px' }}
+                    onClick={() => promoteLineToTrack(activeLine.id)}
+                  >
+                    {language === 'th' ? '+ แปลงเป็นรางกลาง' : '+ Promote to Track'}
+                  </button>
+                )}
+              </div>
+
+              {activeLine.trackRefs && activeLine.trackRefs.length > 0 && (
+                <div style={{ display: 'grid', gap: 5, marginTop: 4 }}>
+                  {activeLine.trackRefs.map((ref, idx) => {
+                    const tr = tracks[ref.trackId];
+                    const label = tr
+                      ? language === 'th'
+                        ? tr.nameTh
+                        : tr.nameEn
+                      : ref.trackId;
+                    const fromName = ref.fromStationId
+                      ? (language === 'th'
+                          ? stations[ref.fromStationId]?.nameTh
+                          : stations[ref.fromStationId]?.nameEn) || ref.fromStationId
+                      : language === 'th'
+                        ? 'ต้นทาง'
+                        : 'Start';
+                    const toName = ref.toStationId
+                      ? (language === 'th'
+                          ? stations[ref.toStationId]?.nameTh
+                          : stations[ref.toStationId]?.nameEn) || ref.toStationId
+                      : language === 'th'
+                        ? 'ปลายทาง'
+                        : 'End';
+                    return (
+                      <div
+                        key={`${ref.trackId}_${idx}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 6,
+                          fontSize: 11.5,
+                          padding: '5px 8px',
+                          borderRadius: 8,
+                          border: '1px solid var(--border-subtle)',
+                          background: 'var(--bg-surface)',
+                        }}
+                      >
+                        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <strong>{idx + 1}. {label}</strong>{' '}
+                          <span style={{ color: 'var(--text-muted)' }}>({fromName} → {toName})</span>
+                        </span>
+                        <button
+                          type="button"
+                          className="mp-icon-btn is-danger"
+                          title={language === 'th' ? 'ถอดรางนี้ออกจากสาย' : 'Detach track'}
+                          onClick={() => {
+                            const next = (activeLine.trackRefs ?? []).filter((_, i) => i !== idx);
+                            setLineTrackRefs(activeLine.id, next);
+                          }}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {Object.keys(tracks).length > 0 && (() => {
+                const trackArr = Object.values(tracks);
+                const activePickId = pickTrackId && tracks[pickTrackId] ? pickTrackId : trackArr[0].id;
+                const pickedTrack = tracks[activePickId];
+                const trStIds = pickedTrack ? getOrderedSegmentStationIds(pickedTrack.segments) : [];
+                return (
+                  <div style={{ display: 'grid', gap: 5, marginTop: 6 }}>
+                    <select
+                      className="mp-select-input"
+                      value={activePickId}
+                      onChange={(e) => {
+                        setPickTrackId(e.target.value);
+                        setPickFromStId('');
+                        setPickToStId('');
+                      }}
+                    >
+                      {trackArr.map((tr) => (
+                        <option key={tr.id} value={tr.id}>
+                          {language === 'th' ? tr.nameTh : tr.nameEn}
+                        </option>
+                      ))}
+                    </select>
+                    {trStIds.length >= 2 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                        <select
+                          className="mp-select-input"
+                          value={pickFromStId}
+                          onChange={(e) => setPickFromStId(e.target.value)}
+                        >
+                          <option value="">{language === 'th' ? 'จากต้นราง' : 'From start'}</option>
+                          {trStIds.map((sid) => (
+                            <option key={sid} value={sid}>
+                              {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          className="mp-select-input"
+                          value={pickToStId}
+                          onChange={(e) => setPickToStId(e.target.value)}
+                        >
+                          <option value="">{language === 'th' ? 'ถึงปลายราง' : 'To end'}</option>
+                          {trStIds.map((sid) => (
+                            <option key={sid} value={sid}>
+                              {(language === 'th' ? stations[sid]?.nameTh : stations[sid]?.nameEn) || sid}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="mp-btn-ghost"
+                      style={{ justifyContent: 'center', fontSize: 12 }}
+                      onClick={() => {
+                        const existingRefs = activeLine.trackRefs ?? [];
+                        setLineTrackRefs(activeLine.id, [
+                          ...existingRefs,
+                          {
+                            trackId: activePickId,
+                            fromStationId: pickFromStId || undefined,
+                            toStationId: pickToStId || undefined,
+                          },
+                        ]);
+                        setPickFromStId('');
+                        setPickToStId('');
+                      }}
+                    >
+                      {language === 'th' ? '+ ต่อรางนี้เข้าสาย' : '+ Attach Track to Line'}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Full Editable Line Details */}
