@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.31.0';
-export const CURRENT_PATCH = 'PATCH 31A';
+export const APP_VERSION = 'v0.32.0';
+export const CURRENT_PATCH = 'PATCH 32A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 32A',
+    version: 'v0.32.0',
+    titleTh: 'มุมมองโทรศัพท์มือถือ (Mobile Companion View) พร้อมเผื่อ Safe Area / มุมมองเบลอและ Bottom Sheet',
+    titleEn: 'Mobile Companion View for phones with safe-area blur clearance, Bottom Sheets, and anti-ellipsis layout',
+    notesTh: [
+      'เปิดให้โทรศัพท์มือถือ (กว้าง <= 640px) ใช้งานแนวตั้งได้เต็มจอ 100dvh โดยยังคงบังคับแนวนอนเฉพาะ iPad / แท็บเล็ต',
+      'เผื่อพื้นที่ขอบบน–ล่าง (env safe-area-inset + 44px) กันแถบบนติดเบลอ Safari / Notch / Dynamic Island และไม่ให้องค์ประกอบทับซ้อนกัน',
+      'เพิ่มแถบเมนูด้านล่าง (สายรถ / ค้นหา / ข้อมูล / ซิงก์) พร้อม Bottom Sheet สำหรับการ์ดสถานี รายการสาย รายละเอียดสาย ป้ายไฟ LED และ Following Card โดยไม่ตัดข้อความเป็นจุด …',
+    ],
+    notesEn: [
+      'Unlocked portrait mode for phones (<= 640px) while keeping landscape-only guard for tablets/iPads',
+      'Added generous Safari blur & safe-area top/bottom clearance to prevent overlap with notches or status bars',
+      'Added MobileBottomNav dock (Lines / Search / Info / Sync) and non-overlapping Bottom Sheets with clean word wrapping and no ellipsis truncation',
+    ],
+  },
   {
     patch: 'PATCH 31A',
     version: 'v0.31.0',

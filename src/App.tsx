@@ -12,6 +12,7 @@ import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { SearchModal } from './components/SearchModal';
 import { VehicleFollowCard } from './components/VehicleFollowCard';
+import { MobileBottomNav, type MobileSheetMode } from './components/MobileBottomNav';
 import { CloudSyncModal, type CloudSyncState } from './components/CloudSyncModal';
 import { useFollowStore } from './store/useFollowStore';
 import { useTransitStore } from './store/useTransitStore';
@@ -36,6 +37,20 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncState>('idle');
+  const [mobileSheet, setMobileSheet] = useState<MobileSheetMode>('none');
+
+  const handleToggleMobileSheet = useCallback(
+    (mode: Exclude<MobileSheetMode, 'none'>) => {
+      setMobileSheet((prev) => {
+        const next = prev === mode ? 'none' : mode;
+        if (next === 'details' && !useTransitStore.getState().rightPanelOpen) {
+          useTransitStore.getState().toggleRightPanel();
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   const triggerMapResize = useCallback(() => {
     window.setTimeout(() => {
@@ -189,7 +204,9 @@ export function App() {
     <div
       className={`mp-app theme-${theme} ${isFullscreen ? 'is-fullscreen' : ''} ${
         isFullscreen && fullscreenLinesOpen ? 'has-fs-left-open' : ''
-      } ${isFullscreen && rightPanelOpen ? 'has-fs-right-open' : ''}`}
+      } ${isFullscreen && rightPanelOpen ? 'has-fs-right-open' : ''} ${
+        mobileSheet === 'lines' ? 'is-mobile-lines-open' : ''
+      } ${mobileSheet === 'details' ? 'is-mobile-details-open' : ''}`}
     >
       {!isFullscreen && (
         <TopBar
@@ -213,12 +230,27 @@ export function App() {
           <VehicleFollowCard />
           <StationCard />
         </div>
-        {(!isFullscreen || rightPanelOpen) && (
+        {(!isFullscreen || rightPanelOpen || mobileSheet === 'details') && (
           <div className={isFullscreen ? 'mp-fs-drawer is-right' : 'mp-panel-slot'}>
             <RouteInspector />
           </div>
         )}
       </main>
+      {!isFullscreen && (
+        <MobileBottomNav
+          activeSheet={mobileSheet}
+          onToggleSheet={handleToggleMobileSheet}
+          onOpenSearch={() => {
+            setMobileSheet('none');
+            setSearchOpen(true);
+          }}
+          onOpenCloudSync={() => {
+            setMobileSheet('none');
+            setCloudOpen(true);
+          }}
+          cloudSyncStatus={cloudSyncStatus}
+        />
+      )}
       <SettingsModal />
       <TimetableModal />
       <ChangelogModal />

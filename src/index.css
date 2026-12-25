@@ -6268,7 +6268,7 @@ button.mp-wf-pill:hover {
   display: none;
 }
 
-@media (pointer: coarse) and (orientation: portrait) {
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 641px) {
   .mp-rotate-guard {
     position: fixed;
     inset: 0;
@@ -6642,10 +6642,248 @@ button.mp-wf-pill:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* =====================================================================
+   PATCH 32A — Mobile Companion View (Phones <= 640px)
+   Safe-area blur clearance, non-overlapping Bottom Sheets, zero ellipsis
+   ===================================================================== */
+.mp-mobile-nav {
+  display: none;
+}
 
+@media (max-width: 640px) {
+  .mp-app {
+    --mp-mobile-safe-top: max(44px, env(safe-area-inset-top, 0px));
+    --mp-mobile-safe-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    --mp-mobile-nav-h: 58px;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
 
+  /* Compact top bar cleared below Safari blur / notch / Dynamic Island */
+  .mp-topbar {
+    height: auto;
+    min-height: 46px;
+    padding: var(--mp-mobile-safe-top) 8px 6px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    box-sizing: border-box;
+  }
 
+  .mp-topbar::-webkit-scrollbar {
+    display: none;
+  }
 
+  .mp-brand,
+  .mp-topbar-sync-label,
+  .mp-tool-group,
+  .mp-topbar-right .mp-panel-toggle-btn {
+    display: none !important;
+  }
 
+  .mp-topbar-center,
+  .mp-topbar-right {
+    gap: 4px;
+    flex-shrink: 0;
+  }
 
+  .mp-topbar button,
+  .mp-topbar .mp-icon-btn,
+  .mp-topbar .mp-clock-btn,
+  .mp-topbar .mp-topbar-sync-btn {
+    min-height: 34px;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
 
+  /* Full-screen map workspace on phone */
+  .mp-workspace {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .mp-center-stage {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Hide desktop sidebars by default; slide active one as a clean Bottom Sheet */
+  .mp-panel-slot {
+    display: none;
+  }
+
+  .mp-app.is-mobile-lines-open .mp-workspace > .mp-panel-slot:first-child,
+  .mp-app.is-mobile-details-open .mp-workspace > .mp-panel-slot:last-child {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom));
+    max-height: calc(100dvh - var(--mp-mobile-safe-top) - 118px - var(--mp-mobile-safe-bottom));
+    height: min(62dvh, calc(100dvh - var(--mp-mobile-safe-top) - 118px - var(--mp-mobile-safe-bottom)));
+    width: 100%;
+    z-index: 45;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22);
+    background: var(--bg-surface-solid);
+    overflow: hidden;
+  }
+
+  .mp-app.is-mobile-lines-open .mp-sidebar,
+  .mp-app.is-mobile-details-open .mp-inspector {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100%;
+    border-left: none;
+    border-right: none;
+  }
+
+  /* Mobile Bottom Navigation Dock */
+  .mp-mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    height: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom));
+    padding: 4px 6px var(--mp-mobile-safe-bottom);
+    background: var(--bg-surface-solid);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+  }
+
+  .mp-mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 46px;
+    padding: 2px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mp-mobile-nav-btn.is-active {
+    color: var(--accent, #2563eb);
+    background: color-mix(in srgb, var(--accent, #2563eb) 10%, transparent);
+  }
+
+  .mp-mobile-nav-btn.is-synced {
+    color: #16a34a;
+  }
+
+  /* Station Card as non-overlapping Bottom Sheet */
+  .mp-station-card {
+    position: fixed !important;
+    top: auto !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom) + 8px) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - var(--mp-mobile-safe-top) - 132px - var(--mp-mobile-safe-bottom)) !important;
+    border-radius: 14px !important;
+    z-index: 48 !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Following Card docked cleanly below top bar blur zone */
+  .mp-follow-card {
+    position: fixed !important;
+    top: calc(var(--mp-mobile-safe-top) + 52px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    z-index: 42 !important;
+    max-height: 36dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mp-follow-train-strip {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  .mp-follow-passed {
+    grid-column: 1 / -1;
+  }
+
+  /* LED Departure Board fits cleanly inside mobile viewport with safe-area padding */
+  .mp-modal-backdrop {
+    padding: var(--mp-mobile-safe-top) 6px calc(var(--mp-mobile-safe-bottom) + 6px);
+    align-items: flex-start;
+  }
+
+  .mp-pid-board {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - var(--mp-mobile-safe-top) - var(--mp-mobile-safe-bottom) - 12px);
+    border-radius: 12px;
+  }
+
+  .mp-pid-cols,
+  .mp-pid-row {
+    grid-template-columns: 50px 1fr 1fr 38px 72px;
+    gap: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 11px;
+  }
+
+  /* Hide cluttered desktop overlays on compact portrait phone */
+  .mp-legend,
+  .mp-multiselect-bar {
+    display: none !important;
+  }
+
+  /* Anti-ellipsis: let station/line names wrap cleanly at word boundaries */
+  .mp-station-card *,
+  .mp-follow-card *,
+  .mp-pid-board *,
+  .mp-sidebar *,
+  .mp-inspector * {
+    text-overflow: clip;
+  }
+
+  .mp-st-sign-title,
+  .mp-st-sign-sub,
+  .mp-st-dir-name,
+  .mp-st-two-line-name,
+  .mp-wf-fc-st-name,
+  .mp-follow-next-name,
+  .mp-follow-dest-name,
+  .mp-pid-dest,
+  .mp-pid-line-label,
+  .mp-pid-station-name {
+    white-space: normal !important;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+}
