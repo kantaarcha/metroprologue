@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.33.1';
-export const CURRENT_PATCH = 'PATCH 33B';
+export const APP_VERSION = 'v0.34.0';
+export const CURRENT_PATCH = 'PATCH 34A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 34A',
+    version: 'v0.34.0',
+    titleTh: 'แก้บั๊กคัดลอกช่วงทางกลับด้าน–ต่อปลายใกล้สุด (กันรถลอย) และซ่อนสถานีผ่านไม่จอดในแผนผังยาว',
+    titleEn: 'Fix 4-way endpoint orientation on segment copy (no flying trains) and hide skipped stops in vertical diagram',
+    notesTh: [
+      'แก้ copySegmentSliceFromLine ให้รองรับการเชื่อมทั้ง 4 ทิศทาง (หัว/ท้าย × ไปหน้า/ย้อนกลับ) เช่น มี “กรุงเทพอภิวัฒน์–สุวรรณภูมิ” แล้วคัดลอก “กรุงเทพอภิวัฒน์–ดอนเมือง” จะกลับด้านเป็น “ดอนเมือง–กรุงเทพอภิวัฒน์–สุวรรณภูมิ” ต่อเนื่องทันที ไม่มีรถลอย/วาร์ปข้ามเส้น',
+      'กรณีไม่มีสถานีร่วมกันเลย จะเลือกต่อเข้ากับหัวหรือท้ายสายที่อยู่ใกล้ที่สุดพร้อมหมุนทิศทางให้ตรงกันอัตโนมัติ',
+      'แผนผังรถไฟฟ้ายาว (RouteInspector) ซ่อนสถานีที่ตั้งค่า “วิ่งผ่านไม่จอด” ออก แสดงเฉพาะสถานีที่จอดจริง และไม่แสดงสายที่ผ่านไม่จอดเป็นป้ายเชื่อม',
+    ],
+    notesEn: [
+      'copySegmentSliceFromLine now matches all 4 head/tail × forward/reverse orientations so copied slices attach continuously (e.g. KTA→DMK prepends as DMK→KTA→BKK instead of appending after Suvarnabhumi)',
+      'When endpoints do not match, chooses the closest end and orientation automatically',
+      'Vertical line diagram in RouteInspector now hides pass-through (skipped) stations and excludes pass-through lines from transfer badges',
+    ],
+  },
   {
     patch: 'PATCH 33B',
     version: 'v0.33.1',

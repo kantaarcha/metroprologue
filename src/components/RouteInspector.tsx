@@ -266,21 +266,33 @@ export function RouteInspector() {
             )}
 
             <div className="mp-vline-list">
-              {orderedIds.map((sid, idx) => {
+              {(() => {
+                const skippedSet = new Set(line.skippedStationIds ?? []);
+                const visibleStops = orderedIds
+                  .map((sid, origIdx) => ({ sid, origIdx }))
+                  .filter(
+                    ({ sid, origIdx }) =>
+                      origIdx === 0 || origIdx === orderedIds.length - 1 || !skippedSet.has(sid)
+                  );
+                return visibleStops.map(({ sid, origIdx }, idx) => {
                 const st = stations[sid];
                 if (!st) return null;
                 const isFirst = idx === 0;
-                const isLast = idx === orderedIds.length - 1;
+                const isLast = idx === visibleStops.length - 1;
                 const passing = getLinesPassingStation(lines, sid);
-                const otherLines = passing.filter((l) => l.id !== line.id);
+                const otherLines = passing.filter(
+                  (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
+                );
                 const linkedTransfers = transfers.filter(
                   (tr) => tr.stationAId === sid || tr.stationBId === sid
                 );
-                const isHub = passing.length >= 2 || linkedTransfers.length > 0;
+                const isHub = otherLines.length > 0 || linkedTransfers.length > 0;
                 const isClosed = !isStationOpenAt(st, clockMinutes);
-                const baseIdx = toBaseIdx(idx);
-                const topClosed = !isFirst && isSegClosed(toBaseIdx(idx - 1), baseIdx);
-                const bottomClosed = !isLast && isSegClosed(baseIdx, toBaseIdx(idx + 1));
+                const baseIdx = toBaseIdx(origIdx);
+                const prevBaseIdx = !isFirst ? toBaseIdx(visibleStops[idx - 1].origIdx) : baseIdx;
+                const nextBaseIdx = !isLast ? toBaseIdx(visibleStops[idx + 1].origIdx) : baseIdx;
+                const topClosed = !isFirst && isSegClosed(prevBaseIdx, baseIdx);
+                const bottomClosed = !isLast && isSegClosed(baseIdx, nextBaseIdx);
                 const isEffOrigin =
                   isShortTurn && span.startIdx === baseIdx;
                 const isEffDest =
@@ -288,7 +300,7 @@ export function RouteInspector() {
 
                 return (
                   <button
-                    key={`${sid}-${idx}`}
+                    key={`${sid}-${origIdx}`}
                     type="button"
                     className="mp-vline-row"
                     onClick={() => setSelectedStationId(sid)}
@@ -454,7 +466,8 @@ export function RouteInspector() {
                     </span>
                   </button>
                 );
-              })}
+                });
+              })()}
             </div>
           </div>
           );

@@ -2195,6 +2195,15 @@ export const useTransitStore = create<TransitState>()(
           const realExisting = targetLine.segments.filter(
             (seg) => seg.fromStationId !== seg.toStationId
           );
+          const reverseSegs = (segs: RouteSegment[]): RouteSegment[] =>
+            [...segs].reverse().map((seg, idx) => ({
+              ...seg,
+              id: createId(`seg_r${idx}`),
+              fromStationId: seg.toStationId,
+              toStationId: seg.fromStationId,
+              waypoints: [...seg.waypoints].reverse().map((w) => [w[0], w[1]] as LngLat),
+            }));
+
           let nextSegments: RouteSegment[];
           if (realExisting.length === 0) {
             nextSegments = slice;
@@ -2205,12 +2214,43 @@ export const useTransitStore = create<TransitState>()(
             const sliceEndId = slice[slice.length - 1].toStationId;
 
             if (sliceStartId === tailId) {
+              // Exact tail continuation (forward)
               nextSegments = [...realExisting, ...slice];
+            } else if (sliceEndId === tailId) {
+              // Exact tail continuation (reversed slice: e.g. tail B + slice A→B becomes ...→B→A)
+              nextSegments = [...realExisting, ...reverseSegs(slice)];
             } else if (sliceEndId === headId) {
+              // Exact head continuation (forward)
               nextSegments = [...slice, ...realExisting];
+            } else if (sliceStartId === headId) {
+              // Exact head continuation (reversed slice: e.g. slice KTA→DMK + KTA→BKK becomes DMK→KTA→BKK)
+              nextSegments = [...reverseSegs(slice), ...realExisting];
             } else {
-              // Strictly append only the copied A–B slice without creating a loopback connector
-              nextSegments = [...realExisting, ...slice];
+              // No shared endpoint: pick whichever end (head vs tail) & slice orientation is closest
+              const tailSt = s.stations[tailId];
+              const headSt = s.stations[headId];
+              const sStartSt = s.stations[sliceStartId];
+              const sEndSt = s.stations[sliceEndId];
+              const dist = (a?: Station, b?: Station) =>
+                a && b ? haversineDistanceKm(a.coordinates, b.coordinates) : Number.POSITIVE_INFINITY;
+
+              const opts = [
+                { mode: 'tail-fwd' as const, d: dist(tailSt, sStartSt) },
+                { mode: 'tail-rev' as const, d: dist(tailSt, sEndSt) },
+                { mode: 'head-fwd' as const, d: dist(headSt, sEndSt) },
+                { mode: 'head-rev' as const, d: dist(headSt, sStartSt) },
+              ].sort((a, b) => a.d - b.d);
+
+              const best = opts[0].mode;
+              if (best === 'tail-fwd') {
+                nextSegments = [...realExisting, ...slice];
+              } else if (best === 'tail-rev') {
+                nextSegments = [...realExisting, ...reverseSegs(slice)];
+              } else if (best === 'head-fwd') {
+                nextSegments = [...slice, ...realExisting];
+              } else {
+                nextSegments = [...reverseSegs(slice), ...realExisting];
+              }
             }
           }
 
