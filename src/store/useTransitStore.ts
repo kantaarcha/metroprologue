@@ -203,6 +203,7 @@ interface TransitState {
         | 'code'
         | 'lineCodes'
         | 'tier'
+        | 'markerSize'
         | 'nameTh'
         | 'nameEn'
         | 'serviceStatus'

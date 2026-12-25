@@ -701,6 +701,28 @@ textarea {
   box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #0f172a, 0 4px 14px rgba(15, 23, 42, 0.55);
 }
 
+/* PATCH 36C: Per-station custom marker sizes (overrides auto/interchange sizing) */
+.mp-station-marker.is-size-compact {
+  width: 14px;
+  height: 14px;
+  border-width: 2.5px;
+  box-shadow: 0 0 0 1.5px #ffffff, 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+
+.mp-station-marker.is-size-normal {
+  width: 16px;
+  height: 16px;
+  border-width: 3px;
+  box-shadow: 0 0 0 2px #ffffff, 0 1px 5px rgba(15, 23, 42, 0.38);
+}
+
+.mp-station-marker.is-size-large {
+  width: 24px;
+  height: 24px;
+  border-width: 3.5px;
+  box-shadow: 0 0 0 3px #ffffff, 0 3px 12px rgba(15, 23, 42, 0.5);
+}
+
 /* PATCH 28A: Split LED boards & boarding phase badges */
 .mp-pid-split-wrap {
   display: flex;

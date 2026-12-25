@@ -971,7 +971,13 @@ export function TransitMap() {
           (isSelected ? 1000 : 0) +
           (station.tier === 'central' ? 650 : 0) +
           (station.tier === 'junction' ? 520 : 0) +
-          (isInterchange ? 500 : 0) +
+          (station.markerSize === 'large'
+            ? 560
+            : station.markerSize === 'compact'
+              ? 120
+              : isInterchange
+                ? 500
+                : 0) +
           (isTerminus ? 200 : 0) +
           (isUnassigned ? 150 : 0);
         return {
@@ -1085,6 +1091,9 @@ export function TransitMap() {
       el.classList.toggle('is-self-interchange', isSelfInterchange);
       el.classList.toggle('is-tier-junction', station.tier === 'junction');
       el.classList.toggle('is-tier-central', station.tier === 'central');
+      el.classList.toggle('is-size-compact', station.markerSize === 'compact');
+      el.classList.toggle('is-size-normal', station.markerSize === 'normal');
+      el.classList.toggle('is-size-large', station.markerSize === 'large');
       el.classList.toggle('is-unassigned', isUnassigned);
       el.classList.toggle('is-closed', isClosed);
       el.style.borderColor = isInterchange ? '' : primaryColor;

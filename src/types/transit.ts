@@ -28,6 +28,7 @@ export type DoorSide = 'left' | 'right' | 'both';
 export type PlatformDirection = 'outbound' | 'return';
 
 export type StationTier = 'normal' | 'junction' | 'central';
+export type StationMarkerSize = 'auto' | 'compact' | 'normal' | 'large';
 
 export interface CustomPlatformEntry {
   id: string;
@@ -55,6 +56,8 @@ export interface Station {
   lineCodes?: Record<string, string>;
   /** Optional station importance tier (normal / junction / central terminal) */
   tier?: StationTier;
+  /** Optional custom pin size on map so minor interchanges don't have to render huge */
+  markerSize?: StationMarkerSize;
   nameTh: string;
   nameEn: string;
   coordinates: LngLat;

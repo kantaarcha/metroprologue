@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.36.1';
-export const CURRENT_PATCH = 'PATCH 36B';
+export const APP_VERSION = 'v0.36.2';
+export const CURRENT_PATCH = 'PATCH 36C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 36C',
+    version: 'v0.36.2',
+    titleTh: 'กำหนดขนาดหมุดสถานีเชื่อมเองได้ (เล็ก / ปกติ / ใหญ่ / อัตโนมัติ)',
+    titleEn: 'Per-station custom marker size (auto / compact / normal / large)',
+    notesTh: [
+      'เพิ่มตัวเลือก “ขนาดหมุดบนแผนที่” ในการ์ดรายละเอียดสถานี: อัตโนมัติ / เล็ก (14px สำหรับสถานีเชื่อมรอง) / ปกติ (16px เท่าสถานีทั่วไป) / ใหญ่ (24px สำหรับสถานีหลัก)',
+      'สถานีเชื่อมที่เลือกขนาด “เล็ก” จะลดลำดับความสำคัญการชนป้ายชื่อลงเล็กน้อย เพื่อไม่ให้ไปแย่งพื้นที่ป้ายของสถานีหลักที่คนเยอะกว่า',
+    ],
+    notesEn: [
+      'Added Marker size selector (Auto / Compact 14px / Normal 16px / Large 24px) in StationCard so minor interchanges no longer have to render as oversized hubs',
+      'Compact interchanges yield label-collision priority to major stations when zoomed out',
+    ],
+  },
   {
     patch: 'PATCH 36B',
     version: 'v0.36.1',

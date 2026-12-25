@@ -961,6 +961,34 @@ export function StationCard() {
           </label>
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
+              {language === 'th' ? 'ขนาดหมุดบนแผนที่' : 'Marker size on map'}
+            </span>
+            <select
+              className="mp-select-input"
+              value={station.markerSize ?? 'auto'}
+              onChange={(e) => {
+                sfx.toggle();
+                updateStation(station.id, {
+                  markerSize: e.target.value as 'auto' | 'compact' | 'normal' | 'large',
+                });
+              }}
+            >
+              <option value="auto">
+                {language === 'th' ? 'อัตโนมัติ (ตามประเภทสถานี)' : 'Auto (follow tier)'}
+              </option>
+              <option value="compact">
+                {language === 'th' ? 'เล็ก (สถานีเชื่อมรอง)' : 'Compact (minor interchange)'}
+              </option>
+              <option value="normal">
+                {language === 'th' ? 'ปกติ (เท่าสถานีทั่วไป)' : 'Normal (standard size)'}
+              </option>
+              <option value="large">
+                {language === 'th' ? 'ใหญ่ (สถานีหลัก / คนเยอะ)' : 'Large (major hub)'}
+              </option>
+            </select>
+          </label>
+          <label className="mp-field" style={{ marginTop: 6 }}>
+            <span>
               {language === 'th'
                 ? 'เวลาจอดสถานี (นาที · เว้นว่างใช้ค่าเริ่มต้น)'
                 : 'Dwell time (min · blank = default)'}
