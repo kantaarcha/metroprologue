@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.7';
-export const CURRENT_PATCH = 'PATCH 23H';
+export const APP_VERSION = 'v0.23.8';
+export const CURRENT_PATCH = 'PATCH 23I';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23I',
+    version: 'v0.23.8',
+    titleTh: 'จัดกึ่งกลาง (Center align) บล็อกเชื่อมต่อใน Follow Card และแถวเลขสาย/ระดับทางในป้ายสถานี',
+    titleEn: 'Center-align Follow Card transfers and Station Card line/grade rows',
+    notesTh: [
+      'จัดกึ่งกลางหัวข้อ “เชื่อมต่อ” และรายการรหัสสาย/ชื่อสาย/สถานีปลายทางใน Follow Card ให้สมมาตรเป็นระเบียบ',
+      'จัดกึ่งกลางแถวเลขสายและระดับทาง (ใต้ดิน/พื้นดิน/ยกระดับ) ในป้ายสถานี (StationCard) รวมถึงแถบข้อมูลสรุปอื่น ๆ ที่เกี่ยวข้อง',
+    ],
+    notesEn: [
+      'Center-aligned the TRANSFER header and connected line rows in VehicleFollowCard',
+      'Center-aligned line badge, grade/elevation, and summary metadata rows in StationCard for crisp visual symmetry',
+    ],
+  },
   {
     patch: 'PATCH 23H',
     version: 'v0.23.7',

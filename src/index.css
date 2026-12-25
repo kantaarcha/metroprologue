@@ -3290,8 +3290,10 @@ textarea {
 .mp-st-meta-strip {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
+  gap: 8px;
   font-size: 10.5px;
   color: var(--text-muted);
   padding: 5px 8px;
@@ -4173,13 +4175,16 @@ textarea {
 .mp-st-line-block-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
+  gap: 8px;
 }
 
 .mp-st-line-block-id {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-width: 0;
 }
@@ -4187,6 +4192,8 @@ textarea {
 .mp-st-line-block-title {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   min-width: 0;
 }
 
@@ -4200,6 +4207,7 @@ textarea {
 .mp-st-line-block-meta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   font-size: 10px;
   color: var(--text-secondary);
@@ -4208,7 +4216,8 @@ textarea {
 .mp-st-line-block-dep {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  text-align: center;
   gap: 1px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -5582,13 +5591,14 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* Authentic Wayfinding Transfer Ledger (no nested chips/cards) */
+/* Authentic Wayfinding Transfer Ledger (centered & symmetric) */
 .mp-wf-fc-transfers {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 9px 16px;
   background: #10151c;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -5596,8 +5606,8 @@ button.mp-wf-pill:hover {
 .mp-wf-fc-tr-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding-top: 3px;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -5615,17 +5625,23 @@ button.mp-wf-pill:hover {
 .mp-wf-fc-tr-rows {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  width: 100%;
   min-width: 0;
 }
 
 .mp-wf-fc-tr-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: 100%;
   padding: 3px 0;
   min-width: 0;
   font-size: 12px;
   line-height: 1.25;
+  text-align: center;
 }
 
 .mp-wf-fc-tr-row + .mp-wf-fc-tr-row {
@@ -5669,9 +5685,9 @@ button.mp-wf-pill:hover {
 }
 
 .mp-wf-fc-tr-target {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   font-size: 11.5px;
   font-weight: 600;
@@ -5766,7 +5782,9 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
   gap: 8px;
   padding: 0 14px;
 }
@@ -5774,6 +5792,7 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-id {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-width: 0;
 }
@@ -5790,6 +5809,7 @@ button.mp-wf-pill:hover {
 .mp-st-two-line-meta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font-size: 11px;
   color: var(--text-secondary);
