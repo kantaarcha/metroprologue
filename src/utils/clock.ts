@@ -281,6 +281,61 @@ export function getTailWindowState(
   return { inTail: false, elapsedMin: elapsed, progress: 1 };
 }
 
+/**
+ * Exact cumulative distance fraction (0..1) of each station along the active span,
+ * shared between TransitMap (dwell pauses / follow card) and DepartureBoardModal (exact ETA).
+ */
+export function computeStationFracs(
+  line: TransitLine,
+  stations: Record<string, { coordinates: [number, number] }>,
+  startIdx = 0,
+  endIdx?: number
+): number[] {
+  const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
+  const sliced =
+    endIdx !== undefined ? realSegs.slice(startIdx, endIdx) : realSegs.slice(startIdx);
+  if (sliced.length === 0) return [0];
+
+  const cum: number[] = [0];
+  let total = 0;
+  sliced.forEach((seg) => {
+    const fromSt = stations[seg.fromStationId];
+    const toSt = stations[seg.toStationId];
+    if (!fromSt || !toSt) {
+      cum.push(total);
+      return;
+    }
+    const pts: [number, number][] = [fromSt.coordinates, ...seg.waypoints, toSt.coordinates];
+    total += polylineDistanceKm(pts);
+    cum.push(total);
+  });
+
+  if (total <= 0) {
+    return cum.map((_, i) => i / Math.max(1, cum.length - 1));
+  }
+  return cum.map((d) => d / total);
+}
+
+/**
+ * Single source of truth for non-scheduled live vehicle phase on the 2-way loop [0, 2).
+ * [0, 1] = outbound (origin → destination); (1, 2) = return (destination → origin).
+ */
+export function computeLiveVehiclePhase(
+  clockMinutes: number,
+  firstDepartureMin: number,
+  totalTravelMin: number,
+  vehicleIndex: number,
+  vehicleCount: number
+): { phase: number; goingForward: boolean; rawU: number } {
+  const travel = Math.max(1, totalTravelMin);
+  const count = Math.max(1, vehicleCount);
+  const elapsedMin = (((clockMinutes - firstDepartureMin) % 1440) + 1440) % 1440;
+  const phase = (elapsedMin / travel + (vehicleIndex * 2) / count) % 2;
+  const goingForward = phase <= 1;
+  const rawU = goingForward ? phase : 2 - phase;
+  return { phase, goingForward, rawU };
+}
+
 export function getServicePeriod(
   profile: TimetableProfile,
   clockMinutes: number,

@@ -7,16 +7,18 @@ import {
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import {
-  computeNextDepartures,
+  computeLiveVehiclePhase,
+  computeStationFracs,
   computeStationOffsetMin,
   DAY_LABELS_SHORT,
   formatClockHHMM,
+  getActiveLineSpan,
   getActiveScheduledTrips,
   getDayTypeFromDayOfWeek,
+  getTailWindowState,
   isServiceOperating,
   parseHHMMToMinutes,
 } from '../utils/clock';
-import { lineDistanceKm } from '../utils/geometry';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
   TRAIN_SERVICE_TIER_LABELS,
@@ -250,72 +252,95 @@ export function DepartureBoardModal({
         return;
       }
 
-      // Metro / Tram / Bus / Ferry / Local modes (PID countdown — no noisy delays!)
+      // Metro / Tram / Bus / Ferry / Local modes — 1:1 synced with TransitMap live vehicles!
       const profile = resolveTimetableProfile(line);
-      const distKm = lineDistanceKm(line, stations);
+      const span = getActiveLineSpan(line, stations, normClock);
+      const spanIds = span.canOperate
+        ? orderedIds.slice(span.startIdx, span.endIdx + 1)
+        : [];
+      const spanStIdx = spanIds.indexOf(station.id);
+      const spanFirstSt = spanIds[0] ? stations[spanIds[0]] : firstSt;
+      const spanLastSt =
+        spanIds.length > 1 ? stations[spanIds[spanIds.length - 1]] : spanFirstSt;
+
       const dirs: Array<{ dir: 'outbound' | 'return'; target?: typeof firstSt; ids: string[] }> = [
-        { dir: 'outbound', target: lastSt, ids: orderedIds },
-        ...(orderedIds.length >= 2
-          ? [{ dir: 'return' as const, target: firstSt, ids: [...orderedIds].reverse() }]
+        { dir: 'outbound', target: spanLastSt, ids: spanIds },
+        ...(spanIds.length >= 2
+          ? [{ dir: 'return' as const, target: spanFirstSt, ids: [...spanIds].reverse() }]
           : []),
       ];
 
-      dirs.forEach(({ dir, target, ids }) => {
-        const offsetMin = computeStationOffsetMin(line, stations, ids, station.id, profile);
-        const dep = computeNextDepartures(line, distKm, normClock, 2, activeDayType, offsetMin);
+      const pushClosedRow = (dir: 'outbound' | 'return', target?: typeof firstSt) => {
         const destName =
           (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
           target?.code ||
           lineName;
+        out.push({
+          key: `${line.id}_${dir}_closed`,
+          lineId: line.id,
+          sortMin: 9999,
+          timeDisplay: formatClockHHMM(profile.firstDepartureMin),
+          serviceBadge: line.routeNumber || line.code || '•',
+          badgeColor: line.color,
+          isCircle: Boolean(line.routeNumber),
+          flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
+          mode: line.mode,
+          trainLabel: lineName,
+          destination: destName,
+          platform: getPlatform(dir),
+          statusText: boardLang === 'th' ? 'ปิดบริการ' : 'CLOSED',
+          statusKind: 'closed',
+          filterGroup: group,
+        });
+      };
 
-        if (dep.status === 'closed') {
-          out.push({
-            key: `${line.id}_${dir}_closed`,
-            lineId: line.id,
-            sortMin: 9999,
-            timeDisplay: dep.firstDeparture,
-            serviceBadge: line.routeNumber || line.code || '•',
-            badgeColor: line.color,
-            isCircle: Boolean(line.routeNumber),
-            flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
-            mode: line.mode,
-            trainLabel: lineName,
-            destination: destName,
-            platform: getPlatform(dir),
-            statusText: boardLang === 'th' ? 'ปิดบริการ' : 'CLOSED',
-            statusKind: 'closed',
-            filterGroup: group,
-          });
-          return;
-        }
+      if (
+        !span.canOperate ||
+        spanStIdx < 0 ||
+        spanIds.length < 2 ||
+        (activeDayType === 'weekend' && !profile.operatesWeekend)
+      ) {
+        dirs.forEach(({ dir, target }) => pushClosedRow(dir, target));
+        return;
+      }
 
-        dep.times.slice(0, 2).forEach((tStr, idx) => {
-          const parsedM = parseHHMMToMinutes(tStr);
-          if (parsedM === null) return;
-          const m = (parsedM + dirAdjust + 1440) % 1440;
-          const rawDiff = m - normClock;
-          const diff = rawDiff < -720 ? rawDiff + 1440 : rawDiff > 720 ? rawDiff - 1440 : rawDiff;
-          const isSoon = diff <= 1;
-          const isLastTrain = !isServiceOperating(
-            profile,
-            parsedM - Math.max(0, Math.round(offsetMin)) + Math.max(1, dep.headwayMin)
-          );
-          const countdown = isLastTrain
-            ? boardLang === 'th'
-              ? 'ขบวนสุดท้าย'
-              : 'LAST'
-            : isSoon
-              ? boardLang === 'th'
-                ? 'กำลังเข้า'
-                : 'DUE'
-              : boardLang === 'th'
-                ? `ใน ${diff} นาที`
-                : `${diff} min`;
+      const stationFracs = computeStationFracs(line, stations, span.startIdx, span.endIdx);
+      const stationFrac = stationFracs[spanStIdx] ?? 0;
+      const totalTravelMin = Math.max(
+        1,
+        computeStationOffsetMin(
+          line,
+          stations,
+          spanIds,
+          spanIds[spanIds.length - 1],
+          profile
+        )
+      );
+      const isOperating = isServiceOperating(profile, normClock);
+
+      if (!isOperating) {
+        const tail = getTailWindowState(profile, normClock, totalTravelMin);
+        dirs.forEach(({ dir, target }) => {
+          const destName =
+            (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
+            target?.code ||
+            lineName;
+          const targetFrac = dir === 'outbound' ? stationFrac : 1 - stationFrac;
+          const rawEta = (targetFrac - tail.progress) * totalTravelMin;
+          if (!tail.inTail || rawEta < -1) {
+            pushClosedRow(dir, target);
+            return;
+          }
+          const diff = Math.max(0, Math.round(rawEta + dirAdjust));
+          const m = (normClock + diff + 1440) % 1440;
+          const countdown = boardLang === 'th' ? 'ขบวนสุดท้าย' : 'LAST';
+          const vKey = dir === 'outbound' ? `${line.id}__v_0` : `${line.id}__v_1`;
           out.push({
-            key: `${line.id}_${dir}_${idx}_${tStr}`,
+            key: `${line.id}_${dir}_tail_${vKey}`,
             lineId: line.id,
+            vehicleKey: vKey,
             followDirection: dir,
-            followRank: idx,
+            followRank: 0,
             sortMin: diff,
             timeDisplay: formatClockHHMM(m),
             countdown,
@@ -328,10 +353,94 @@ export function DepartureBoardModal({
             destination: destName,
             platform: getPlatform(dir),
             statusText: countdown,
-            statusKind: isLastTrain ? 'last' : isSoon ? 'boarding' : 'ontime',
+            statusKind: 'last',
             filterGroup: group,
           });
         });
+        return;
+      }
+
+      const count = line.vehicleCount ?? 2;
+      if (count <= 0) {
+        dirs.forEach(({ dir, target }) => pushClosedRow(dir, target));
+        return;
+      }
+
+      const approxHeadwayMin = Math.max(1, (2 * totalTravelMin) / count);
+
+      dirs.forEach(({ dir, target, ids }) => {
+        const destName =
+          (boardLang === 'th' ? target?.nameTh : target?.nameEn) ||
+          target?.code ||
+          lineName;
+        const offsetFromOrigin = computeStationOffsetMin(
+          line,
+          stations,
+          ids,
+          station.id,
+          profile
+        );
+
+        const arrivals: Array<{ vehicleIndex: number; etaMin: number }> = [];
+        for (let i = 0; i < count; i++) {
+          const { phase } = computeLiveVehiclePhase(
+            normClock,
+            profile.firstDepartureMin,
+            totalTravelMin,
+            i,
+            count
+          );
+          const targetPhase = dir === 'outbound' ? stationFrac : 2 - stationFrac;
+          let deltaPhase = targetPhase - phase;
+          if (deltaPhase < -0.025) deltaPhase += 2;
+          arrivals.push({ vehicleIndex: i, etaMin: deltaPhase * totalTravelMin });
+        }
+
+        arrivals
+          .sort((a, b) => a.etaMin - b.etaMin)
+          .slice(0, 2)
+          .forEach((arr, idx) => {
+            const diff = Math.max(0, Math.round(arr.etaMin + dirAdjust));
+            const m = (normClock + diff + 1440) % 1440;
+            const isSoon = diff <= 1;
+            const isLastTrain = !isServiceOperating(
+              profile,
+              normClock + arr.etaMin - Math.max(0, Math.round(offsetFromOrigin)) + approxHeadwayMin
+            );
+            const countdown = isLastTrain
+              ? boardLang === 'th'
+                ? 'ขบวนสุดท้าย'
+                : 'LAST'
+              : isSoon
+                ? boardLang === 'th'
+                  ? 'กำลังเข้า'
+                  : 'DUE'
+                : boardLang === 'th'
+                  ? `ใน ${diff} นาที`
+                  : `${diff} min`;
+            const vKey = `${line.id}__v_${arr.vehicleIndex}`;
+            out.push({
+              key: `${line.id}_${dir}_${idx}_${vKey}`,
+              lineId: line.id,
+              vehicleKey: vKey,
+              followDirection: dir,
+              followRank: idx,
+              sortMin: diff,
+              timeDisplay: formatClockHHMM(m),
+              countdown,
+              serviceBadge: line.routeNumber || line.code || '•',
+              badgeColor: line.color,
+              isCircle: Boolean(line.routeNumber),
+              flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
+              mode: line.mode,
+              trainLabel: lineName,
+              destination: destName,
+              platform: getPlatform(dir),
+              statusText: countdown,
+              statusKind: isLastTrain ? 'last' : isSoon ? 'boarding' : 'ontime',
+              filterGroup: group,
+            });
+          });
       });
     });
 
@@ -339,7 +448,7 @@ export function DepartureBoardModal({
       .filter((r) => filter === 'all' || r.filterGroup === filter)
       .sort((a, b) => a.sortMin - b.sortMin)
       .slice(0, 24);
-  }, [station, passingLines, stations, clockMinutes, boardLang, direction, filter]);
+  }, [station, passingLines, stations, clockMinutes, activeDayType, boardLang, direction, filter]);
 
   if (!open || !station) return null;
 

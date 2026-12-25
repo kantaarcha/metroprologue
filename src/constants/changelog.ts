@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.22.2';
-export const CURRENT_PATCH = 'PATCH 22C';
+export const APP_VERSION = 'v0.22.3';
+export const CURRENT_PATCH = 'PATCH 22D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 22D',
+    version: 'v0.22.3',
+    titleTh: 'ผูกป้ายไฟ LED เข้ากับขบวนรถจริง 1:1 ด้วยสมการเดียวกัน & แก้การ follow ขบวนให้แม่นยำ 100%',
+    titleEn: '1:1 exact LED-to-vehicle phase sync & direct vehicleKey follow binding',
+    notesTh: [
+      'แก้บั๊กใน TransitMap ที่ smoothClockMin ยังไม่ถูกนำไปใช้คำนวณตำแหน่งขบวน (เดิมยังใช้ simTimeRef / oneWayDuration อยู่) โดยรวมสมการ computeStationFracs และ computeLiveVehiclePhase ไว้ที่ src/utils/clock.ts เป็นแหล่งความจริงเดียว',
+      'ป้ายไฟ LED (DepartureBoardModal) คำนวณนาที ETA ของรถไฟฟ้า/รถราง/รถเมล์/เรือ (รวมถึงขบวนสุดท้ายหลังเที่ยงคืน) จากเฟสตำแหน่งขบวนจริงบนแผนที่ และผูก vehicleKey ตรงรายคัน (__v_0, __v_1, ...) คลิกแล้วตามถูกคันแน่นอน',
+    ],
+    notesEn: [
+      'Fixed TransitMap still driving non-scheduled vehicles from simTimeRef/oneWayDuration instead of smoothClockMin by sharing computeStationFracs and computeLiveVehiclePhase in src/utils/clock.ts',
+      'Updated DepartureBoardModal to compute non-scheduled ETAs (including post-midnight tail window) from the exact same live vehicle phase and bind each row directly to its exact vehicleKey (__v_0, __v_1, ...)',
+    ],
+  },
   {
     patch: 'PATCH 22C',
     version: 'v0.22.2',

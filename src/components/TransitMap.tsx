@@ -36,6 +36,8 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
+  computeLiveVehiclePhase,
+  computeStationFracs,
   computeStationOffsetMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
@@ -110,41 +112,6 @@ function buildFullLinePolyline(
     points.push(toSt.coordinates);
   });
   return line.lineStyle === 'smooth' ? smoothPolyline(points, 8) : points;
-}
-
-/**
- * Exact cumulative distance fraction (0..1) of each station along the active span,
- * so station dwell pauses & the follow card align with real station coordinates.
- */
-function computeStationFracs(
-  line: TransitLine,
-  stations: Record<string, { coordinates: LngLat }>,
-  startIdx = 0,
-  endIdx?: number
-): number[] {
-  const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
-  const sliced =
-    endIdx !== undefined ? realSegs.slice(startIdx, endIdx) : realSegs.slice(startIdx);
-  if (sliced.length === 0) return [0];
-
-  const cum: number[] = [0];
-  let total = 0;
-  sliced.forEach((seg) => {
-    const fromSt = stations[seg.fromStationId];
-    const toSt = stations[seg.toStationId];
-    if (!fromSt || !toSt) {
-      cum.push(total);
-      return;
-    }
-    const pts: LngLat[] = [fromSt.coordinates, ...seg.waypoints, toSt.coordinates];
-    total += polylineDistanceKm(pts);
-    cum.push(total);
-  });
-
-  if (total <= 0) {
-    return cum.map((_, i) => i / Math.max(1, cum.length - 1));
-  }
-  return cum.map((d) => d / total);
 }
 
 function buildLinesGeoJSON(
@@ -1358,16 +1325,20 @@ export function TransitMap() {
           let label = baseLabel;
           const rawPositions: Array<{ i: number; goingForward: boolean; u: number }> = [];
 
-          if (!isOperating) {
-            const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
-            if (orderedIds.length < 2) return;
-            const totalTravelMin = computeStationOffsetMin(
+          const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
+          if (orderedIds.length < 2) return;
+          const totalTravelMin = Math.max(
+            1,
+            computeStationOffsetMin(
               line,
               state.stations,
               orderedIds,
               orderedIds[orderedIds.length - 1],
               profile
-            );
+            )
+          );
+
+          if (!isOperating) {
             const tail = getTailWindowState(profile, state.clockMinutes, totalTravelMin);
             if (!tail.inTail) return;
 
@@ -1385,9 +1356,13 @@ export function TransitMap() {
             if (count <= 0) return;
 
             for (let i = 0; i < count; i++) {
-              const phase = (simTimeRef.current / oneWayDuration + (i * 2) / count) % 2;
-              const goingForward = phase <= 1;
-              const rawU = goingForward ? phase : 2 - phase;
+              const { goingForward, rawU } = computeLiveVehiclePhase(
+                smoothClockMin,
+                profile.firstDepartureMin,
+                totalTravelMin,
+                i,
+                count
+              );
               const u = applyStationDwell(rawU, stationFracs);
               rawPositions.push({ i, goingForward, u });
             }
