@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.36.2';
-export const CURRENT_PATCH = 'PATCH 36C';
+export const APP_VERSION = 'v0.36.3';
+export const CURRENT_PATCH = 'PATCH 36D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 36D',
+    version: 'v0.36.3',
+    titleTh: 'ยุบ “ประเภทสถานี” รวมเหลือแค่ “ขนาดหมุดบนแผนที่” ช่องเดียว',
+    titleEn: 'Consolidate legacy station tier into single marker size selector',
+    notesTh: [
+      'นำ dropdown “ประเภทสถานี” ที่ซ้ำซ้อนออก เหลือแค่ “ขนาดหมุดบนแผนที่” ช่องเดียว (อัตโนมัติ / เล็ก / ปกติ / ใหญ่ / สถานีกลางแบบวงแหวน 2 ชั้น)',
+      'ยังคงรองรับไฟล์ JSON เก่าที่มีค่า tier: junction / central โดยแปลงเป็นขนาดหมุดให้อัตโนมัติ',
+    ],
+    notesEn: [
+      'Removed redundant station tier dropdown in favor of a single Marker size selector (Auto / Compact / Normal / Large / Central double-ring)',
+      'Preserved backward compatibility for existing JSON files containing legacy tier values',
+    ],
+  },
   {
     patch: 'PATCH 36C',
     version: 'v0.36.2',

@@ -936,45 +936,33 @@ export function StationCard() {
           </label>
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
-              {language === 'th' ? 'ประเภทสถานี (สัญลักษณ์บนแผนที่)' : 'Station tier'}
-            </span>
-            <select
-              className="mp-select-input"
-              value={station.tier ?? 'normal'}
-              onChange={(e) => {
-                sfx.toggle();
-                updateStation(station.id, {
-                  tier: e.target.value as 'normal' | 'junction' | 'central',
-                });
-              }}
-            >
-              <option value="normal">
-                {language === 'th' ? 'สถานีปกติ (Normal)' : 'Normal'}
-              </option>
-              <option value="junction">
-                {language === 'th' ? 'สถานีชุมทาง (Junction)' : 'Junction'}
-              </option>
-              <option value="central">
-                {language === 'th' ? 'สถานีกลาง (Central Terminal)' : 'Central Terminal'}
-              </option>
-            </select>
-          </label>
-          <label className="mp-field" style={{ marginTop: 6 }}>
-            <span>
               {language === 'th' ? 'ขนาดหมุดบนแผนที่' : 'Marker size on map'}
             </span>
             <select
               className="mp-select-input"
-              value={station.markerSize ?? 'auto'}
+              value={
+                station.markerSize ??
+                (station.tier === 'central'
+                  ? 'central'
+                  : station.tier === 'junction'
+                    ? 'large'
+                    : 'auto')
+              }
               onChange={(e) => {
                 sfx.toggle();
                 updateStation(station.id, {
-                  markerSize: e.target.value as 'auto' | 'compact' | 'normal' | 'large',
+                  markerSize: e.target.value as
+                    | 'auto'
+                    | 'compact'
+                    | 'normal'
+                    | 'large'
+                    | 'central',
+                  tier: undefined,
                 });
               }}
             >
               <option value="auto">
-                {language === 'th' ? 'อัตโนมัติ (ตามประเภทสถานี)' : 'Auto (follow tier)'}
+                {language === 'th' ? 'อัตโนมัติ (ตามสายที่ผ่าน)' : 'Auto (by passing lines)'}
               </option>
               <option value="compact">
                 {language === 'th' ? 'เล็ก (สถานีเชื่อมรอง)' : 'Compact (minor interchange)'}
@@ -983,7 +971,10 @@ export function StationCard() {
                 {language === 'th' ? 'ปกติ (เท่าสถานีทั่วไป)' : 'Normal (standard size)'}
               </option>
               <option value="large">
-                {language === 'th' ? 'ใหญ่ (สถานีหลัก / คนเยอะ)' : 'Large (major hub)'}
+                {language === 'th' ? 'ใหญ่ (ชุมทางหลัก / คนเยอะ)' : 'Large (major hub)'}
+              </option>
+              <option value="central">
+                {language === 'th' ? 'สถานีกลาง (วงแหวน 2 ชั้น)' : 'Central (double ring)'}
               </option>
             </select>
           </label>

@@ -28,7 +28,7 @@ export type DoorSide = 'left' | 'right' | 'both';
 export type PlatformDirection = 'outbound' | 'return';
 
 export type StationTier = 'normal' | 'junction' | 'central';
-export type StationMarkerSize = 'auto' | 'compact' | 'normal' | 'large';
+export type StationMarkerSize = 'auto' | 'compact' | 'normal' | 'large' | 'central';
 
 export interface CustomPlatformEntry {
   id: string;
@@ -54,9 +54,9 @@ export interface Station {
   code: string;
   /** Optional per-line station codes (e.g. RN01 for Dark Red, RW01 for Light Red, กภ. for SRT) */
   lineCodes?: Record<string, string>;
-  /** Optional station importance tier (normal / junction / central terminal) */
+  /** @deprecated Legacy field merged into markerSize in PATCH 36D (kept for JSON backward compatibility) */
   tier?: StationTier;
-  /** Optional custom pin size on map so minor interchanges don't have to render huge */
+  /** Custom pin size/style on map (auto / compact / normal / large / central) */
   markerSize?: StationMarkerSize;
   nameTh: string;
   nameEn: string;

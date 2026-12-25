@@ -957,7 +957,14 @@ export function TransitMap() {
         // PATCH 35D: Truly unassigned ONLY when NO line anywhere in the project uses this station
         const isUnassigned = allPassingLines.length === 0 && Boolean(station.unassigned);
         const isSelected = selectedStationIds.includes(station.id);
-        const isTierHub = station.tier === 'junction' || station.tier === 'central';
+        const effectiveSize =
+          station.markerSize ??
+          (station.tier === 'central'
+            ? 'central'
+            : station.tier === 'junction'
+              ? 'large'
+              : 'auto');
+        const isTierHub = effectiveSize === 'large' || effectiveSize === 'central';
         // If lines only pass through without stopping (or all passing lines are hidden), hide the pin completely
         if (stoppingLines.length === 0 && !isUnassigned && !isSelected) {
           return null;
@@ -969,15 +976,15 @@ export function TransitMap() {
         const isTerminus = terminusIds.has(station.id);
         const priority =
           (isSelected ? 1000 : 0) +
-          (station.tier === 'central' ? 650 : 0) +
-          (station.tier === 'junction' ? 520 : 0) +
-          (station.markerSize === 'large'
-            ? 560
-            : station.markerSize === 'compact'
-              ? 120
-              : isInterchange
-                ? 500
-                : 0) +
+          (effectiveSize === 'central'
+            ? 650
+            : effectiveSize === 'large'
+              ? 560
+              : effectiveSize === 'compact'
+                ? 120
+                : isInterchange
+                  ? 500
+                  : 0) +
           (isTerminus ? 200 : 0) +
           (isUnassigned ? 150 : 0);
         return {
@@ -988,6 +995,7 @@ export function TransitMap() {
           isInterchange,
           isTerminus,
           isUnassigned,
+          effectiveSize,
           priority,
         };
       })
@@ -1030,7 +1038,7 @@ export function TransitMap() {
       }
     });
 
-    candidates.forEach(({ station, passingLines, isSelected, isSelfInterchange, isInterchange, isUnassigned }) => {
+    candidates.forEach(({ station, passingLines, isSelected, isSelfInterchange, isInterchange, isUnassigned, effectiveSize }) => {
       validIds.add(station.id);
       let marker = existing.get(station.id);
       const primaryColor = passingLines[0]?.color ?? '#64748b';
@@ -1089,11 +1097,11 @@ export function TransitMap() {
       el.classList.toggle('is-selected', isSelected);
       el.classList.toggle('is-interchange', isInterchange);
       el.classList.toggle('is-self-interchange', isSelfInterchange);
-      el.classList.toggle('is-tier-junction', station.tier === 'junction');
-      el.classList.toggle('is-tier-central', station.tier === 'central');
-      el.classList.toggle('is-size-compact', station.markerSize === 'compact');
-      el.classList.toggle('is-size-normal', station.markerSize === 'normal');
-      el.classList.toggle('is-size-large', station.markerSize === 'large');
+      el.classList.toggle('is-tier-junction', false);
+      el.classList.toggle('is-tier-central', effectiveSize === 'central');
+      el.classList.toggle('is-size-compact', effectiveSize === 'compact');
+      el.classList.toggle('is-size-normal', effectiveSize === 'normal');
+      el.classList.toggle('is-size-large', effectiveSize === 'large');
       el.classList.toggle('is-unassigned', isUnassigned);
       el.classList.toggle('is-closed', isClosed);
       el.style.borderColor = isInterchange ? '' : primaryColor;
