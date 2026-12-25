@@ -23,6 +23,7 @@ import {
 } from '../types/transit';
 import {
   getActiveStationList,
+  getCombinedStationCodes,
   getLineStationIds,
   getLinesPassingStation,
   getStationCodeForLine,
@@ -328,7 +329,13 @@ export function StationCard() {
               className="mp-st-hero-circle"
               style={getLineBadgeStyle(primaryColor)}
             >
-              {station.code || primaryLine?.routeNumber || primaryLine?.code || '•'}
+              {getCombinedStationCodes(
+                station,
+                passingLines.map((l) => l.id)
+              ) ||
+                primaryLine?.routeNumber ||
+                primaryLine?.code ||
+                '•'}
             </div>
           )}
 
@@ -340,6 +347,20 @@ export function StationCard() {
               <PipeText text={secondaryName} />
             </div>
           )}
+          {(() => {
+            const combined = getCombinedStationCodes(
+              station,
+              passingLines.map((l) => l.id)
+            );
+            return isMultiLine && combined ? (
+              <div
+                className="mp-st-sign-sub is-centered"
+                style={{ fontWeight: 700, opacity: 0.95, letterSpacing: '0.03em' }}
+              >
+                {combined}
+              </div>
+            ) : null;
+          })()}
 
           <div className="mp-st-live-row">
             <span className={`mp-st-live-pill ${stationOpen ? 'is-open' : 'is-closed'}`}>
@@ -587,6 +608,35 @@ export function StationCard() {
               </div>
             </div>
           </>
+        )}
+
+        {/* PATCH 30A: Custom floors / platforms summary for central terminals */}
+        {station.customPlatforms && station.customPlatforms.length > 0 && (
+          <div className="mp-st-transfer-section">
+            <span className="mp-st-transfer-section-title">
+              {language === 'th' ? 'ชั้น / ชานชาลา' : 'Floors & Platforms'}
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+              {station.customPlatforms.map((cp) => (
+                <span
+                  key={cp.id}
+                  style={{
+                    fontSize: 11,
+                    padding: '3px 7px',
+                    borderRadius: 4,
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text-primary)',
+                    fontWeight: 500,
+                  }}
+                >
+                  <strong>{cp.floor}</strong> ·{' '}
+                  {language === 'th' ? `ชานชาลา ${cp.platform}` : `Plat. ${cp.platform}`}
+                  {cp.label ? ` (${cp.label})` : ''}
+                </span>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Linked separate-station transfers (clickable to jump straight to that station) */}

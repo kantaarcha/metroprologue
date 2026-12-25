@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.29.3';
-export const CURRENT_PATCH = 'PATCH 29D';
+export const APP_VERSION = 'v0.30.0';
+export const CURRENT_PATCH = 'PATCH 30A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 30A',
+    version: 'v0.30.0',
+    titleTh: 'ครบชุด v0.30: รหัสสถานีรวมบนหัว LED / การ์ดสถานี และแสดงสรุปชั้น–ชานชาลาสถานีกลาง',
+    titleEn: 'v0.30 polish: combined station codes in LED/Card headers & custom floor/platform summaries',
+    notesTh: [
+      'หัวป้ายไฟ LED (DepartureBoardModal) และหัวการ์ดสถานี (StationCard) แสดงรหัสสถานีรวมทั้งหมดคั่นด้วย “ / ” (เช่น BL10 / PP16 หรือ RN01 / RW01 / กภ.) ตรงกับบนแผนที่',
+      'แสดงสรุปชั้น / ชานชาลาเพิ่มเติม (customPlatforms) จริงทั้งในหน้าพรีวิวการ์ดสถานี และแถบสรุปบนป้ายไฟ LED ของสถานีกลาง',
+      'เก็บกวาดโค้ด: ถอด isLoop ออกจาก updateLine (ยังคงรองรับฟิลด์เก่าในไฟล์ JSON โดยใช้ isLineClosedLoop() อัตโนมัติ)',
+    ],
+    notesEn: [
+      'DepartureBoardModal and StationCard headers now show combined station codes joined by " / " (e.g. BL10 / PP16) matching the map',
+      'Render customPlatforms (floors & platforms) summary in both StationCard preview and DepartureBoardModal',
+      'Cleanup: removed deprecated isLoop from updateLine (kept optional on TransitLine for JSON backward compatibility)',
+    ],
+  },
   {
     patch: 'PATCH 29D',
     version: 'v0.29.3',

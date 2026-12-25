@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
+  getCombinedStationCodes,
   getLineStationIds,
   getLinesPassingStation,
   isLineClosedLoop,
@@ -473,11 +474,15 @@ export function DepartureBoardModal({
 
   if (!open || !station) return null;
 
+  const combinedCodes = getCombinedStationCodes(
+    station,
+    passingLines.map((l) => l.id)
+  );
   const stTitle =
     (boardLang === 'th' ? station.nameTh : station.nameEn) ||
     station.nameTh ||
     station.nameEn ||
-    station.code ||
+    combinedCodes ||
     (boardLang === 'th' ? 'สถานี' : 'Station');
   const stSub =
     boardLang === 'th'
@@ -511,7 +516,7 @@ export function DepartureBoardModal({
             <Monitor size={18} className="mp-pid-icon" />
             <div>
               <div className="mp-pid-station-name">
-                {station.code ? `${station.code} · ` : ''}
+                {combinedCodes ? `${combinedCodes} · ` : ''}
                 {stTitle}
               </div>
               <div className="mp-pid-station-sub">
@@ -524,6 +529,33 @@ export function DepartureBoardModal({
                     ? 'ตารางขบวนรถขาเข้า (ARRIVALS)'
                     : 'ARRIVALS BOARD'}
               </div>
+              {station.customPlatforms && station.customPlatforms.length > 0 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 6,
+                    marginTop: 5,
+                  }}
+                >
+                  {station.customPlatforms.map((cp) => (
+                    <span
+                      key={cp.id}
+                      style={{
+                        fontSize: 10.5,
+                        padding: '1px 6px',
+                        borderRadius: 4,
+                        background: 'rgba(255,255,255,0.12)',
+                        color: '#e2e8f0',
+                        letterSpacing: '0.02em',
+                      }}
+                    >
+                      {cp.floor} · {boardLang === 'th' ? `ชานชาลา ${cp.platform}` : `Plat. ${cp.platform}`}
+                      {cp.label ? ` (${cp.label})` : ''}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
