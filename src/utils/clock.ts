@@ -497,9 +497,13 @@ export function computeStationOffsetMin(
   stations: Record<string, Station>,
   orderedStationIds: string[],
   targetStationId: string,
-  profile: TimetableProfile
+  profile: TimetableProfile,
+  targetIdxOverride?: number
 ): number {
-  const targetIdx = orderedStationIds.indexOf(targetStationId);
+  const targetIdx =
+    targetIdxOverride !== undefined
+      ? targetIdxOverride
+      : orderedStationIds.indexOf(targetStationId);
   if (targetIdx <= 0) return 0;
 
   const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
@@ -530,6 +534,31 @@ export function computeStationOffsetMin(
   }
 
   return Math.round(totalMin);
+}
+
+/**
+ * Exact end-to-end travel duration (in minutes) along `orderedStationIds`,
+ * immune to duplicate/self-intersecting station IDs (e.g. MRT Blue Line at Tha Phra).
+ */
+export function computeTotalLineTravelMin(
+  line: TransitLine,
+  stations: Record<string, Station>,
+  orderedStationIds: string[],
+  profile: TimetableProfile
+): number {
+  if (orderedStationIds.length < 2) return 1;
+  const lastIdx = orderedStationIds.length - 1;
+  return Math.max(
+    1,
+    computeStationOffsetMin(
+      line,
+      stations,
+      orderedStationIds,
+      orderedStationIds[lastIdx],
+      profile,
+      lastIdx
+    )
+  );
 }
 
 /**

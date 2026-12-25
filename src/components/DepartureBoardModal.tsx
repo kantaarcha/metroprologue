@@ -10,6 +10,7 @@ import {
   computeActiveLoopVehicles,
   computeStationFracs,
   computeStationOffsetMin,
+  computeTotalLineTravelMin,
   DAY_LABELS_SHORT,
   formatClockHHMM,
   getActiveLineSpan,
@@ -312,15 +313,11 @@ export function DepartureBoardModal({
       }
 
       const stationFracs = computeStationFracs(line, stations, span.startIdx, span.endIdx);
-      const totalTravelMin = Math.max(
-        1,
-        computeStationOffsetMin(
-          line,
-          stations,
-          spanIds,
-          spanIds[spanIds.length - 1],
-          profile
-        )
+      const totalTravelMin = computeTotalLineTravelMin(
+        line,
+        stations,
+        spanIds,
+        profile
       );
       const count = line.vehicleCount ?? 2;
       if (count <= 0) {

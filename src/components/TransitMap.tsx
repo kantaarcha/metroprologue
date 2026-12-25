@@ -38,7 +38,7 @@ import { resolveTimetableProfile } from '../constants/timetables';
 import {
   computeActiveLoopVehicles,
   computeStationFracs,
-  computeStationOffsetMin,
+  computeTotalLineTravelMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
   isStationOpenAt,
@@ -1358,15 +1358,11 @@ export function TransitMap() {
             if (orderedIds.length < 2) return;
             const skippedSet = new Set(line.skippedStationIds ?? []);
             const skippedFlags = orderedIds.map((sid) => skippedSet.has(sid));
-            const totalTravelMin = Math.max(
-              1,
-              computeStationOffsetMin(
-                line,
-                state.stations,
-                orderedIds,
-                orderedIds[orderedIds.length - 1],
-                profile
-              )
+            const totalTravelMin = computeTotalLineTravelMin(
+              line,
+              state.stations,
+              orderedIds,
+              profile
             );
             geom = {
               span,

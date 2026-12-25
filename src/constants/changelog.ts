@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.25.0';
-export const CURRENT_PATCH = 'PATCH 26A';
+export const APP_VERSION = 'v0.25.1';
+export const CURRENT_PATCH = 'PATCH 26B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 26B',
+    version: 'v0.25.1',
+    titleTh: 'แก้บั๊กสายสีน้ำเงิน/สายวนกลับสถานีเดิมวิ่งเร็ว 7.4× เกินจริง (ต้นตอ indexOf ท่าพระ)',
+    titleEn: 'Fix 7.4x speedup bug on self-intersecting lines (indexOf hitting first Tha Phra)',
+    notesTh: [
+      'พบต้นตอจริงใน computeStationOffsetMin: เดิมใช้ orderedStationIds.indexOf(lastStationId) ซึ่งเมื่อสถานีปลายทางตรงกับสถานีที่เคยผ่านมาแล้ว (เช่น “ท่าพระ” ในสายสีน้ำเงินที่เจอทั้งตำแหน่งที่ 6 และ 38) จะหยุดคำนวณแค่ 6 ช่วง (~11 นาที) แทนที่จะเป็นทั้งสาย 38 ช่วง (~81.6 นาที) ทำให้รถวิ่งเร็วเกินจริง ~7.4 เท่า!',
+      'เพิ่ม computeTotalLineTravelMin(line, stations, orderedIds, profile) ที่ใช้ index สุดท้ายโดยตรง (ไม่ใช้ indexOf) และเชื่อมเข้ากับ TransitMap, DepartureBoardModal และ VehicleFollowCard ครบทุกจุด',
+    ],
+    notesEn: [
+      'Fixed root cause in computeStationOffsetMin where orderedStationIds.indexOf(lastStationId) matched the first occurrence of repeated stations (e.g. Tha Phra index 6 instead of 38 on MRT Blue Line), shrinking 81.6 min to ~11 min and speeding trains up ~7.4x',
+      'Added computeTotalLineTravelMin using the explicit last index across TransitMap, DepartureBoardModal, and VehicleFollowCard',
+    ],
+  },
   {
     patch: 'PATCH 26A',
     version: 'v0.25.0',

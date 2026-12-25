@@ -7,7 +7,7 @@ import {
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { computeStationOffsetMin, formatClockHHMM } from '../utils/clock';
+import { computeTotalLineTravelMin, formatClockHHMM } from '../utils/clock';
 import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
@@ -315,17 +315,11 @@ export function VehicleFollowCard() {
 
   // Real ETA synced with clockMinutes & computeStationOffsetMin
   const profile = resolveTimetableProfile(line);
-  const totalTravelMin = Math.max(
-    1,
-    orderedIds.length >= 2
-      ? computeStationOffsetMin(
-          line,
-          stations,
-          orderedIds,
-          orderedIds[orderedIds.length - 1],
-          profile
-        )
-      : 1
+  const totalTravelMin = computeTotalLineTravelMin(
+    line,
+    stations,
+    orderedIds,
+    profile
   );
   const nextFrac = dirFracs[nextIdx] ?? clampedU;
   const nextEtaMin = Math.max(0, Math.round((nextFrac - clampedU) * totalTravelMin));
