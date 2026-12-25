@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.22.1';
-export const CURRENT_PATCH = 'PATCH 22B';
+export const APP_VERSION = 'v0.22.2';
+export const CURRENT_PATCH = 'PATCH 22C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 22C',
+    version: 'v0.22.2',
+    titleTh: 'ซิงก์ตำแหน่งรถไฟฟ้าบนแผนที่กับ clockMinutes & แยก rank เที่ยวที่ 1 / 2 บน LED',
+    titleEn: 'Sync live vehicle positions to clockMinutes & support 1st/2nd departure rank on LED',
+    notesTh: [
+      'เปลี่ยนตำแหน่งรถไฟฟ้า/รถราง/รถเมล์/เรือบนแผนที่ให้คำนวณจากนาฬิกาจำลอง clockMinutes (แบบ smooth 60fps ไม่กระตุก) และระยะเดินทางจริงของสาย ทำให้ตรงกับเวลา “ใน X นาที” บนป้ายไฟ LED',
+      'แยกอันดับเที่ยวรถ (followRank: 0 = คันที่ 1, 1 = คันที่ 2) เมื่อคลิกแถวบนป้ายไฟ LED เพื่อให้คลิกคันที่ 2 แล้วไปติดตามคันที่ 2 จริง ๆ',
+    ],
+    notesEn: [
+      'Synced non-scheduled vehicle positions smoothly (60fps interpolated) directly to clockMinutes and real end-to-end travel duration so map positions align with the LED board',
+      'Added departure rank (0 = 1st approaching, 1 = 2nd approaching) so clicking the 2nd upcoming row follows the 2nd approaching vehicle',
+    ],
+  },
   {
     patch: 'PATCH 22B',
     version: 'v0.22.1',

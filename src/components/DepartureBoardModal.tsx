@@ -41,6 +41,7 @@ interface BoardRow {
   lineId: string;
   vehicleKey?: string;
   followDirection?: 'outbound' | 'return';
+  followRank?: number;
   sortMin: number;
   timeDisplay: string;
   delayedFrom?: string;
@@ -314,6 +315,7 @@ export function DepartureBoardModal({
             key: `${line.id}_${dir}_${idx}_${tStr}`,
             lineId: line.id,
             followDirection: dir,
+            followRank: idx,
             sortMin: diff,
             timeDisplay: formatClockHHMM(m),
             countdown,
@@ -502,7 +504,8 @@ export function DepartureBoardModal({
                           r.lineId,
                           station.coordinates,
                           r.followDirection === 'outbound',
-                          station.id
+                          station.id,
+                          r.followRank ?? 0
                         );
                     } else {
                       panToKeepingZoom(station.coordinates, 13.5);
@@ -522,7 +525,8 @@ export function DepartureBoardModal({
                             r.lineId,
                             station.coordinates,
                             r.followDirection === 'outbound',
-                            station.id
+                            station.id,
+                            r.followRank ?? 0
                           );
                       } else {
                         panToKeepingZoom(station.coordinates, 13.5);

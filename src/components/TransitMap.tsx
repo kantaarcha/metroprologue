@@ -1161,6 +1161,8 @@ export function TransitMap() {
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    let lastStoreClock = useTransitStore.getState().clockMinutes;
+    let smoothClockMin = lastStoreClock;
 
     const step = (now: number) => {
       const dt = Math.min(0.1, (now - lastTs) / 1000);
@@ -1169,8 +1171,25 @@ export function TransitMap() {
       const map = mapRef.current;
       const state = useTransitStore.getState();
 
+      // Sync silky-smooth 60fps clock directly with state.clockMinutes (snaps on slider scrub)
+      if (state.clockMinutes !== lastStoreClock) {
+        const rawDelta = state.clockMinutes - lastStoreClock;
+        const wrappedDelta =
+          rawDelta < -720 ? rawDelta + 1440 : rawDelta > 720 ? rawDelta - 1440 : rawDelta;
+        lastStoreClock = state.clockMinutes;
+        if (Math.abs(wrappedDelta) > 3) {
+          smoothClockMin = state.clockMinutes;
+        } else {
+          // Gently correct tiny drift without visible snapping
+          const err = state.clockMinutes - smoothClockMin;
+          const wrappedErr = err < -720 ? err + 1440 : err > 720 ? err - 1440 : err;
+          smoothClockMin = ((smoothClockMin + wrappedErr * 0.25) % 1440 + 1440) % 1440;
+        }
+      }
+
       if (state.isPlaying) {
         simTimeRef.current += dt * state.simSpeed;
+        smoothClockMin = ((smoothClockMin + dt * state.simSpeed) % 1440 + 1440) % 1440;
       }
 
       if (map && map.getStyle()) {
@@ -1181,8 +1200,7 @@ export function TransitMap() {
         const followKey = followState.followedVehicleKey;
         const pendingNearest = followState.pendingNearest;
         let followedSnap: FollowedVehicleSnapshot | null = null;
-        let bestNearestSnap: FollowedVehicleSnapshot | null = null;
-        let bestNearestScore = Infinity;
+        const nearestCandidates: Array<{ score: number; snap: FollowedVehicleSnapshot }> = [];
 
         const zoom = map.getZoom();
         const lanePx = zoom < 8 ? 0.9 : zoom < 11 ? 1.5 : 2.1;
@@ -1462,9 +1480,9 @@ export function TransitMap() {
                 score = goingForward === pendingNearest.goingForward ? distSq : distSq + 100;
               }
 
-              if (score < bestNearestScore) {
-                bestNearestScore = score;
-                bestNearestSnap = {
+              nearestCandidates.push({
+                score,
+                snap: {
                   key,
                   lineId: line.id,
                   mode: line.mode,
@@ -1474,8 +1492,8 @@ export function TransitMap() {
                   endIdx: span.endIdx,
                   stationFracs,
                   coord: laneCoord,
-                };
-              }
+                },
+              });
             }
 
             if (followKey === key) {
@@ -1559,11 +1577,16 @@ export function TransitMap() {
           vehSource.setData({ type: 'FeatureCollection', features });
         }
 
-        // Resolve nearest-vehicle follow request from LED Departure Board
+        // Resolve ranked nearest-vehicle follow request from LED Departure Board
         let activeFollowKey = followKey;
         if (pendingNearest) {
-          const nearest = bestNearestSnap as FollowedVehicleSnapshot | null;
-          if (nearest) {
+          if (nearestCandidates.length > 0) {
+            nearestCandidates.sort((a, b) => a.score - b.score);
+            const idx = Math.max(
+              0,
+              Math.min(pendingNearest.rank ?? 0, nearestCandidates.length - 1)
+            );
+            const nearest = nearestCandidates[idx].snap;
             activeFollowKey = nearest.key;
             followedSnap = nearest;
             lastFollowSnapRef.current = now;
