@@ -422,9 +422,17 @@ export function StationCard() {
               )}
 
               <div className="mp-st-two-line-strips">
-                {visibleInfos.map((info) => {
+                {(() => {
+                  const hasDistinctLineCodes =
+                    new Set(
+                      passingLines
+                        .map((l) => getStationCodeForLine(station, l.id).trim().toLowerCase())
+                        .filter(Boolean)
+                    ).size >= 2;
+                  return visibleInfos.map((info) => {
                   const lName =
                     (language === 'th' ? info.line.nameTh : info.line.nameEn) || info.line.code;
+                  const lCode = getStationCodeForLine(station, info.line.id);
                   return (
                     <div key={`${info.line.id}_${info.deckIdx}`} className="mp-st-two-line-item">
                       <div className="mp-st-two-line-head">
@@ -439,10 +447,7 @@ export function StationCard() {
                           </span>
                           <span className="mp-st-two-line-name">
                             {lName}
-                            {(() => {
-                              const lCode = getStationCodeForLine(station, info.line.id);
-                              return lCode && lCode !== station.code ? ` [${lCode}]` : '';
-                            })()}
+                            {hasDistinctLineCodes && lCode ? ` [${lCode}]` : ''}
                             {info.deckLabel ? ` · ${info.deckLabel}` : ''}
                           </span>
                         </span>
@@ -500,7 +505,8 @@ export function StationCard() {
                       )}
                     </div>
                   );
-                })}
+                  });
+                })()}
               </div>
             </>
           );

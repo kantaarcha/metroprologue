@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.29.1';
-export const CURRENT_PATCH = 'PATCH 29B';
+export const APP_VERSION = 'v0.29.2';
+export const CURRENT_PATCH = 'PATCH 29C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 29C',
+    version: 'v0.29.2',
+    titleTh: 'แสดง [รหัสสถานี] ทุกสายเมื่อรหัสต่างกัน และซ่อนเมื่อใช้รหัสเดียวกัน',
+    titleEn: 'Show [code] on all lines when codes differ; hide when identical',
+    notesTh: [
+      'ปรับการ์ดสถานีให้ไม่ยึดรหัสแรกเป็นหลัก: หากสายที่ผ่านสถานีมีรหัสต่างกัน (>= 2 รหัส เช่น BL10 และ PP16) จะแสดง [BL10] และ [PP16] ครบทุกสายให้ชัดเจน',
+      'หากทุกสายที่ผ่านสถานีใช้รหัสเดียวกัน จะไม่แสดงวงเล็บ [รหัส] เพื่อความสะอาดตา',
+    ],
+    notesEn: [
+      'Station Card now shows [code] on every passing line strip whenever >= 2 distinct codes exist (e.g. [BL10] and [PP16]), instead of treating the base code as special',
+      'When all passing lines share the same code, no [code] suffix is shown',
+    ],
+  },
   {
     patch: 'PATCH 29B',
     version: 'v0.29.1',
