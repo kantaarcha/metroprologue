@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.36.3';
-export const CURRENT_PATCH = 'PATCH 36D';
+export const APP_VERSION = 'v0.37.0';
+export const CURRENT_PATCH = 'PATCH 37A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 37A',
+    version: 'v0.37.0',
+    titleTh: 'ขบวนรถหยุดตาม dwellMinutes จริงบนแผนที่ และเพิ่มมุมมองตารางเดินรถแบบ TTS ของ รฟท.',
+    titleEn: 'Real per-station dwellMinutes pauses on map & SRT TTS-style timetable comparison tab',
+    notesTh: [
+      'นำ dwellMinutes ไปรวมกับเวลาเดินทางจริงของสายใน clock.ts และหยุดตัวรถจริงบนแผนที่ใน TransitMap (รถไฟค่าเริ่มต้น 2 นาที / รถไฟฟ้าถ้าไม่กรอกยังหยุดสั้นอัตโนมัติ)',
+      'เพิ่มแท็บ “ตาราง TTS” ในหน้าต่างจอ LED ของสถานี แสดงเวลาถึง–ออกตามตาราง, เวลาจอด (นาที), เทียบเวลาล่าช้า/ตรงเวลา, ชานชาลา และแถวขบวนรถไฟที่ผ่านไม่จอด (PASS)',
+      'คลิกแถวที่กำลังวิ่งในตาราง TTS เพื่อ follow ขบวนรถบนแผนที่ได้ทันทีเหมือนจอ LED',
+    ],
+    notesEn: [
+      'Integrated station dwellMinutes into clock.ts travel time and TransitMap vehicle pauses (train default 2 min, metro keeps brief automatic dwell when unset)',
+      'Added SRT TTS-style timetable tab inside DepartureBoardModal showing scheduled ARR/DEP, dwell minutes, on-time/delay comparison, platform, and train pass-through rows',
+      'Clicking live rows in the TTS view follows the vehicle on the map',
+    ],
+  },
   {
     patch: 'PATCH 36D',
     version: 'v0.36.3',

@@ -39,12 +39,16 @@ import {
 } from '../utils/textBreak';
 import { resolveTimetableProfile } from '../constants/timetables';
 import {
+  buildDwellIntervals,
   computeActiveLoopVehicles,
   computeStationFracs,
   computeTotalLineTravelMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
+  getEffectiveStationDwellMin,
   isStationOpenAt,
+  mapTimeFracToDistFrac,
+  type DwellInterval,
 } from '../utils/clock';
 import { getStationPairKey, offsetPolylineMeters } from '../utils/tracks';
 import { sfx } from '../utils/sound';
@@ -1327,6 +1331,7 @@ export function TransitMap() {
       orderedIds: string[];
       skippedFlags: boolean[];
       totalTravelMin: number;
+      dwellIntervals: DwellInterval[] | null;
     };
     const lineGeomCache = new Map<string, CachedLineGeom>();
     let cacheLinesRef: typeof lines | null = null;
@@ -1402,13 +1407,17 @@ export function TransitMap() {
           return [coord[0] + dLng, coord[1] + dLat];
         };
 
-        // Brief visual pause centered on REAL station positions (cumulative distance fracs)
-        // Skipped/pass-through stations (PATCH 23B) run straight through without dwelling!
+        // Real per-station dwell pause (PATCH 37A) when dwellMinutes or train mode applies;
+        // falls back to crisp merged-express visual end-pads for metro lines without custom dwell.
         const applyStationDwell = (
           rawU: number,
           fracs: number[],
-          skippedFlags?: boolean[]
+          skippedFlags?: boolean[],
+          dwellIntervals?: DwellInterval[] | null
         ): number => {
+          if (dwellIntervals && dwellIntervals.length >= 2) {
+            return mapTimeFracToDistFrac(rawU, dwellIntervals);
+          }
           if (fracs.length < 2) return rawU;
           let i = 0;
           while (i < fracs.length - 2 && rawU > fracs[i + 1]) {
@@ -1458,24 +1467,47 @@ export function TransitMap() {
               orderedIds,
               profile
             );
+            const stationFracs = computeStationFracs(
+              line,
+              state.stations,
+              span.startIdx,
+              span.endIdx
+            );
+            const hasCustomDwell = orderedIds.some((sid, idx) => {
+              if (idx === 0 || idx === orderedIds.length - 1 || skippedFlags[idx]) return false;
+              const dm = state.stations[sid]?.dwellMinutes;
+              return dm !== undefined && Number.isFinite(dm) && dm > 0;
+            });
+            const dwellMins = orderedIds.map((sid, idx) =>
+              getEffectiveStationDwellMin(
+                state.stations[sid],
+                line,
+                idx === 0 || idx === orderedIds.length - 1,
+                skippedFlags[idx],
+                profile
+              )
+            );
+            const dwellIntervals = buildDwellIntervals(
+              stationFracs,
+              skippedFlags,
+              dwellMins,
+              totalTravelMin,
+              hasCustomDwell || line.mode === 'train'
+            );
             geom = {
               span,
               polyline,
               lengthKm: Math.max(0.2, polylineDistanceKm(polyline)),
-              stationFracs: computeStationFracs(
-                line,
-                state.stations,
-                span.startIdx,
-                span.endIdx
-              ),
+              stationFracs,
               orderedIds,
               skippedFlags,
               totalTravelMin,
+              dwellIntervals,
             };
             lineGeomCache.set(line.id, geom);
           }
 
-          const { span, polyline, lengthKm, stationFracs, skippedFlags, totalTravelMin } = geom;
+          const { span, polyline, lengthKm, stationFracs, skippedFlags, totalTravelMin, dwellIntervals } = geom;
           const spriteId = ensureVehicleSprite(map, line.mode, line.color, line.flagColor);
           const speedKmPerSec = (MODE_META[line.mode].defaultSpeedKmh / 60) * 0.45;
           const oneWayDuration = Math.max(4, lengthKm / speedKmPerSec);
@@ -1493,7 +1525,8 @@ export function TransitMap() {
             activeTrips.forEach((tr) => {
               const key = `${line.id}__trip_${tr.tripId}`;
               validKeys.add(key);
-              const { coord, bearing } = samplePolylineAt(polyline, tr.u);
+              const trU = dwellIntervals ? mapTimeFracToDistFrac(tr.u, dwellIntervals) : tr.u;
+              const { coord, bearing } = samplePolylineAt(polyline, trU);
               const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
               const laneCoord = offsetByPx(coord, bearing, tr.goingForward ? lanePx : -lanePx);
               const dirTag = tr.goingForward
@@ -1535,7 +1568,7 @@ export function TransitMap() {
                   lineId: line.id,
                   mode: line.mode,
                   goingForward: tr.goingForward,
-                  u: tr.u,
+                  u: trU,
                   startIdx: span.startIdx,
                   endIdx: span.endIdx,
                   stationFracs,
@@ -1585,7 +1618,7 @@ export function TransitMap() {
 
           activeLoops.forEach((v) => {
             lastMap.set(v.i, v.isLastTrain);
-            const u = applyStationDwell(v.rawU, stationFracs, skippedFlags);
+            const u = applyStationDwell(v.rawU, stationFracs, skippedFlags, dwellIntervals);
             rawPositions.push({ i: v.i, goingForward: v.goingForward, u });
           });
 

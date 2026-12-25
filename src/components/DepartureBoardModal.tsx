@@ -3,6 +3,7 @@ import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
   getCombinedStationCodes,
   getLineStationIds,
+  getLinesPassingStation,
   getLinesStoppingStation,
   isLineClosedLoop,
   useTransitStore,
@@ -18,6 +19,7 @@ import {
   getActiveLineSpan,
   getActiveScheduledTrips,
   getDayTypeFromDayOfWeek,
+  getEffectiveStationDwellMin,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
@@ -39,6 +41,37 @@ interface DepartureBoardModalProps {
 
 type BoardFilter = 'all' | 'train' | 'rail' | 'ferry' | 'road';
 type BoardDirection = 'departures' | 'arrivals';
+type BoardViewMode = 'led' | 'tts';
+type TtsDirFilter = 'all' | 'outbound' | 'return';
+
+interface TtsRow {
+  key: string;
+  lineId: string;
+  vehicleKey?: string;
+  followDirection?: 'outbound' | 'return';
+  followRank?: number;
+  sortMin: number;
+  serviceBadge: string;
+  badgeColor: string;
+  isCircle?: boolean;
+  flagColor?: string;
+  mode: TransitMode;
+  trainLabel: string;
+  routeText: string;
+  dirKey: 'outbound' | 'return';
+  schedArr: string;
+  schedDep: string;
+  dwellMin: number;
+  actualArr?: string;
+  actualDep?: string;
+  diffText: string;
+  isDelayed: boolean;
+  isPassThrough: boolean;
+  platform: string;
+  statusText: string;
+  statusKind: BoardRow['statusKind'] | 'pass';
+  filterGroup: Exclude<BoardFilter, 'all'>;
+}
 
 interface BoardRow {
   key: string;
@@ -93,7 +126,9 @@ export function DepartureBoardModal({
   const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
 
   const [boardLang, setBoardLang] = useState<'th' | 'en'>(language);
+  const [viewMode, setViewMode] = useState<BoardViewMode>('led');
   const [direction, setDirection] = useState<BoardDirection>('departures');
+  const [ttsDirFilter, setTtsDirFilter] = useState<TtsDirFilter>('all');
   const [filter, setFilter] = useState<BoardFilter>('all');
 
   useEffect(() => {
@@ -105,6 +140,10 @@ export function DepartureBoardModal({
   const station = stations[stationId];
   const passingLines = useMemo(
     () => (station ? getLinesStoppingStation(lines, station.id) : []),
+    [lines, station]
+  );
+  const allLinesAtStation = useMemo(
+    () => (station ? getLinesPassingStation(lines, station.id) : []),
     [lines, station]
   );
 
@@ -472,6 +511,250 @@ export function DepartureBoardModal({
       .slice(0, 24);
   }, [station, passingLines, stations, clockMinutes, activeDayType, boardLang, direction, filter]);
 
+  const ttsRows = useMemo<TtsRow[]>(() => {
+    if (!station) return [];
+    const normClock = ((Math.floor(clockMinutes) % 1440) + 1440) % 1440;
+    const out: TtsRow[] = [];
+
+    let platCursor = 0;
+    allLinesAtStation.forEach((line) => {
+      const isPassThrough = Boolean(line.skippedStationIds?.includes(station.id));
+      // Keep pass-through rows for heavy rail (train) just like SRT TTS; skip for metro/tram/bus/ferry
+      if (isPassThrough && line.mode !== 'train') return;
+      const group = getFilterGroup(line.mode);
+      const orderedIds = getLineStationIds(line);
+      if (orderedIds.length < 2) return;
+      const stIdx = orderedIds.indexOf(station.id);
+      if (stIdx < 0) return;
+      const lineDeckCount = Math.max(
+        1,
+        orderedIds.filter((sid) => sid === station.id).length
+      );
+      const linePlatBase = platCursor;
+      platCursor += lineDeckCount * 2;
+      const firstSt = stations[orderedIds[0]];
+      const lastSt = stations[orderedIds[orderedIds.length - 1]];
+      const lineName =
+        (boardLang === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
+      const getPlatform = (dir: 'outbound' | 'return', deckIdx = 0) => {
+        const found = station.platforms?.find(
+          (p) =>
+            p.lineId === line.id &&
+            (p.direction ?? 'outbound') === dir &&
+            (p.deckIndex ?? 0) === deckIdx
+        );
+        if (found?.platform) return found.platform;
+        const base = linePlatBase + deckIdx * 2;
+        return dir === 'outbound' ? String(base + 1) : String(base + 2);
+      };
+      const isTerminus = stIdx === 0 || stIdx === orderedIds.length - 1;
+      const profile = resolveTimetableProfile(line);
+      const dwellMin = isPassThrough
+        ? 0
+        : Math.round(
+            getEffectiveStationDwellMin(station, line, isTerminus, false, profile)
+          );
+      const outOffset = computeStationOffsetMin(
+        line,
+        stations,
+        orderedIds,
+        station.id,
+        profile
+      );
+      const revIds = [...orderedIds].reverse();
+      const retOffset = computeStationOffsetMin(
+        line,
+        stations,
+        revIds,
+        station.id,
+        profile
+      );
+      const formatRoute = (dir: 'outbound' | 'return') => {
+        const a = dir === 'outbound' ? firstSt : lastSt;
+        const b = dir === 'outbound' ? lastSt : firstSt;
+        const an = (boardLang === 'th' ? a?.nameTh : a?.nameEn) || a?.nameTh || '-';
+        const bn = (boardLang === 'th' ? b?.nameTh : b?.nameEn) || b?.nameTh || '-';
+        return `${an} – ${bn}`;
+      };
+
+      if (line.customTrips && line.customTrips.length > 0) {
+        const liveTripIds = new Set(
+          getActiveScheduledTrips(line, normClock).map((at) => at.tripId)
+        );
+        line.customTrips.forEach((tr) => {
+          const baseD = parseHHMMToMinutes(tr.departTime);
+          const baseA = parseHHMMToMinutes(tr.arriveTime);
+          if (baseD === null || baseA === null) return;
+          const totalDur = baseA >= baseD ? baseA - baseD : baseA + 1440 - baseD;
+          const delay =
+            line.mode === 'train' ? Math.max(0, Math.round(tr.delayMinutes ?? 0)) : 0;
+          const dirKey: 'outbound' | 'return' =
+            tr.direction === 'return' ? 'return' : 'outbound';
+          const offsetHere = dirKey === 'return' ? retOffset : outOffset;
+          const frac =
+            orderedIds.length > 1
+              ? (dirKey === 'return'
+                  ? orderedIds.length - 1 - stIdx
+                  : stIdx) /
+                (orderedIds.length - 1)
+              : 0;
+          const schedArrMin =
+            (baseD +
+              Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur)))) %
+            1440;
+          const schedDepMin = (schedArrMin + dwellMin) % 1440;
+          const actArrMin = (schedArrMin + delay) % 1440;
+          const actDepMin = (schedDepMin + delay) % 1440;
+          const diffFromNow = ((actDepMin - normClock + 720 + 1440) % 1440) - 720;
+          const isLive = liveTripIds.has(tr.id);
+          const tierLabel =
+            tr.serviceTier && line.mode === 'train'
+              ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][boardLang]
+              : '';
+          const trainLabel = [tierLabel, tr.label || lineName].filter(Boolean).join(' ');
+
+          let statusText: string;
+          let statusKind: TtsRow['statusKind'];
+          if (isPassThrough) {
+            statusText = boardLang === 'th' ? 'ผ่าน (ไม่จอด)' : 'PASS';
+            statusKind = 'pass';
+          } else if (diffFromNow < -1) {
+            statusText = boardLang === 'th' ? 'ออกแล้ว' : 'Departed';
+            statusKind = 'departed';
+          } else if (diffFromNow <= dwellMin && diffFromNow >= -1) {
+            statusText = boardLang === 'th' ? 'กำลังเทียบ' : 'Boarding';
+            statusKind = 'boarding';
+          } else if (delay > 0) {
+            statusText =
+              boardLang === 'th' ? `ล่าช้า +${delay} นาที` : `Delayed +${delay} min`;
+            statusKind = 'delayed';
+          } else {
+            statusText = boardLang === 'th' ? 'ตรงเวลา' : 'On time';
+            statusKind = 'ontime';
+          }
+
+          out.push({
+            key: `tts_${line.id}_${tr.id}`,
+            lineId: line.id,
+            vehicleKey: isLive ? `${line.id}__trip_${tr.id}` : undefined,
+            followDirection: dirKey,
+            sortMin: schedArrMin,
+            serviceBadge: tr.label || line.routeNumber || line.code || '•',
+            badgeColor: line.color,
+            isCircle: false,
+            flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
+            mode: line.mode,
+            trainLabel,
+            routeText: formatRoute(dirKey),
+            dirKey,
+            schedArr: formatClockHHMM(schedArrMin),
+            schedDep: isPassThrough ? '—' : formatClockHHMM(schedDepMin),
+            dwellMin,
+            actualArr: delay > 0 ? formatClockHHMM(actArrMin) : undefined,
+            actualDep: !isPassThrough && delay > 0 ? formatClockHHMM(actDepMin) : undefined,
+            diffText: isPassThrough
+              ? boardLang === 'th'
+                ? 'ผ่าน'
+                : 'PASS'
+              : delay > 0
+                ? `+${delay} ${boardLang === 'th' ? 'นาที' : 'min'}`
+                : boardLang === 'th'
+                  ? 'ตรงเวลา'
+                  : 'On time',
+            isDelayed: delay > 0,
+            isPassThrough,
+            platform: isPassThrough ? '—' : getPlatform(dirKey),
+            statusText,
+            statusKind,
+            filterGroup: group,
+          });
+        });
+        return;
+      }
+
+      // Looping lines (metro / tram / bus / ferry): show upcoming scheduled arrivals around current clock
+      const span = getActiveLineSpan(line, stations, normClock);
+      if (!span.canOperate) return;
+      const totalTravelMin = computeTotalLineTravelMin(
+        line,
+        stations,
+        orderedIds.slice(span.startIdx, span.endIdx + 1),
+        profile
+      );
+      const fracs = computeStationFracs(line, stations, span.startIdx, span.endIdx);
+      const count = line.vehicleCount ?? 2;
+      if (count <= 0) return;
+      const activeLoops = computeActiveLoopVehicles(
+        normClock,
+        profile,
+        totalTravelMin,
+        count,
+        isLineClosedLoop(line)
+      );
+      const localIdx = stIdx - span.startIdx;
+      const stFrac = localIdx >= 0 && localIdx < fracs.length ? fracs[localIdx] : 0;
+      (['outbound', 'return'] as const).forEach((dirKey) => {
+        const dirVehicles = activeLoops
+          .filter((v) => (dirKey === 'outbound' ? v.goingForward : !v.goingForward))
+          .map((v) => {
+            const distU = dirKey === 'outbound' ? stFrac - v.rawU : v.rawU - stFrac;
+            const etaMin = distU * totalTravelMin;
+            return { v, etaMin };
+          })
+          .filter((item) => item.etaMin >= -dwellMin && item.etaMin <= 120)
+          .sort((a, b) => a.etaMin - b.etaMin)
+          .slice(0, 4);
+
+        dirVehicles.forEach(({ v, etaMin }, idx) => {
+          const arrMin = (normClock + Math.round(etaMin) + 1440) % 1440;
+          const depMin = (arrMin + dwellMin) % 1440;
+          const isSoon = etaMin <= 1;
+          out.push({
+            key: `tts_loop_${line.id}_${dirKey}_${v.i}_${idx}`,
+            lineId: line.id,
+            vehicleKey: `${line.id}__v_${v.i}`,
+            followDirection: dirKey,
+            followRank: idx,
+            sortMin: arrMin,
+            serviceBadge: line.routeNumber || line.code || '•',
+            badgeColor: line.color,
+            isCircle: Boolean(line.routeNumber),
+            flagColor: line.mode === 'ferry' ? line.flagColor || line.color : undefined,
+            mode: line.mode,
+            trainLabel: lineName,
+            routeText: formatRoute(dirKey),
+            dirKey,
+            schedArr: formatClockHHMM(arrMin),
+            schedDep: formatClockHHMM(depMin),
+            dwellMin,
+            diffText: boardLang === 'th' ? 'ตามตาราง' : 'Scheduled',
+            isDelayed: false,
+            isPassThrough: false,
+            platform: getPlatform(dirKey),
+            statusText: v.isLastTrain
+              ? boardLang === 'th'
+                ? 'ขบวนสุดท้าย'
+                : 'Last service'
+              : isSoon
+                ? boardLang === 'th'
+                  ? 'กำลังเทียบ'
+                  : 'Arriving'
+                : boardLang === 'th'
+                  ? `ใน ${Math.max(1, Math.round(etaMin))} นาที`
+                  : `${Math.max(1, Math.round(etaMin))} min`,
+            statusKind: v.isLastTrain ? 'last' : isSoon ? 'boarding' : 'ontime',
+            filterGroup: group,
+          });
+        });
+      });
+    });
+
+    return out
+      .filter((r) => filter === 'all' || r.filterGroup === filter)
+      .filter((r) => ttsDirFilter === 'all' || r.dirKey === ttsDirFilter)
+      .sort((a, b) => a.sortMin - b.sortMin);
+  }, [station, allLinesAtStation, stations, clockMinutes, boardLang, filter, ttsDirFilter]);
+
   if (!open || !station) return null;
 
   const combinedCodes = getCombinedStationCodes(
@@ -521,13 +804,17 @@ export function DepartureBoardModal({
               </div>
               <div className="mp-pid-station-sub">
                 {stSub ? `${stSub} · ` : ''}
-                {direction === 'departures'
+                {viewMode === 'tts'
                   ? boardLang === 'th'
-                    ? 'ตารางขบวนรถขาออก (DEPARTURES)'
-                    : 'DEPARTURES BOARD'
-                  : boardLang === 'th'
-                    ? 'ตารางขบวนรถขาเข้า (ARRIVALS)'
-                    : 'ARRIVALS BOARD'}
+                    ? 'ตารางเดินรถ & เทียบเวลา (แบบ TTS รฟท.)'
+                    : 'TIMETABLE & DWELL COMPARISON (TTS)'
+                  : direction === 'departures'
+                    ? boardLang === 'th'
+                      ? 'ตารางขบวนรถขาออก (DEPARTURES)'
+                      : 'DEPARTURES BOARD'
+                    : boardLang === 'th'
+                      ? 'ตารางขบวนรถขาเข้า (ARRIVALS)'
+                      : 'ARRIVALS BOARD'}
               </div>
               {station.customPlatforms && station.customPlatforms.length > 0 && (
                 <div
@@ -579,24 +866,67 @@ export function DepartureBoardModal({
           </div>
         </div>
 
-        {/* Direction & Mode Filter Bar */}
+        {/* View Mode, Direction & Mode Filter Bar */}
         <div className="mp-pid-controls">
           <div className="mp-pid-dir-tabs">
             <button
               type="button"
-              className={direction === 'departures' ? 'is-active' : ''}
-              onClick={() => setDirection('departures')}
+              className={viewMode === 'led' ? 'is-active' : ''}
+              onClick={() => setViewMode('led')}
             >
-              {boardLang === 'th' ? 'ขาออก' : 'Departures'}
+              {boardLang === 'th' ? 'จอ LED' : 'LED Board'}
             </button>
             <button
               type="button"
-              className={direction === 'arrivals' ? 'is-active' : ''}
-              onClick={() => setDirection('arrivals')}
+              className={viewMode === 'tts' ? 'is-active' : ''}
+              onClick={() => setViewMode('tts')}
             >
-              {boardLang === 'th' ? 'ขาเข้า' : 'Arrivals'}
+              {boardLang === 'th' ? 'ตาราง TTS' : 'TTS Table'}
             </button>
           </div>
+
+          {viewMode === 'led' ? (
+            <div className="mp-pid-dir-tabs">
+              <button
+                type="button"
+                className={direction === 'departures' ? 'is-active' : ''}
+                onClick={() => setDirection('departures')}
+              >
+                {boardLang === 'th' ? 'ขาออก' : 'Departures'}
+              </button>
+              <button
+                type="button"
+                className={direction === 'arrivals' ? 'is-active' : ''}
+                onClick={() => setDirection('arrivals')}
+              >
+                {boardLang === 'th' ? 'ขาเข้า' : 'Arrivals'}
+              </button>
+            </div>
+          ) : (
+            <div className="mp-pid-dir-tabs">
+              <button
+                type="button"
+                className={ttsDirFilter === 'all' ? 'is-active' : ''}
+                onClick={() => setTtsDirFilter('all')}
+              >
+                {boardLang === 'th' ? 'ทั้งหมด' : 'All'}
+              </button>
+              <button
+                type="button"
+                className={ttsDirFilter === 'outbound' ? 'is-active' : ''}
+                onClick={() => setTtsDirFilter('outbound')}
+              >
+                {boardLang === 'th' ? 'ขาไป' : 'Out'}
+              </button>
+              <button
+                type="button"
+                className={ttsDirFilter === 'return' ? 'is-active' : ''}
+                onClick={() => setTtsDirFilter('return')}
+              >
+                {boardLang === 'th' ? 'ขากลับ' : 'Ret'}
+              </button>
+            </div>
+          )}
 
           {filterTabs.length > 2 && (
             <div className="mp-pid-filter-tabs">
@@ -614,7 +944,112 @@ export function DepartureBoardModal({
           )}
         </div>
 
-        {/* LED Table */}
+        {viewMode === 'tts' ? (
+          <div className="mp-pid-table-wrap">
+            <div className="mp-tts-cols">
+              <span>{boardLang === 'th' ? 'ขบวน / สาย' : 'TRAIN / LINE'}</span>
+              <span>{boardLang === 'th' ? 'ต้นทาง – ปลายทาง' : 'ROUTE'}</span>
+              <span className="is-center">{boardLang === 'th' ? 'ถึง' : 'ARR'}</span>
+              <span className="is-center">{boardLang === 'th' ? 'ออก' : 'DEP'}</span>
+              <span className="is-center">{boardLang === 'th' ? 'จอด' : 'DWELL'}</span>
+              <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
+              <span className="is-right">{boardLang === 'th' ? 'ชานชาลา / สถานะ' : 'PLAT. / STATUS'}</span>
+            </div>
+            <div className="mp-pid-rows">
+              {ttsRows.length === 0 ? (
+                <div className="mp-pid-empty">
+                  {boardLang === 'th'
+                    ? 'ยังไม่มีตารางเดินรถสำหรับสถานีนี้'
+                    : 'No timetable entries for this station'}
+                </div>
+              ) : (
+                ttsRows.map((r) => (
+                  <div
+                    key={r.key}
+                    className={`mp-tts-row ${r.isPassThrough ? 'is-pass' : ''} ${
+                      r.statusKind === 'departed' ? 'is-departed' : ''
+                    } ${r.vehicleKey ? 'is-clickable' : ''}`}
+                    role={r.vehicleKey ? 'button' : undefined}
+                    tabIndex={r.vehicleKey ? 0 : undefined}
+                    onClick={() => {
+                      if (!r.vehicleKey) return;
+                      setActiveLineId(r.lineId);
+                      useFollowStore.getState().followVehicle(r.vehicleKey);
+                      onClose();
+                    }}
+                    onKeyDown={(e) => {
+                      if (!r.vehicleKey) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveLineId(r.lineId);
+                        useFollowStore.getState().followVehicle(r.vehicleKey);
+                        onClose();
+                      }
+                    }}
+                  >
+                    <div className="mp-pid-line-cell">
+                      <span
+                        className={r.isCircle ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                        style={getLineBadgeStyle(r.badgeColor)}
+                      >
+                        {r.serviceBadge}
+                      </span>
+                      <span className="mp-pid-line-label">
+                        {r.mode === 'ferry' && r.flagColor ? (
+                          <Flag size={11} style={{ color: r.flagColor, flexShrink: 0 }} />
+                        ) : (
+                          <ModeIcon mode={r.mode} size={12} />
+                        )}
+                        <span>{r.trainLabel}</span>
+                      </span>
+                    </div>
+                    <div className="mp-pid-dest">{r.routeText}</div>
+                    <div className="mp-tts-cell is-center">
+                      <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
+                      {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
+                    </div>
+                    <div className="mp-tts-cell is-center">
+                      <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
+                      {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
+                    </div>
+                    <div className="mp-tts-cell is-center">
+                      <span
+                        className={`mp-tts-dwell-pill ${
+                          r.isPassThrough ? 'is-pass' : r.dwellMin >= 5 ? 'is-long' : ''
+                        }`}
+                      >
+                        {r.isPassThrough
+                          ? boardLang === 'th'
+                            ? 'ผ่าน'
+                            : 'PASS'
+                          : r.dwellMin > 0
+                            ? `${r.dwellMin} ${boardLang === 'th' ? 'นาที' : 'm'}`
+                            : '—'}
+                      </span>
+                    </div>
+                    <div className="mp-tts-cell is-center">
+                      <span
+                        className={`mp-tts-diff ${
+                          r.isPassThrough ? 'is-pass' : r.isDelayed ? 'is-delayed' : ''
+                        }`}
+                      >
+                        {r.diffText}
+                      </span>
+                    </div>
+                    <div className="mp-tts-cell is-right">
+                      <span style={{ fontSize: 11, color: '#94a3b8', marginRight: 6 }}>
+                        {r.platform}
+                      </span>
+                      <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
+                        {r.statusText}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : (
         <div className="mp-pid-table-wrap">
           <div className="mp-pid-cols">
             <span>{boardLang === 'th' ? 'เวลา' : 'TIME'}</span>
@@ -753,6 +1188,7 @@ export function DepartureBoardModal({
             })()}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

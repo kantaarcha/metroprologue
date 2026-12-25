@@ -488,6 +488,106 @@ export interface GeneratedLineTimetable {
   allDepartureMinutes: number[];
 }
 
+export interface DwellInterval {
+  arrFrac: number;
+  depFrac: number;
+  distFrac: number;
+}
+
+/**
+ * Resolves effective dwell time (in minutes) for a station on a line.
+ * Termini and pass-through/skipped stations always have 0 dwell.
+ */
+export function getEffectiveStationDwellMin(
+  station: Station | undefined,
+  line: TransitLine,
+  isTerminus: boolean,
+  isSkipped: boolean,
+  profile: TimetableProfile
+): number {
+  if (!station || isTerminus || isSkipped) return 0;
+  if (station.dwellMinutes !== undefined && Number.isFinite(station.dwellMinutes)) {
+    return Math.max(0, station.dwellMinutes);
+  }
+  return line.mode === 'train' ? 2 : profile.dwellSec / 60;
+}
+
+/**
+ * Builds normalized [arrFrac, depFrac] dwell intervals in time-fraction space [0..1]
+ * mapped to each station's exact distance fraction on the polyline.
+ * Returns null when no intermediate stopping station has custom dwellMinutes > 0
+ * (and mode !== 'train'), letting standard metro lines use smooth visual end-pads.
+ */
+export function buildDwellIntervals(
+  stationFracs: number[],
+  skippedFlags: boolean[],
+  dwellMins: number[],
+  totalTravelMin: number,
+  useRealDwell: boolean
+): DwellInterval[] | null {
+  if (!useRealDwell || stationFracs.length < 2) return null;
+  const n = stationFracs.length;
+  const totalDwell = dwellMins.reduce((acc, m, idx) => {
+    if (idx === 0 || idx === n - 1 || skippedFlags[idx]) return acc;
+    return acc + Math.max(0, m);
+  }, 0);
+  if (totalDwell <= 0.01) return null;
+
+  const totalT = Math.max(totalTravelMin, totalDwell + 1);
+  const runTotalT = Math.max(0.5, totalT - totalDwell);
+  const distTotal = Math.max(1e-6, stationFracs[n - 1] - stationFracs[0]);
+
+  const intervals: DwellInterval[] = [];
+  let cursorT = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const segDist = Math.max(0, stationFracs[i] - stationFracs[i - 1]);
+      cursorT += (segDist / distTotal) * runTotalT;
+    }
+    const dwell =
+      i > 0 && i < n - 1 && !skippedFlags[i] ? Math.max(0, dwellMins[i] ?? 0) : 0;
+    const arrFrac = Math.min(1, cursorT / totalT);
+    cursorT += dwell;
+    const depFrac = Math.min(1, cursorT / totalT);
+    intervals.push({ arrFrac, depFrac, distFrac: stationFracs[i] });
+  }
+  // Ensure exact endpoints
+  intervals[0].arrFrac = 0;
+  intervals[n - 1].depFrac = 1;
+  return intervals;
+}
+
+/**
+ * Maps a normalized elapsed time fraction `timeU` [0..1] to polyline distance fraction `u` [0..1],
+ * holding the vehicle still at every stopping station for its exact dwell interval while cruising
+ * smoothly across skipped/pass-through stations.
+ */
+export function mapTimeFracToDistFrac(
+  timeU: number,
+  intervals: DwellInterval[]
+): number {
+  const n = intervals.length;
+  if (n < 2) return timeU;
+  const t = Math.max(0, Math.min(1, timeU));
+  for (let i = 0; i < n; i++) {
+    const iv = intervals[i];
+    if (t >= iv.arrFrac && t <= iv.depFrac && iv.depFrac > iv.arrFrac) {
+      return iv.distFrac;
+    }
+    if (i < n - 1) {
+      const next = intervals[i + 1];
+      if (t >= iv.depFrac && t <= next.arrFrac) {
+        const span = next.arrFrac - iv.depFrac;
+        if (span <= 1e-6) return iv.distFrac;
+        const inner = Math.max(0, Math.min(1, (t - iv.depFrac) / span));
+        const eased = inner * inner * (3 - 2 * inner);
+        return iv.distFrac + eased * (next.distFrac - iv.distFrac);
+      }
+    }
+  }
+  return t <= 0 ? intervals[0].distFrac : intervals[n - 1].distFrac;
+}
+
 /**
  * Computes approximate travel offset (in minutes) from the chosen origin terminus
  * to `targetStationId`, accounting for mode speed + per-station dwell time.
@@ -507,6 +607,7 @@ export function computeStationOffsetMin(
   if (targetIdx <= 0) return 0;
 
   const speedKmh = MODE_META[line.mode].defaultSpeedKmh;
+  const skippedSet = new Set(line.skippedStationIds ?? []);
   let totalMin = 0;
 
   for (let i = 0; i < targetIdx; i++) {
@@ -530,7 +631,17 @@ export function computeStationOffsetMin(
 
     const segKm = polylineDistanceKm(coords);
     const runMin = (segKm / speedKmh) * 60;
-    totalMin += runMin + (i > 0 ? profile.dwellSec / 60 : 0);
+    const dwellMin =
+      i > 0
+        ? getEffectiveStationDwellMin(
+            aSt,
+            line,
+            false,
+            skippedSet.has(aId),
+            profile
+          )
+        : 0;
+    totalMin += runMin + dwellMin;
   }
 
   return Math.round(totalMin);
