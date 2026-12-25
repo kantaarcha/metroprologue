@@ -981,8 +981,8 @@ export function StationCard() {
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
               {language === 'th'
-                ? 'เวลาจอดสถานี (นาที · เว้นว่างใช้ค่าเริ่มต้น)'
-                : 'Dwell time (min · blank = default)'}
+                ? 'เวลาจอดสถานี (นาที · เว้นว่าง = 1 นาที / รถไฟ 2 นาที)'
+                : 'Dwell time (min · blank = 1 min / train 2 min)'}
             </span>
             <input
               type="number"
@@ -990,7 +990,7 @@ export function StationCard() {
               min={0}
               max={60}
               step={0.5}
-              placeholder={language === 'th' ? 'เช่น 5 หรือ 10 (สถานีชุมทาง)' : 'e.g. 5 or 10'}
+              placeholder={language === 'th' ? 'ค่าเริ่มต้น 1 (เช่น 5 หรือ 10)' : 'Default 1 (e.g. 5 or 10)'}
               value={station.dwellMinutes ?? ''}
               onChange={(e) => {
                 const raw = e.target.value;

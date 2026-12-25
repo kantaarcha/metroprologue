@@ -503,13 +503,13 @@ export function getEffectiveStationDwellMin(
   line: TransitLine,
   isTerminus: boolean,
   isSkipped: boolean,
-  profile: TimetableProfile
+  _profile?: TimetableProfile
 ): number {
   if (!station || isTerminus || isSkipped) return 0;
   if (station.dwellMinutes !== undefined && Number.isFinite(station.dwellMinutes)) {
     return Math.max(0, station.dwellMinutes);
   }
-  return line.mode === 'train' ? 2 : profile.dwellSec / 60;
+  return line.mode === 'train' ? 2 : 1;
 }
 
 /**

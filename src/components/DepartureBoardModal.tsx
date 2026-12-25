@@ -196,7 +196,7 @@ export function DepartureBoardModal({
       const isTerminus = stIdx === 0 || stIdx === orderedIds.length - 1;
       const dwellMin = isTerminus
         ? 0
-        : Math.max(0, Math.round(station.dwellMinutes ?? (line.mode === 'train' ? 2 : 0)));
+        : Math.max(0, Math.round(station.dwellMinutes ?? (line.mode === 'train' ? 2 : 1)));
       const dirAdjust = direction === 'arrivals' ? -dwellMin : 0;
 
       // Scheduled trips (Train or any line with customTrips)

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.2';
-export const CURRENT_PATCH = 'PATCH 38C';
+export const APP_VERSION = 'v0.38.3';
+export const CURRENT_PATCH = 'PATCH 38D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38D',
+    version: 'v0.38.3',
+    titleTh: 'แก้ค่าเริ่มต้นเวลาจอดสถานี (เว้นว่าง = 1 นาที แทนที่จะขึ้น -)',
+    titleEn: 'Default blank station dwellMinutes to 1 min instead of rounding to 0 (-)',
+    notesTh: [
+      'แก้ getEffectiveStationDwellMin ใน clock.ts และ DepartureBoardModal ให้เว้นว่างเวลาจอดสถานี = 1 นาที (รถไฟ 2 นาที) ไม่ปัดเศษลงเป็น 0 นาทีและแสดงเป็นขีด “—” อีกต่อไป',
+      'อัปเดตคำอธิบายและ placeholder ช่องเวลาจอดสถานีในการ์ดสถานีให้ระบุค่าเริ่มต้นชัดเจน',
+    ],
+    notesEn: [
+      'Updated getEffectiveStationDwellMin and DepartureBoardModal so unset dwellMinutes defaults to 1 min (2 min for trains) instead of rounding down to 0 and displaying a dash',
+      'Clarified dwellMinutes input label and placeholder in StationCard',
+    ],
+  },
   {
     patch: 'PATCH 38C',
     version: 'v0.38.2',
