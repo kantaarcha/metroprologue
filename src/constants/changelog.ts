@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.0';
-export const CURRENT_PATCH = 'PATCH 38A';
+export const APP_VERSION = 'v0.38.1';
+export const CURRENT_PATCH = 'PATCH 38B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38B',
+    version: 'v0.38.1',
+    titleTh: 'นับเฉพาะจำนวนสถานีที่จอดจริงในแท็บซ้ายและแท็บขวา (ไม่รวมสถานีผ่านไม่จอด)',
+    titleEn: 'Count only actual stopping stations in LineSidebar & RouteInspector',
+    notesTh: [
+      'ปรับตัวเลขจำนวนสถานีในแท็บซ้าย (LineSidebar) และแท็บขวา (RouteInspector) ให้ตัดสถานีที่ตั้ง “ผ่านไม่จอด” (skippedStationIds) ออก — เช่น แอร์พอร์ตลิงก์จะแสดง 10 สถานี แทน 18 สถานี',
+      'ปรับจำนวนจุดเชื่อมต่อ (Hubs) และกราฟบาร์ระดับสถานีรายสายให้นับเฉพาะสถานีที่จอดจริงสอดคล้องกันทั้งหมด',
+    ],
+    notesEn: [
+      'Excluded skippedStationIds from line station counts in LineSidebar and RouteInspector (e.g. Airport Rail Link shows 10 instead of 18)',
+      'Aligned per-line interchange hub counts and grade breakdown bars with stopping stations only',
+    ],
+  },
   {
     patch: 'PATCH 38A',
     version: 'v0.38.0',

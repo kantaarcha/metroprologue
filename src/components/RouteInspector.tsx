@@ -129,7 +129,11 @@ export function RouteInspector() {
 
   const renderActiveLineAnalytics = (line: TransitLine) => {
     const rawStationIds = getLineStationIds(line);
-    const uniqueCount = new Set(rawStationIds).size;
+    const skippedSet = new Set(line.skippedStationIds ?? []);
+    const uniqueStIds = Array.from(new Set(rawStationIds)).filter(
+      (id) => Boolean(stations[id]) && !skippedSet.has(id)
+    );
+    const uniqueCount = uniqueStIds.length;
     const orderedIds = reverseDiagram ? [...rawStationIds].reverse() : rawStationIds;
     const originSt = orderedIds[0] ? stations[orderedIds[0]] : undefined;
     const destSt =
@@ -143,12 +147,11 @@ export function RouteInspector() {
     const vehicles = line.vehicleCount ?? 2;
     const roundTripMin = Math.max(6, ((Math.max(1, totalKm) * 2) / speedKmh) * 60);
     const headwayMin = vehicles > 0 ? Math.max(2, Math.round(roundTripMin / vehicles)) : 0;
-    const hubsOnLine = Array.from(new Set(rawStationIds)).filter(
+    const hubsOnLine = uniqueStIds.filter(
       (id) => getLinesStoppingStation(lines, id).length >= 2
     ).length;
     const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
     const totalWaypoints = realSegs.reduce((s, seg) => s + seg.waypoints.length, 0);
-    const uniqueStIds = Array.from(new Set(rawStationIds)).filter((id) => Boolean(stations[id]));
     const elCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'elevated').length;
     const agCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'at-grade').length;
     const ugCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'underground').length;

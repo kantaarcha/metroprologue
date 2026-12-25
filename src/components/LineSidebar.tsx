@@ -390,7 +390,10 @@ export function LineSidebar() {
                           const isDragging = draggedLineId === line.id;
                           const isDragOver =
                             dragOverLineId === line.id && draggedLineId !== line.id;
-                          const stCount = new Set(getLineStationIds(line)).size;
+                          const skippedSet = new Set(line.skippedStationIds ?? []);
+                          const stCount = new Set(
+                            getLineStationIds(line).filter((id) => !skippedSet.has(id))
+                          ).size;
                           return (
                             <div
                               key={line.id}
