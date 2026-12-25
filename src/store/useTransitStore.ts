@@ -1314,9 +1314,16 @@ export const useTransitStore = create<TransitState>()(
 
         set((s) => {
           if (s.soundEnabled) sfx.interchange();
+          const curSt = s.stations[stationId];
           return {
             past: pushPast(s.past, s.stations, s.lines),
             future: [],
+            stations: curSt?.unassigned
+              ? {
+                  ...s.stations,
+                  [stationId]: { ...curSt, unassigned: undefined },
+                }
+              : s.stations,
             lines: {
               ...s.lines,
               [activeLine.id]: {
@@ -2350,13 +2357,25 @@ export const useTransitStore = create<TransitState>()(
         ) {
           return false;
         }
-        const rawStations = data.stations as Record<string, Station>;
+        const rawStationsIn = data.stations as Record<string, Station>;
         const rawLines = data.lines as Record<string, TransitLine>;
         const tracks =
           data.tracks && typeof data.tracks === 'object'
             ? (data.tracks as Record<string, TransitTrack>)
             : {};
-        const stations = pruneOrphanStations(rawStations, rawLines);
+        const rawStations = pruneOrphanStations(rawStationsIn, rawLines);
+        const usedStationIds = new Set<string>();
+        Object.values(rawLines).forEach((line) => {
+          line.segments.forEach((seg) => {
+            usedStationIds.add(seg.fromStationId);
+            usedStationIds.add(seg.toStationId);
+          });
+        });
+        const stations: Record<string, Station> = {};
+        Object.entries(rawStations).forEach(([sid, st]) => {
+          stations[sid] =
+            st.unassigned && usedStationIds.has(sid) ? { ...st, unassigned: undefined } : st;
+        });
         const lines: Record<string, TransitLine> = {};
         Object.entries(rawLines).forEach(([lid, line]) => {
           const validSkipped = line.skippedStationIds?.filter((sid) => Boolean(stations[sid]));

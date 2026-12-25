@@ -907,14 +907,16 @@ export function TransitMap() {
 
     const candidates = Object.values(stations)
       .map((station) => {
-        const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
+        const allPassingLines = getLinesPassingStation(lines, station.id);
+        const passingLines = allPassingLines.filter((l) =>
           isLineShown(l, modeFilters)
         );
         // PATCH 34B: Only lines that actually STOP at this station display a station marker/interchange
         const stoppingLines = passingLines.filter(
           (l) => !l.skippedStationIds?.includes(station.id)
         );
-        const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
+        // PATCH 35D: Truly unassigned ONLY when NO line anywhere in the project uses this station
+        const isUnassigned = allPassingLines.length === 0 && Boolean(station.unassigned);
         const isSelected = selectedStationIds.includes(station.id);
         const isTierHub = station.tier === 'junction' || station.tier === 'central';
         // If lines only pass through without stopping (or all passing lines are hidden), hide the pin completely

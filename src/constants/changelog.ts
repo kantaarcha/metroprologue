@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.35.2';
-export const CURRENT_PATCH = 'PATCH 35C';
+export const APP_VERSION = 'v0.35.3';
+export const CURRENT_PATCH = 'PATCH 35D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 35D',
+    version: 'v0.35.3',
+    titleTh: 'แก้บั๊กสถานี “กรุงเทพอภิวัฒน์” และ “สวนจตุจักร” ค้างบนแผนที่ตอนกรองออกหมด (stale unassigned flag)',
+    titleEn: 'Fix stale unassigned flag causing hidden stations (Krung Thep Aphiwat, Chatuchak Park) to reappear when filtered out',
+    notesTh: [
+      'พบต้นตอจริง: ทั้งกรุงเทพอภิวัฒน์และสวนจตุจักรถูกสร้างเป็นสถานีอิสระก่อนแล้วค่อยเชื่อมสาย ทำให้ยังมีค่า unassigned: true ค้างอยู่ พอซ่อน/กรองสายออกหมด isUnassigned เลยกลายเป็น true และเด้งกลับมาโชว์',
+      'แก้ TransitMap ให้เช็ก isUnassigned เทียบกับ “สายทั้งหมดในโปรเจกต์” แทนสายที่กำลังแสดงอยู่',
+      'ล้างค่า unassigned: undefined อัตโนมัติเมื่อเชื่อมสถานีเดิมเข้ากับสาย และตอนนำเข้าไฟล์ JSON',
+    ],
+    notesEn: [
+      'Fixed root cause where stations originally created standalone kept unassigned: true after being linked, causing them to reappear when all lines were hidden/filtered',
+      'TransitMap now checks isUnassigned against all lines in the project rather than only visible lines',
+      'Automatically clear unassigned when linking an existing station to a line and during JSON import',
+    ],
+  },
   {
     patch: 'PATCH 35C',
     version: 'v0.35.2',
