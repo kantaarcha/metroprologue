@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.35.0';
-export const CURRENT_PATCH = 'PATCH 35A';
+export const APP_VERSION = 'v0.35.1';
+export const CURRENT_PATCH = 'PATCH 35B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 35B',
+    version: 'v0.35.1',
+    titleTh: 'แก้บั๊กเชื่อมสถานีเดิมที่มีอยู่แล้ว (เช่น การเคหะ) ให้แทรกเข้าช่วงที่ใกล้ที่สุดทันที ไม่ลากหางกลับมาเชื่อม',
+    titleEn: 'Smart-insert existing stations into closest segment instead of dragging line tail',
+    notesTh: [
+      'แก้ connectExistingStationToActiveLine ให้เรียก insertStationSmartIntoLineSegments() เมื่อสถานีนั้นยังไม่อยู่ในสาย — กดเชื่อมสถานีกลางทางอย่าง “การเคหะ” เข้ากับสายที่ยืมช่วงทางมา (เช่น แอร์พอร์ตเรลลิงก์) จะแทรกกลางระหว่าง “ดอนเมือง – หลักสี่” ทันที ไม่ดึงหางกลับมาเชื่อม',
+      'ยังคงรองรับการกดเชื่อมสถานีที่อยู่ในสายแล้วสำหรับทำสถานีหลายชั้น/วงรอบ (เช่น ท่าพระ)',
+    ],
+    notesEn: [
+      'connectExistingStationToActiveLine now smart-inserts stations into the closest existing segment (A→B => A→st→B) instead of appending/prepending to a terminus',
+      'Preserves intentional self-interchange/loop linking when clicking a station already in the line',
+    ],
+  },
   {
     patch: 'PATCH 35A',
     version: 'v0.35.0',

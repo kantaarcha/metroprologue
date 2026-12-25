@@ -460,8 +460,11 @@ function insertStationSmartIntoLineSegments(
       toSt.coordinates,
     ];
     const hit = pointToPolylineDistanceKm(poly, coordinates);
-    const isAtVeryStart = hit.segmentIdx === 0 && hit.t < 0.08;
-    const isAtVeryEnd = hit.segmentIdx === poly.length - 2 && hit.t > 0.92;
+    const isAtVeryStart = segIdx === 0 && hit.segmentIdx === 0 && hit.t < 0.08;
+    const isAtVeryEnd =
+      segIdx === line.segments.length - 1 &&
+      hit.segmentIdx === poly.length - 2 &&
+      hit.t > 0.92;
     if (isAtVeryStart || isAtVeryEnd) return;
     if (hit.distKm < bestSegDist) {
       bestSegDist = hit.distKm;
@@ -1289,48 +1292,24 @@ export const useTransitStore = create<TransitState>()(
         const station = state.stations[stationId];
         if (!activeLine || !station) return;
 
-        // Pick the nearest endpoint (head vs tail) instead of always appending to the farthest tail
         const realSegs = activeLine.segments.filter(
           (seg) => seg.fromStationId !== seg.toStationId
         );
-        let nextSegments = activeLine.segments;
-        if (realSegs.length > 0) {
-          const headId = realSegs[0].fromStationId;
-          const tailId = realSegs[realSegs.length - 1].toStationId;
-          const headSt = state.stations[headId];
-          const tailSt = state.stations[tailId];
-          const dHead = headSt
-            ? haversineDistanceKm(station.coordinates, headSt.coordinates)
-            : Number.POSITIVE_INFINITY;
-          const dTail = tailSt
-            ? haversineDistanceKm(station.coordinates, tailSt.coordinates)
-            : Number.POSITIVE_INFINITY;
-
-          if (dHead < dTail && headId !== stationId) {
-            nextSegments = [
-              {
-                id: createId('seg'),
-                fromStationId: stationId,
-                toStationId: headId,
-                waypoints: [],
-                grade: state.defaultGrade,
-              },
-              ...realSegs,
-            ];
-          } else {
-            nextSegments = appendStationIdToSegments(
+        const alreadyInLine = realSegs.some(
+          (seg) => seg.fromStationId === stationId || seg.toStationId === stationId
+        );
+        // PATCH 35B: If the station is NOT yet on this line, smart-insert it directly into the
+        // closest segment (A→B => A→st→B) so it never yanks the line tail back to connect.
+        // If it IS already in the line, keep append behavior for intentional self-interchange/loop hubs.
+        const nextSegments = alreadyInLine
+          ? appendStationIdToSegments(activeLine, stationId, state.defaultGrade)
+          : insertStationSmartIntoLineSegments(
               activeLine,
               stationId,
+              station.coordinates,
+              state.stations,
               state.defaultGrade
             );
-          }
-        } else {
-          nextSegments = appendStationIdToSegments(
-            activeLine,
-            stationId,
-            state.defaultGrade
-          );
-        }
         if (nextSegments === activeLine.segments) return;
 
         set((s) => {
