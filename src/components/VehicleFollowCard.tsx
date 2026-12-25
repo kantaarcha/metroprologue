@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Check, X } from 'lucide-react';
 import {
   getLineStationIds,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   getStationCodeForLine,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -305,7 +305,7 @@ export function VehicleFollowCard() {
     }> = [];
 
     // Direct interchange (same physical station — omit station name)
-    getLinesPassingStation(lines, stId).forEach((ol) => {
+    getLinesStoppingStation(lines, stId).forEach((ol) => {
       if (ol.id === line.id || seen.has(`direct-${ol.id}`)) return;
       seen.add(`direct-${ol.id}`);
       const olName = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
@@ -327,7 +327,7 @@ export function VehicleFollowCard() {
       const otherName = otherSt
         ? (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code
         : '';
-      const otherLines = getLinesPassingStation(lines, otherId);
+      const otherLines = getLinesStoppingStation(lines, otherId);
       if (otherLines.length === 0 && otherName) {
         out.push({
           key: `tr-${tr.id}-walk`,

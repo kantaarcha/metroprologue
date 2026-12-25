@@ -909,18 +909,20 @@ export function TransitMap() {
         const passingLines = getLinesPassingStation(lines, station.id).filter((l) =>
           isLineShown(l, modeFilters)
         );
-        // PATCH 33B: Only lines that actually STOP at this station count as interchange connections
+        // PATCH 34B: Only lines that actually STOP at this station display a station marker/interchange
         const stoppingLines = passingLines.filter(
           (l) => !l.skippedStationIds?.includes(station.id)
         );
-        const effectiveHubLines = stoppingLines.length > 0 ? stoppingLines : passingLines;
         const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
-        if (passingLines.length === 0 && !isUnassigned) return null;
         const isSelected = selectedStationIds.includes(station.id);
+        const isTierHub = station.tier === 'junction' || station.tier === 'central';
+        // If lines only pass through without stopping, hide the station pin completely (unless manually selected/unassigned)
+        if (stoppingLines.length === 0 && !isUnassigned && !isSelected && !isTierHub) {
+          return null;
+        }
         const isSelfInterchange = stoppingLines.some(
           (l) => getStationPassagesInLine(l, station.id).length >= 2
         );
-        const isTierHub = station.tier === 'junction' || station.tier === 'central';
         const isInterchange = stoppingLines.length >= 2 || isSelfInterchange || isTierHub;
         const isTerminus = terminusIds.has(station.id);
         const priority =
@@ -932,7 +934,7 @@ export function TransitMap() {
           (isUnassigned ? 150 : 0);
         return {
           station,
-          passingLines: effectiveHubLines,
+          passingLines: stoppingLines.length > 0 ? stoppingLines : passingLines,
           isSelected,
           isSelfInterchange,
           isInterchange,

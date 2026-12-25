@@ -15,7 +15,7 @@ import { exportSingleLineJson } from '../utils/backup';
 import {
   getActiveStationList,
   getLineStationIds,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   getStationCodeForLine,
   isLineClosedLoop,
   useTransitStore,
@@ -144,7 +144,7 @@ export function RouteInspector() {
     const roundTripMin = Math.max(6, ((Math.max(1, totalKm) * 2) / speedKmh) * 60);
     const headwayMin = vehicles > 0 ? Math.max(2, Math.round(roundTripMin / vehicles)) : 0;
     const hubsOnLine = Array.from(new Set(rawStationIds)).filter(
-      (id) => getLinesPassingStation(lines, id).length >= 2
+      (id) => getLinesStoppingStation(lines, id).length >= 2
     ).length;
     const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
     const totalWaypoints = realSegs.reduce((s, seg) => s + seg.waypoints.length, 0);
@@ -279,7 +279,7 @@ export function RouteInspector() {
                 if (!st) return null;
                 const isFirst = idx === 0;
                 const isLast = idx === visibleStops.length - 1;
-                const passing = getLinesPassingStation(lines, sid);
+                const passing = getLinesStoppingStation(lines, sid);
                 const otherLines = passing.filter(
                   (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
                 );
@@ -414,7 +414,7 @@ export function RouteInspector() {
                             const otherName =
                               (language === 'th' ? otherSt.nameTh : otherSt.nameEn) ||
                               otherSt.code;
-                            const otherStLines = getLinesPassingStation(lines, otherId);
+                            const otherStLines = getLinesStoppingStation(lines, otherId);
                             if (otherStLines.length === 0) {
                               return [
                                 <span
@@ -1356,7 +1356,7 @@ export function RouteInspector() {
               0
             );
             const totalHubs = activeStations.filter(
-              (st) => getLinesPassingStation(lines, st.id).length >= 2
+              (st) => getLinesStoppingStation(lines, st.id).length >= 2
             ).length;
             const totalVehicles = lineList.reduce(
               (sum, l) => sum + (l.vehicleCount ?? 2),

@@ -25,7 +25,7 @@ import {
   getActiveStationList,
   getCombinedStationCodes,
   getLineStationIds,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   getStationCodeForLine,
   getStationPassagesInLine,
   useTransitStore,
@@ -92,7 +92,7 @@ export function StationCard() {
   const station = selectedStationId ? stations[selectedStationId] : undefined;
   if (!station) return null;
 
-  const passingLines = getLinesPassingStation(lines, station.id);
+  const passingLines = getLinesStoppingStation(lines, station.id);
   const stationTransfers = transfers.filter(
     (tr) => tr.stationAId === station.id || tr.stationBId === station.id
   );
@@ -653,7 +653,7 @@ export function StationCard() {
                 if (!otherSt) return [];
                 const otherName =
                   (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code;
-                const otherLines = getLinesPassingStation(lines, otherId);
+                const otherLines = getLinesStoppingStation(lines, otherId);
                 if (otherLines.length === 0) {
                   return [
                     <button

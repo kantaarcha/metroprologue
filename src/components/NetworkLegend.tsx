@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp, Flag, Map } from 'lucide-react';
 import {
   getActiveStationList,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   useTransitStore,
 } from '../store/useTransitStore';
 import { lineDistanceKm } from '../utils/geometry';
@@ -26,7 +26,7 @@ export function NetworkLegend() {
   const distUnitLabel = getDistanceUnitLabel(distanceUnit, language);
 
   const hubCount = stationList.filter(
-    (st) => getLinesPassingStation(lines, st.id).length >= 2
+    (st) => getLinesStoppingStation(lines, st.id).length >= 2
   ).length;
 
   return (

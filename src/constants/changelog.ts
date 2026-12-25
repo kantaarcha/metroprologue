@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.34.0';
-export const CURRENT_PATCH = 'PATCH 34A';
+export const APP_VERSION = 'v0.34.1';
+export const CURRENT_PATCH = 'PATCH 34B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 34B',
+    version: 'v0.34.1',
+    titleTh: 'แยกชัดเจน “สายที่ผ่าน” กับ “สายที่จอด” — สายที่ผ่านไม่แสดงเป็นป้ายสถานี',
+    titleEn: 'Strict separation between passing and stopping lines across map, cards, LED, follow card, and PNG export',
+    notesTh: [
+      'เพิ่ม getLinesStoppingStation() ใน store: ดึงเฉพาะสายที่จอดจริงที่สถานีนั้น (ไม่รวมสายที่ตั้งค่าวิ่งผ่านไม่จอด)',
+      'บนแผนที่และ PNG Export: ถ้าสถานีนั้นมีแต่สายวิ่งผ่านโดยไม่มีสายไหนจอดเลย จะไม่แสดงเป็นหมุด/ป้ายสถานี (ซ่อนออกอัตโนมัติ)',
+      'การ์ดสถานี, Following Card และหัวป้ายไฟ LED จะไม่แสดงสายที่แค่วิ่งผ่านเป็นป้ายสาย รหัสสถานี ชานชาลา หรือจุดเชื่อมต่อ',
+    ],
+    notesEn: [
+      'Added getLinesStoppingStation() to separate lines that actually stop at a station from pass-through lines',
+      'Map and PNG export now hide station pins/labels when all visible lines only pass through without stopping',
+      'Station Card, Following Card, and LED header exclude pass-through lines from badges, codes, platforms, and transfer chips',
+    ],
+  },
   {
     patch: 'PATCH 34A',
     version: 'v0.34.0',

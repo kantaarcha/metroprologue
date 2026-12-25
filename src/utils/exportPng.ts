@@ -121,8 +121,8 @@ export function exportMapToPng({
   ctx.textBaseline = 'middle';
 
   Object.values(stations).forEach((station) => {
-    const passing = getLinesPassingStation(lines, station.id).filter((l) =>
-      isLineShown(l, modeFilters)
+    const passing = getLinesPassingStation(lines, station.id).filter(
+      (l) => isLineShown(l, modeFilters) && !l.skippedStationIds?.includes(station.id)
     );
     if (passing.length === 0) return;
 

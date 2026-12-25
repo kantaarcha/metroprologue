@@ -1,7 +1,7 @@
 import { Globe, MapPin, Palette, RotateCcw, Ruler, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getActiveStationList,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   useTransitStore,
 } from '../store/useTransitStore';
 import { lineDistanceKm } from '../utils/geometry';
@@ -51,7 +51,7 @@ export function SettingsModal() {
   const lineList = Object.values(lines);
   const stationList = getActiveStationList(stations, lines);
   const hubCount = stationList.filter(
-    (st) => getLinesPassingStation(lines, st.id).length >= 2
+    (st) => getLinesStoppingStation(lines, st.id).length >= 2
   ).length;
   const totalKm = lineList.reduce((sum, line) => sum + lineDistanceKm(line, stations), 0);
   const distVal = formatDistanceValue(totalKm, distanceUnit);

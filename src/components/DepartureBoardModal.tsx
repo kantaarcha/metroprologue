@@ -3,7 +3,7 @@ import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
   getCombinedStationCodes,
   getLineStationIds,
-  getLinesPassingStation,
+  getLinesStoppingStation,
   isLineClosedLoop,
   useTransitStore,
 } from '../store/useTransitStore';
@@ -104,7 +104,7 @@ export function DepartureBoardModal({
 
   const station = stations[stationId];
   const passingLines = useMemo(
-    () => (station ? getLinesPassingStation(lines, station.id) : []),
+    () => (station ? getLinesStoppingStation(lines, station.id) : []),
     [lines, station]
   );
 

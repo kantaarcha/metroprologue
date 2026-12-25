@@ -328,6 +328,18 @@ export function getLinesPassingStation(
   );
 }
 
+/**
+ * Returns only lines that actually STOP at the station (excludes pass-through / skipped stations).
+ */
+export function getLinesStoppingStation(
+  lines: Record<string, TransitLine>,
+  stationId: string
+): TransitLine[] {
+  return getLinesPassingStation(lines, stationId).filter(
+    (line) => !line.skippedStationIds?.includes(stationId)
+  );
+}
+
 export interface StationPassage {
   index: number;
   prevStId: string | null;
