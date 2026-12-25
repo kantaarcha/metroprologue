@@ -8,7 +8,7 @@ import {
 } from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { computeTotalLineTravelMin, formatClockHHMM } from '../utils/clock';
+import { computeTotalLineTravelMin, formatClockHHMM, parseHHMMToMinutes } from '../utils/clock';
 import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
@@ -98,7 +98,7 @@ export function VehicleFollowCard() {
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
   const badgeText = line.routeNumber || line.code || '•';
 
-  // Train Sleeper-Cabin LCD Mode (shows Passed -> Next -> Destination clearly!)
+  // Train Sleeper-Cabin LCD Mode (calm, transfer-free: Passed -> Next -> Destination + ETA)
   if (line.mode === 'train') {
     const tierText = snapshot.serviceTier
       ? TRAIN_SERVICE_TIER_LABELS[snapshot.serviceTier][language]
@@ -107,6 +107,45 @@ export function VehicleFollowCard() {
     const delay = Math.max(0, Math.round(snapshot.delayMinutes ?? 0));
     const recentPassed = passedIds.slice(-3);
     const hiddenPassed = Math.max(0, passedIds.length - recentPassed.length);
+
+    const formatRemain = (mins: number) => {
+      const m = Math.max(0, Math.round(mins));
+      if (m <= 0) return language === 'th' ? 'กำลังถึง' : 'Arriving';
+      if (m < 60) return language === 'th' ? `อีก ${m} นาที` : `in ${m} min`;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      if (r === 0) return language === 'th' ? `อีก ${h} ชม.` : `in ${h}h`;
+      return language === 'th' ? `อีก ${h} ชม. ${r} นาที` : `in ${h}h ${r}m`;
+    };
+
+    const depMin = snapshot.departTime ? parseHHMMToMinutes(snapshot.departTime) : null;
+    const arrMin = snapshot.arriveTime ? parseHHMMToMinutes(snapshot.arriveTime) : null;
+    const schedTotalMin =
+      depMin !== null && arrMin !== null
+        ? arrMin >= depMin
+          ? arrMin - depMin
+          : arrMin + 1440 - depMin
+        : null;
+    const estTotalMin =
+      schedTotalMin !== null && schedTotalMin > 0
+        ? schedTotalMin
+        : computeTotalLineTravelMin(
+            line,
+            stations,
+            activeIds,
+            resolveTimetableProfile(line)
+          );
+
+    const nextFrac = dirFracs[nextIdx] ?? 1;
+    const nextRemainMin = Math.max(0, Math.round((nextFrac - clampedU) * estTotalMin));
+    const destRemainMin = Math.max(0, Math.round((1 - clampedU) * estTotalMin));
+    const nextEtaClock = formatClockHHMM((clockMinutes + nextRemainMin + 1440) % 1440);
+    const destEtaClock =
+      arrMin !== null
+        ? formatClockHHMM((arrMin + delay + 1440) % 1440)
+        : formatClockHHMM((clockMinutes + destRemainMin + 1440) % 1440);
+    const origArrClock =
+      arrMin !== null && delay > 0 ? formatClockHHMM((arrMin + 1440) % 1440) : null;
 
     return (
       <div className="mp-follow-card is-train" role="status" aria-live="polite">
@@ -130,7 +169,7 @@ export function VehicleFollowCard() {
           <div className="mp-follow-head-right">
             {snapshot.departTime && snapshot.arriveTime && (
               <span className="mp-follow-sched">
-                {snapshot.departTime} → {snapshot.arriveTime}
+                {snapshot.departTime}–{snapshot.arriveTime}
               </span>
             )}
             <button
@@ -144,7 +183,7 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Route progress strip: Passed -> Next -> Terminus */}
+        {/* Route progress strip: Passed | Next | Terminus */}
         <div className="mp-follow-train-strip">
           <div className="mp-follow-passed">
             <span className="mp-follow-kicker">
@@ -175,7 +214,7 @@ export function VehicleFollowCard() {
                     >
                       <Check size={10} />
                       <span>
-                        {getStName(id)}
+                        {renderWrappedName(getStName(id))}
                         {isSkipped(id) ? (language === 'th' ? ' (ผ่าน)' : ' (PASS)') : ''}
                       </span>
                     </span>
@@ -203,15 +242,31 @@ export function VehicleFollowCard() {
               className="mp-follow-next-name"
               style={nextIsPass ? { opacity: 0.78 } : undefined}
             >
-              {nextIdLabel}
+              {renderWrappedName(nextIdLabel)}
             </strong>
+            {clampedU < 0.98 && (
+              <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
+                {nextEtaClock} · {formatRemain(nextRemainMin)}
+              </span>
+            )}
           </div>
 
           <div className="mp-follow-dest">
             <span className="mp-follow-kicker">
               {language === 'th' ? 'ปลายทาง' : 'TERMINUS'}
             </span>
-            <strong className="mp-follow-dest-name">{getStName(destId)}</strong>
+            <strong className="mp-follow-dest-name">
+              {renderWrappedName(getStName(destId))}
+            </strong>
+            <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
+              {destEtaClock}
+              {origArrClock && (
+                <span style={{ textDecoration: 'line-through', opacity: 0.6, marginLeft: 4 }}>
+                  {origArrClock}
+                </span>
+              )}
+              {clampedU < 0.98 ? ` · ${formatRemain(destRemainMin)}` : ''}
+            </span>
           </div>
         </div>
 

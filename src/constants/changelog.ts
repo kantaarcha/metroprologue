@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.30.0';
-export const CURRENT_PATCH = 'PATCH 30A';
+export const APP_VERSION = 'v0.31.0';
+export const CURRENT_PATCH = 'PATCH 31A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 31A',
+    version: 'v0.31.0',
+    titleTh: 'ETA จอตู้นอนรถไฟ, เปลี่ยนระดับแบบกลุ่มใน Undo เดียว, คัดลอกช่วงทางจากสายอื่นโดยตรง และปรับ UI/ภาษาให้กระชับ',
+    titleEn: 'Train sleeper-cabin ETA, atomic batch grade, direct cross-line segment copy, and concise signage copy',
+    notesTh: [
+      'จอ LCD ตู้นอนรถไฟเพิ่มเวลาถึงสถานีถัดไปและปลายทาง (ETA) พร้อมคำนวณดีเลย์และแสดงเวลาเดิมขีดฆ่าเล็ก ๆ เมื่อช้า แปลงเวลานานเป็น “อีก X ชม. Y นาที” และรองรับตัดคำไทย <wbr />',
+      'เพิ่ม updateStationsGrade() ให้เปลี่ยนระดับทั้งช่วงหรือทั้งสายแล้วย้อน Undo ได้ในคลิกเดียว',
+      'เพิ่มปุ่ม “คัดลอกช่วงทางจากสายอื่นโดยตรง” (copySegmentSliceFromLine) ไม่ต้องแปลงเป็นรางกลางก่อน แสดงรหัสสถานีนำหน้าในตัวเลือกและไม่ทับเส้นทางเดิม',
+      'ย่อป้ายอ้างอิงตารางเดินรถใน timetables.ts และลดการใช้หัวลูกศร → กับข้อความอธิบายยืดยาวใน Route Inspector',
+    ],
+    notesEn: [
+      'Added next-stop & terminus ETA on train sleeper-cabin LCD (with delay shift, crossed-out original time, Xh Ym formatting, and Thai word wrapping)',
+      'Added atomic updateStationsGrade() so batch grade updates undo in a single click',
+      'Added copySegmentSliceFromLine() to copy station ranges directly from another line without creating a shared track first',
+      'Tightened verbose timetable labels and reduced redundant arrow separators/hints in Route Inspector',
+    ],
+  },
   {
     patch: 'PATCH 30A',
     version: 'v0.30.0',

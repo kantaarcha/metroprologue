@@ -80,6 +80,8 @@ export function RouteInspector() {
   const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
   const setLineTrackRefs = useTransitStore((s) => s.setLineTrackRefs);
   const appendTrackSliceToLine = useTransitStore((s) => s.appendTrackSliceToLine);
+  const copySegmentSliceFromLine = useTransitStore((s) => s.copySegmentSliceFromLine);
+  const updateStationsGrade = useTransitStore((s) => s.updateStationsGrade);
   const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
   const updateStation = useTransitStore((s) => s.updateStation);
 
@@ -94,6 +96,9 @@ export function RouteInspector() {
   const [pickTrackId, setPickTrackId] = useState('');
   const [pickFromStId, setPickFromStId] = useState('');
   const [pickToStId, setPickToStId] = useState('');
+  const [copySrcLineId, setCopySrcLineId] = useState('');
+  const [copyFromStId, setCopyFromStId] = useState('');
+  const [copyToStId, setCopyToStId] = useState('');
   const [stopPatternOpen, setStopPatternOpen] = useState(false);
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
@@ -261,7 +266,7 @@ export function RouteInspector() {
                 <span>
                   {getStationCodeForLine(originSt, line.id)} ({language === 'th' ? originSt.nameTh : originSt.nameEn})
                 </span>
-                <strong>→</strong>
+                <strong>–</strong>
                 <span>
                   {getStationCodeForLine(destSt, line.id)} ({language === 'th' ? destSt.nameTh : destSt.nameEn})
                 </span>
@@ -735,23 +740,112 @@ export function RouteInspector() {
                             }}
                           >
                             {language === 'th'
-                              ? '+ ต่อเฉพาะช่วงรางนี้เข้าสาย'
-                              : '+ Append Selected Track Segment'}
+                              ? '+ ต่อเฉพาะช่วงรางนี้'
+                              : '+ Append Segment'}
                           </button>
-                          <div
-                            style={{
-                              fontSize: 10.5,
-                              color: 'var(--text-muted)',
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            {language === 'th'
-                              ? 'ต่อเฉพาะช่วงสถานีที่เลือกเข้าหัวหรือท้ายสาย โดยไม่ทับเส้นทางเดิมที่สายนี้แยกออกไปเส้นอื่น'
-                              : 'Attaches only the selected segment without overwriting existing branches on this line.'}
-                          </div>
                         </>
                       );
                     })()}
+                  </div>
+                );
+              })()}
+
+              {/* PATCH 31A: Direct cross-line segment copy (no shared track setup needed) */}
+              {(() => {
+                const otherLines = lineList.filter(
+                  (l) => l.id !== activeLine.id && getLineStationIds(l).length >= 2
+                );
+                if (otherLines.length === 0) return null;
+                const srcId =
+                  copySrcLineId && otherLines.some((l) => l.id === copySrcLineId)
+                    ? copySrcLineId
+                    : otherLines[0].id;
+                const srcLine = lines[srcId];
+                const srcStIds = srcLine ? getLineStationIds(srcLine) : [];
+                const canCopy =
+                  Boolean(copyFromStId) &&
+                  Boolean(copyToStId) &&
+                  copyFromStId !== copyToStId;
+                const fmtSrcSt = (sid: string) => {
+                  const st = stations[sid];
+                  if (!st) return sid;
+                  const c = getStationCodeForLine(st, srcId);
+                  const n = (language === 'th' ? st.nameTh : st.nameEn) || '';
+                  return [c, n].filter(Boolean).join(' · ') || sid;
+                };
+                return (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gap: 5,
+                      marginTop: 8,
+                      paddingTop: 8,
+                      borderTop: '1px solid var(--border)',
+                    }}
+                  >
+                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {language === 'th' ? 'คัดลอกช่วงทางจากสายอื่น' : 'Copy segment from line'}
+                    </span>
+                    <select
+                      className="mp-select-input"
+                      value={srcId}
+                      onChange={(e) => {
+                        setCopySrcLineId(e.target.value);
+                        setCopyFromStId('');
+                        setCopyToStId('');
+                      }}
+                    >
+                      {otherLines.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.code ? `${l.code} · ` : ''}
+                          {(language === 'th' ? l.nameTh : l.nameEn) || l.id}
+                        </option>
+                      ))}
+                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                      <select
+                        className="mp-select-input"
+                        value={copyFromStId}
+                        onChange={(e) => setCopyFromStId(e.target.value)}
+                      >
+                        <option value="">{language === 'th' ? 'ต้นช่วง' : 'From'}</option>
+                        {srcStIds.map((sid) => (
+                          <option key={`cf-${sid}`} value={sid}>
+                            {fmtSrcSt(sid)}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        className="mp-select-input"
+                        value={copyToStId}
+                        onChange={(e) => setCopyToStId(e.target.value)}
+                      >
+                        <option value="">{language === 'th' ? 'ปลายช่วง' : 'To'}</option>
+                        {srcStIds.map((sid) => (
+                          <option key={`ct-${sid}`} value={sid}>
+                            {fmtSrcSt(sid)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      className="mp-btn-ghost"
+                      disabled={!canCopy}
+                      style={{
+                        justifyContent: 'center',
+                        fontSize: 12,
+                        opacity: canCopy ? 1 : 0.5,
+                      }}
+                      onClick={() => {
+                        if (!canCopy) return;
+                        copySegmentSliceFromLine(activeLine.id, srcId, copyFromStId, copyToStId);
+                        setCopyFromStId('');
+                        setCopyToStId('');
+                      }}
+                    >
+                      {language === 'th' ? 'วางต่อช่วงทาง' : 'Paste segment'}
+                    </button>
                   </div>
                 );
               })()}
@@ -1152,11 +1246,7 @@ export function RouteInspector() {
               return (
                 <div className="mp-grade-panel">
                   <div className="mp-grade-panel-head">
-                    <span>
-                      {language === 'th'
-                        ? 'ระดับสถานี (เปลี่ยนระดับกลางทางอัตโนมัติ)'
-                        : 'Station Grade (midpoint transition)'}
-                    </span>
+                    <span>{language === 'th' ? 'ระดับสถานี' : 'Station Grade'}</span>
                     <span className="mp-grade-panel-count">
                       {orderedIds.length} {language === 'th' ? 'สถานี' : 'st'}
                     </span>
@@ -1181,7 +1271,7 @@ export function RouteInspector() {
                         }
                       >
                         <span className="mp-grade-sum-route">
-                          {formatStLabel(r.fromId)} <span className="mp-grade-sep">→</span>{' '}
+                          {formatStLabel(r.fromId)} <span className="mp-grade-sep">–</span>{' '}
                           {formatStLabel(r.toId)}
                         </span>
                         <span className="mp-grade-sum-tag">
@@ -1210,7 +1300,7 @@ export function RouteInspector() {
                           </option>
                         ))}
                       </select>
-                      <span className="mp-range-arrow">→</span>
+                      <span className="mp-range-arrow">–</span>
                       <select
                         className="mp-select-input"
                         value={effTo}
@@ -1256,9 +1346,7 @@ export function RouteInspector() {
                           if (iA < 0 || iB < 0) return;
                           const lo = Math.min(iA, iB);
                           const hi = Math.max(iA, iB);
-                          orderedIds.slice(lo, hi + 1).forEach((sid) => {
-                            updateStation(sid, { grade: rangeGrade });
-                          });
+                          updateStationsGrade(orderedIds.slice(lo, hi + 1), rangeGrade);
                         }}
                       >
                         {language === 'th' ? 'ใช้กับช่วงนี้' : 'Apply range'}
@@ -1267,9 +1355,7 @@ export function RouteInspector() {
                         type="button"
                         className="mp-btn-ghost mp-range-all-btn"
                         onClick={() => {
-                          orderedIds.forEach((sid) => {
-                            updateStation(sid, { grade: rangeGrade });
-                          });
+                          updateStationsGrade(orderedIds, rangeGrade);
                         }}
                       >
                         {language === 'th' ? 'ทั้งสาย' : 'Whole line'}

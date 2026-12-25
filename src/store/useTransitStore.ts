@@ -288,6 +288,13 @@ interface TransitState {
     fromStationId: string,
     toStationId: string
   ) => void;
+  copySegmentSliceFromLine: (
+    targetLineId: string,
+    sourceLineId: string,
+    fromStationId: string,
+    toStationId: string
+  ) => void;
+  updateStationsGrade: (stationIds: string[], grade: TrackGrade) => void;
   toggleLineSkippedStation: (lineId: string, stationId: string) => void;
 
   importProjectData: (raw: unknown) => boolean;
@@ -2152,6 +2159,122 @@ export const useTransitStore = create<TransitState>()(
                 segments: nextSegments,
               },
             },
+          };
+        });
+      },
+
+      copySegmentSliceFromLine: (targetLineId, sourceLineId, fromStationId, toStationId) => {
+        set((s) => {
+          const targetLine = s.lines[targetLineId];
+          const sourceLine = s.lines[sourceLineId];
+          if (
+            !targetLine ||
+            !sourceLine ||
+            targetLineId === sourceLineId ||
+            !fromStationId ||
+            !toStationId ||
+            fromStationId === toStationId
+          ) {
+            return s;
+          }
+          const virtualTrack: TransitTrack = {
+            id: sourceLine.id,
+            mode: sourceLine.mode,
+            nameTh: sourceLine.nameTh,
+            nameEn: sourceLine.nameEn,
+            segments: sourceLine.segments,
+          };
+          const slice = resolveTrackRefSegments(
+            virtualTrack,
+            { trackId: sourceLine.id, fromStationId, toStationId },
+            `${targetLineId}_cp_${Date.now().toString(36)}`
+          );
+          if (slice.length === 0) return s;
+
+          if (s.soundEnabled) sfx.interchange();
+          const realExisting = targetLine.segments.filter(
+            (seg) => seg.fromStationId !== seg.toStationId
+          );
+          let nextSegments: RouteSegment[];
+          if (realExisting.length === 0) {
+            nextSegments = slice;
+          } else {
+            const headId = realExisting[0].fromStationId;
+            const tailId = realExisting[realExisting.length - 1].toStationId;
+            const sliceStartId = slice[0].fromStationId;
+            const sliceEndId = slice[slice.length - 1].toStationId;
+
+            if (sliceStartId === tailId) {
+              nextSegments = [...realExisting, ...slice];
+            } else if (sliceEndId === headId) {
+              nextSegments = [...slice, ...realExisting];
+            } else {
+              const tailSt = s.stations[tailId];
+              const headSt = s.stations[headId];
+              const sStartSt = s.stations[sliceStartId];
+              const sEndSt = s.stations[sliceEndId];
+              const dTail =
+                tailSt && sStartSt
+                  ? haversineDistanceKm(tailSt.coordinates, sStartSt.coordinates)
+                  : Number.POSITIVE_INFINITY;
+              const dHead =
+                headSt && sEndSt
+                  ? haversineDistanceKm(headSt.coordinates, sEndSt.coordinates)
+                  : Number.POSITIVE_INFINITY;
+
+              if (dHead < dTail) {
+                const connector: RouteSegment = {
+                  id: createId('seg'),
+                  fromStationId: sliceEndId,
+                  toStationId: headId,
+                  waypoints: [],
+                  grade: s.defaultGrade,
+                };
+                nextSegments = [...slice, connector, ...realExisting];
+              } else {
+                const connector: RouteSegment = {
+                  id: createId('seg'),
+                  fromStationId: tailId,
+                  toStationId: sliceStartId,
+                  waypoints: [],
+                  grade: s.defaultGrade,
+                };
+                nextSegments = [...realExisting, connector, ...slice];
+              }
+            }
+          }
+
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            lines: {
+              ...s.lines,
+              [targetLineId]: {
+                ...targetLine,
+                segments: nextSegments,
+              },
+            },
+          };
+        });
+      },
+
+      updateStationsGrade: (stationIds, grade) => {
+        if (stationIds.length === 0) return;
+        set((s) => {
+          const nextStations = { ...s.stations };
+          let changed = false;
+          for (const sid of stationIds) {
+            const st = nextStations[sid];
+            if (!st) continue;
+            nextStations[sid] = { ...st, grade };
+            changed = true;
+          }
+          if (!changed) return s;
+          if (s.soundEnabled) sfx.toggle();
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            stations: nextStations,
           };
         });
       },
