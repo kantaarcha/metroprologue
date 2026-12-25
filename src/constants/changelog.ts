@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.10';
-export const CURRENT_PATCH = 'PATCH 23K';
+export const APP_VERSION = 'v0.24.0';
+export const CURRENT_PATCH = 'PATCH 24A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 24A',
+    version: 'v0.24.0',
+    titleTh: 'Stop Pattern แบบ Dropdown + ปุ่มจอดทุกสถานี, เกลา UI รางกลางสไตล์ Wayfinding & เพิ่มแคชลด lag 60fps',
+    titleEn: 'Collapsible Stop Pattern dropdown with Stop All, wayfinding Track UI polish, and 60fps geometry cache',
+    notesTh: [
+      'เปลี่ยน “จุดจอด / วิ่งผ่านไม่จอด” ใน Route Inspector เป็น Dropdown พับได้ (ค่าเริ่มต้นพับไว้ไม่รก) พร้อมปุ่ม “จอดทุกสถานี” และแถวรายการเรียบคม',
+      'ปรับหน้าตาการ์ด “รางกลาง” ใน LineSidebar และ RouteInspector ให้เป็นขอบเหลี่ยมคม 4px + แถบสีซ้ายสไตล์ Wayfinding ลดความรู้สึกการ์ด AI',
+      'เพิ่ม Per-Line Geometry Cache ในลูป animation 60fps ของ TransitMap ลดการคำนวณ smoothPolyline, polylineDistanceKm, computeStationFracs และ computeStationOffsetMin ซ้ำทุกเฟรม (รีเฟรชเฉพาะเมื่อสาย/สถานี/นาทีเปลี่ยน)',
+    ],
+    notesEn: [
+      'Converted Stop Pattern in Route Inspector into a collapsible dropdown (collapsed by default) with a Stop All button and flat hairline rows',
+      'Refined Shared Track cards in LineSidebar and RouteInspector to sharp 4px wayfinding geometry with left color indicators',
+      'Added per-line geometry cache inside TransitMap 60fps loop to eliminate redundant polyline smoothing, distance, fraction, and travel-time recalculations every frame',
+    ],
+  },
   {
     patch: 'PATCH 23K',
     version: 'v0.23.10',

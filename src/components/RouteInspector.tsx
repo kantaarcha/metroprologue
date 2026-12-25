@@ -91,6 +91,7 @@ export function RouteInspector() {
   const [pickTrackId, setPickTrackId] = useState('');
   const [pickFromStId, setPickFromStId] = useState('');
   const [pickToStId, setPickToStId] = useState('');
+  const [stopPatternOpen, setStopPatternOpen] = useState(false);
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -619,9 +620,10 @@ export function RouteInspector() {
                           justifyContent: 'space-between',
                           gap: 6,
                           fontSize: 11.5,
-                          padding: '5px 8px',
-                          borderRadius: 8,
+                          padding: '6px 8px',
+                          borderRadius: 4,
                           border: '1px solid var(--border-subtle)',
+                          borderLeft: `3px solid ${activeLine.color}`,
                           background: 'var(--bg-surface)',
                         }}
                       >
@@ -721,64 +723,170 @@ export function RouteInspector() {
               })()}
             </div>
 
-            {/* PATCH 23B: Stop Pattern (จอด / วิ่งผ่านไม่จอด) */}
+            {/* PATCH 24A: Stop Pattern (collapsed dropdown + Stop All button) */}
             {(() => {
               const allIds = getLineStationIds(activeLine);
               if (allIds.length < 3) return null;
               const midIds = allIds.slice(1, -1);
               const skippedSet = new Set(activeLine.skippedStationIds ?? []);
+              const summaryText =
+                skippedSet.size > 0
+                  ? language === 'th'
+                    ? `ผ่าน ${skippedSet.size} / ${midIds.length} สถานี`
+                    : `Skipping ${skippedSet.size} / ${midIds.length}`
+                  : language === 'th'
+                    ? 'จอดทุกสถานี'
+                    : 'All stops';
               return (
                 <div className="mp-control-block">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="mp-label">
-                      {language === 'th' ? 'จุดจอด / วิ่งผ่านไม่จอด (Stop Pattern)' : 'Stop Pattern (Stop / Pass)'}
+                  <button
+                    type="button"
+                    className="mp-seg-toggle-btn"
+                    onClick={() => setStopPatternOpen((v) => !v)}
+                    aria-expanded={stopPatternOpen}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <span>
+                        {language === 'th'
+                          ? 'จุดจอด / วิ่งผ่านไม่จอด'
+                          : 'Stop Pattern'}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: skippedSet.size > 0 ? 'var(--accent)' : 'var(--text-muted)',
+                        }}
+                      >
+                        · {summaryText}
+                      </span>
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {skippedSet.size > 0
-                        ? language === 'th'
-                          ? `ผ่าน ${skippedSet.size} สถานี`
-                          : `${skippedSet.size} skipped`
-                        : language === 'th'
-                          ? 'จอดทุกสถานี'
-                          : 'All stops'}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-                    {midIds.map((sid) => {
-                      const st = stations[sid];
-                      if (!st) return null;
-                      const skipped = skippedSet.has(sid);
-                      const label = (language === 'th' ? st.nameTh : st.nameEn) || st.code || sid;
-                      return (
+                    {stopPatternOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  </button>
+
+                  {stopPatternOpen && (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gap: 0,
+                        marginTop: 6,
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 4,
+                        overflow: 'hidden',
+                        background: 'var(--bg-surface)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '6px 10px',
+                          borderBottom: '1px solid var(--border-subtle)',
+                          background: 'var(--bg-subtle)',
+                        }}
+                      >
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {language === 'th'
+                            ? 'คลิกสถานีเพื่อสลับจอด / ผ่านไม่จอด'
+                            : 'Toggle stop / pass-through'}
+                        </span>
                         <button
-                          key={sid}
                           type="button"
                           className="mp-btn-ghost"
+                          disabled={skippedSet.size === 0}
                           style={{
                             fontSize: 11,
-                            padding: '3px 8px',
-                            borderStyle: skipped ? 'dashed' : 'solid',
-                            opacity: skipped ? 0.6 : 1,
-                            textDecoration: skipped ? 'line-through' : 'none',
-                            borderColor: skipped ? 'var(--border-subtle)' : activeLine.color,
+                            padding: '2px 8px',
+                            borderRadius: 3,
+                            opacity: skippedSet.size === 0 ? 0.45 : 1,
                           }}
-                          title={
-                            skipped
-                              ? language === 'th'
-                                ? 'คลิกเพื่อเปลี่ยนเป็นจอดสถานีนี้'
-                                : 'Click to stop at this station'
-                              : language === 'th'
-                                ? 'คลิกเพื่อตั้งเป็นวิ่งผ่านไม่จอด'
-                                : 'Click to pass through without stopping'
+                          onClick={() =>
+                            updateLine(activeLine.id, { skippedStationIds: undefined })
                           }
-                          onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
                         >
-                          {skipped ? '✕ ' : '● '}
-                          {label}
+                          {language === 'th' ? 'จอดทุกสถานี' : 'Stop all'}
                         </button>
-                      );
-                    })}
-                  </div>
+                      </div>
+
+                      {midIds.map((sid, idx) => {
+                        const st = stations[sid];
+                        if (!st) return null;
+                        const skipped = skippedSet.has(sid);
+                        const label =
+                          (language === 'th' ? st.nameTh : st.nameEn) || st.code || sid;
+                        return (
+                          <button
+                            key={sid}
+                            type="button"
+                            onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                              width: '100%',
+                              padding: '7px 10px',
+                              border: 'none',
+                              borderTop: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
+                              background: 'transparent',
+                              color: skipped ? 'var(--text-muted)' : 'var(--text-primary)',
+                              fontSize: 12,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                minWidth: 0,
+                                textDecoration: skipped ? 'line-through' : 'none',
+                              }}
+                            >
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  flexShrink: 0,
+                                  background: skipped ? 'transparent' : activeLine.color,
+                                  border: `2px solid ${skipped ? 'var(--text-muted)' : activeLine.color}`,
+                                }}
+                              />
+                              <span
+                                style={{
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {label}
+                              </span>
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                flexShrink: 0,
+                                color: skipped ? 'var(--text-muted)' : 'var(--accent)',
+                              }}
+                            >
+                              {skipped
+                                ? language === 'th'
+                                  ? 'ผ่าน'
+                                  : 'PASS'
+                                : language === 'th'
+                                  ? 'จอด'
+                                  : 'STOP'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })()}

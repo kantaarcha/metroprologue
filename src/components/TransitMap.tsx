@@ -1227,6 +1227,19 @@ export function TransitMap() {
     let lastTs = performance.now();
     let lastStoreClock = useTransitStore.getState().clockMinutes;
     let smoothClockMin = lastStoreClock;
+    type CachedLineGeom = {
+      span: ReturnType<typeof getActiveLineSpan>;
+      polyline: LngLat[];
+      lengthKm: number;
+      stationFracs: number[];
+      orderedIds: string[];
+      skippedFlags: boolean[];
+      totalTravelMin: number;
+    };
+    const lineGeomCache = new Map<string, CachedLineGeom>();
+    let cacheLinesRef: typeof lines | null = null;
+    let cacheStationsRef: typeof stations | null = null;
+    let cacheClockInt = -1;
 
     const step = (now: number) => {
       const dt = Math.min(0.1, (now - lastTs) / 1000);
@@ -1234,6 +1247,17 @@ export function TransitMap() {
 
       const map = mapRef.current;
       const state = useTransitStore.getState();
+      const clockInt = Math.floor(state.clockMinutes);
+      if (
+        state.lines !== cacheLinesRef ||
+        state.stations !== cacheStationsRef ||
+        clockInt !== cacheClockInt
+      ) {
+        lineGeomCache.clear();
+        cacheLinesRef = state.lines;
+        cacheStationsRef = state.stations;
+        cacheClockInt = clockInt;
+      }
 
       // Sync silky-smooth 60fps clock directly with state.clockMinutes (snaps on slider scrub)
       if (state.clockMinutes !== lastStoreClock) {
@@ -1316,19 +1340,51 @@ export function TransitMap() {
 
         Object.values(state.lines).forEach((line) => {
           if (!isLineShown(line, state.modeFilters)) return;
-          const span = getActiveLineSpan(line, state.stations, state.clockMinutes);
-          if (!span.canOperate) return;
+          const profile = resolveTimetableProfile(line);
+          let geom = lineGeomCache.get(line.id);
+          if (!geom) {
+            const span = getActiveLineSpan(line, state.stations, state.clockMinutes);
+            if (!span.canOperate) return;
+            const polyline = buildFullLinePolyline(
+              line,
+              state.stations,
+              span.startIdx,
+              span.endIdx
+            );
+            if (polyline.length < 2) return;
+            const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
+            if (orderedIds.length < 2) return;
+            const skippedSet = new Set(line.skippedStationIds ?? []);
+            const skippedFlags = orderedIds.map((sid) => skippedSet.has(sid));
+            const totalTravelMin = Math.max(
+              1,
+              computeStationOffsetMin(
+                line,
+                state.stations,
+                orderedIds,
+                orderedIds[orderedIds.length - 1],
+                profile
+              )
+            );
+            geom = {
+              span,
+              polyline,
+              lengthKm: Math.max(0.2, polylineDistanceKm(polyline)),
+              stationFracs: computeStationFracs(
+                line,
+                state.stations,
+                span.startIdx,
+                span.endIdx
+              ),
+              orderedIds,
+              skippedFlags,
+              totalTravelMin,
+            };
+            lineGeomCache.set(line.id, geom);
+          }
 
-          const polyline = buildFullLinePolyline(
-            line,
-            state.stations,
-            span.startIdx,
-            span.endIdx
-          );
-          if (polyline.length < 2) return;
-
+          const { span, polyline, lengthKm, stationFracs, skippedFlags, totalTravelMin } = geom;
           const spriteId = ensureVehicleSprite(map, line.mode, line.color, line.flagColor);
-          const lengthKm = Math.max(0.2, polylineDistanceKm(polyline));
           const speedKmPerSec = (MODE_META[line.mode].defaultSpeedKmh / 60) * 0.45;
           const oneWayDuration = Math.max(4, lengthKm / speedKmPerSec);
           const lineName = state.language === 'th' ? line.nameTh : line.nameEn;
@@ -1338,12 +1394,6 @@ export function TransitMap() {
               ? `${line.code}`
               : '';
           const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
-          const stationFracs = computeStationFracs(
-            line,
-            state.stations,
-            span.startIdx,
-            span.endIdx
-          );
 
           // PATCH 17B/18A: Timetable-driven dispatch with train tier & delay tooltip
           if (line.customTrips && line.customTrips.length > 0) {
@@ -1425,25 +1475,9 @@ export function TransitMap() {
             return;
           }
 
-          const profile = resolveTimetableProfile(line);
           const isOperating = isServiceOperating(profile, state.clockMinutes);
           let label = baseLabel;
           const rawPositions: Array<{ i: number; goingForward: boolean; u: number }> = [];
-
-          const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
-          if (orderedIds.length < 2) return;
-          const skippedSet = new Set(line.skippedStationIds ?? []);
-          const skippedFlags = orderedIds.map((sid) => skippedSet.has(sid));
-          const totalTravelMin = Math.max(
-            1,
-            computeStationOffsetMin(
-              line,
-              state.stations,
-              orderedIds,
-              orderedIds[orderedIds.length - 1],
-              profile
-            )
-          );
 
           if (!isOperating) {
             const tail = getTailWindowState(profile, state.clockMinutes, totalTravelMin);

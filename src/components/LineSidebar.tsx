@@ -169,8 +169,9 @@ export function LineSidebar() {
                   key={tr.id}
                   style={{
                     border: '1px solid var(--border-subtle)',
-                    borderRadius: 10,
-                    padding: 8,
+                    borderLeft: '3px solid var(--accent)',
+                    borderRadius: 4,
+                    padding: '8px 10px',
                     background: 'var(--bg-surface)',
                     display: 'grid',
                     gap: 6,
