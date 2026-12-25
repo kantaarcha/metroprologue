@@ -66,8 +66,6 @@ export function RouteInspector() {
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
-  const setSegmentGrade = useTransitStore((s) => s.setSegmentGrade);
-  const setSegmentGradeRange = useTransitStore((s) => s.setSegmentGradeRange);
   const removeLineSegment = useTransitStore((s) => s.removeLineSegment);
   const removeLineSegmentRange = useTransitStore((s) => s.removeLineSegmentRange);
   const updateLine = useTransitStore((s) => s.updateLine);
@@ -80,6 +78,7 @@ export function RouteInspector() {
   const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
   const setLineTrackRefs = useTransitStore((s) => s.setLineTrackRefs);
   const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
+  const updateStation = useTransitStore((s) => s.updateStation);
 
   const [rangeFromId, setRangeFromId] = useState('');
   const [rangeToId, setRangeToId] = useState('');
@@ -943,16 +942,17 @@ export function RouteInspector() {
                 grade: TrackGrade;
                 count: number;
               }> = [];
-              realSegs.forEach((seg) => {
+              orderedIds.forEach((sid) => {
+                const g: TrackGrade = stations[sid]?.grade ?? 'at-grade';
                 const last = mergedRanges[mergedRanges.length - 1];
-                if (last && last.grade === seg.grade) {
-                  last.toId = seg.toStationId;
+                if (last && last.grade === g) {
+                  last.toId = sid;
                   last.count += 1;
                 } else {
                   mergedRanges.push({
-                    fromId: seg.fromStationId,
-                    toId: seg.toStationId,
-                    grade: seg.grade,
+                    fromId: sid,
+                    toId: sid,
+                    grade: g,
                     count: 1,
                   });
                 }
@@ -978,9 +978,13 @@ export function RouteInspector() {
               return (
                 <div className="mp-grade-panel">
                   <div className="mp-grade-panel-head">
-                    <span>{language === 'th' ? 'ระดับทางตามช่วงสถานี' : 'Track Grade by Range'}</span>
+                    <span>
+                      {language === 'th'
+                        ? 'ระดับสถานี (เปลี่ยนระดับกลางทางอัตโนมัติ)'
+                        : 'Station Grade (midpoint transition)'}
+                    </span>
                     <span className="mp-grade-panel-count">
-                      {realSegs.length} {language === 'th' ? 'ช่วง' : 'seg'}
+                      {orderedIds.length} {language === 'th' ? 'สถานี' : 'st'}
                     </span>
                   </div>
 
@@ -1072,23 +1076,27 @@ export function RouteInspector() {
                         type="button"
                         className="mp-btn-primary mp-range-apply-btn"
                         disabled={effFrom === effTo}
-                        onClick={() =>
-                          setSegmentGradeRange(activeLine.id, effFrom, effTo, rangeGrade)
-                        }
+                        onClick={() => {
+                          const iA = orderedIds.indexOf(effFrom);
+                          const iB = orderedIds.indexOf(effTo);
+                          if (iA < 0 || iB < 0) return;
+                          const lo = Math.min(iA, iB);
+                          const hi = Math.max(iA, iB);
+                          orderedIds.slice(lo, hi + 1).forEach((sid) => {
+                            updateStation(sid, { grade: rangeGrade });
+                          });
+                        }}
                       >
                         {language === 'th' ? 'ใช้กับช่วงนี้' : 'Apply range'}
                       </button>
                       <button
                         type="button"
                         className="mp-btn-ghost mp-range-all-btn"
-                        onClick={() =>
-                          setSegmentGradeRange(
-                            activeLine.id,
-                            orderedIds[0],
-                            orderedIds[orderedIds.length - 1],
-                            rangeGrade
-                          )
-                        }
+                        onClick={() => {
+                          orderedIds.forEach((sid) => {
+                            updateStation(sid, { grade: rangeGrade });
+                          });
+                        }}
                       >
                         {language === 'th' ? 'ทั้งสาย' : 'Whole line'}
                       </button>
@@ -1124,75 +1132,31 @@ export function RouteInspector() {
                   >
                     <span>
                       {language === 'th'
-                        ? `ดูรายละเอียดรายช่วง (${realSegs.length})`
-                        : `Individual segments (${realSegs.length})`}
+                        ? `ตั้งระดับรายสถานี (${orderedIds.length})`
+                        : `Station grades (${orderedIds.length})`}
                     </span>
                     {showPerSegment ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   </button>
 
                   {showPerSegment && (
                     <div className="mp-segment-list">
-                      {realSegs.map((seg) => {
-                        const fromSt = stations[seg.fromStationId];
-                        const toSt = stations[seg.toStationId];
-                        if (!fromSt || !toSt) return null;
-                        const segDist = formatDistanceValue(
-                          polylineDistanceKm([
-                            fromSt.coordinates,
-                            ...seg.waypoints,
-                            toSt.coordinates,
-                          ]),
-                          distanceUnit
-                        );
+                      {orderedIds.map((sid) => {
+                        const st = stations[sid];
+                        if (!st) return null;
+                        const curGrade: TrackGrade = st.grade ?? 'at-grade';
+                        const label = formatStLabel(sid);
                         return (
-                          <div key={seg.id} className="mp-segment-item">
+                          <div key={sid} className="mp-segment-item">
                             <div className="mp-segment-route">
-                              <strong>
-                                {fromSt.code || (language === 'th' ? fromSt.nameTh : fromSt.nameEn)} →{' '}
-                                {toSt.code || (language === 'th' ? toSt.nameTh : toSt.nameEn)}
-                              </strong>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                <span>
-                                  {segDist.toFixed(2)} {distUnitLabel}
-                                  {seg.waypoints.length > 0
-                                    ? ` · ${seg.waypoints.length} ${t.inspector.waypointsCount}`
-                                    : ''}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="mp-mini-btn is-danger"
-                                  title={
-                                    language === 'th'
-                                      ? 'ลบช่วงเส้นทางนี้'
-                                      : 'Delete this segment'
-                                  }
-                                  onClick={() => {
-                                    const fLabel =
-                                      (language === 'th' ? fromSt.nameTh : fromSt.nameEn) ||
-                                      fromSt.code;
-                                    const tLabel =
-                                      (language === 'th' ? toSt.nameTh : toSt.nameEn) ||
-                                      toSt.code;
-                                    const msg =
-                                      language === 'th'
-                                        ? `ลบช่วงเส้นทาง "${fLabel}" → "${tLabel}" หรือไม่?`
-                                        : `Delete segment "${fLabel}" → "${tLabel}"?`;
-                                    if (window.confirm(msg)) {
-                                      removeLineSegment(activeLine.id, seg.id);
-                                    }
-                                  }}
-                                >
-                                  <Trash2 size={12} />
-                                </button>
-                              </span>
+                              <strong>{label}</strong>
                             </div>
                             <div className="mp-grade-pills">
                               {GRADES.map((g) => (
                                 <button
                                   key={g}
                                   type="button"
-                                  className={`mp-grade-pill is-sm is-${g} ${seg.grade === g ? 'is-active' : ''}`}
-                                  onClick={() => setSegmentGrade(activeLine.id, seg.id, g)}
+                                  className={`mp-grade-pill is-sm is-${g} ${curGrade === g ? 'is-active' : ''}`}
+                                  onClick={() => updateStation(sid, { grade: g })}
                                 >
                                   {t.grades[g]}
                                 </button>
@@ -1201,6 +1165,63 @@ export function RouteInspector() {
                           </div>
                         );
                       })}
+                      {realSegs.length > 0 && (
+                        <div style={{ marginTop: 6, display: 'grid', gap: 4 }}>
+                          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            {language === 'th'
+                              ? 'ลบช่วงเส้นทางรายช่วง:'
+                              : 'Delete individual segment:'}
+                          </span>
+                          {realSegs.map((seg) => {
+                            const fromSt = stations[seg.fromStationId];
+                            const toSt = stations[seg.toStationId];
+                            if (!fromSt || !toSt) return null;
+                            const segDist = formatDistanceValue(
+                              polylineDistanceKm([
+                                fromSt.coordinates,
+                                ...seg.waypoints,
+                                toSt.coordinates,
+                              ]),
+                              distanceUnit
+                            );
+                            return (
+                              <div key={seg.id} className="mp-segment-item" style={{ padding: '4px 8px' }}>
+                                <div className="mp-segment-route">
+                                  <span style={{ fontSize: 11.5 }}>
+                                    {fromSt.code || (language === 'th' ? fromSt.nameTh : fromSt.nameEn)} →{' '}
+                                    {toSt.code || (language === 'th' ? toSt.nameTh : toSt.nameEn)}
+                                  </span>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                      {segDist.toFixed(2)} {distUnitLabel}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="mp-mini-btn is-danger"
+                                      title={language === 'th' ? 'ลบช่วงเส้นทางนี้' : 'Delete this segment'}
+                                      onClick={() => {
+                                        const fLabel = (language === 'th' ? fromSt.nameTh : fromSt.nameEn) || fromSt.code;
+                                        const tLabel = (language === 'th' ? toSt.nameTh : toSt.nameEn) || toSt.code;
+                                        if (
+                                          window.confirm(
+                                            language === 'th'
+                                              ? `ลบช่วงเส้นทาง "${fLabel}" → "${tLabel}" หรือไม่?`
+                                              : `Delete segment "${fLabel}" → "${tLabel}"?`
+                                          )
+                                        ) {
+                                          removeLineSegment(activeLine.id, seg.id);
+                                        }
+                                      }}
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

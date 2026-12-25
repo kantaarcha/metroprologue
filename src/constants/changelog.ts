@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.1';
-export const CURRENT_PATCH = 'PATCH 23B';
+export const APP_VERSION = 'v0.23.2';
+export const CURRENT_PATCH = 'PATCH 23C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23C',
+    version: 'v0.23.2',
+    titleTh: 'เลิกใช้ระดับทางแบบรายช่วง — ให้สถานีเป็นตัวหลักและตัดเปลี่ยนระดับกึ่งกลางทางอัตโนมัติ',
+    titleEn: 'Station-driven elevation with exact midpoint transitions (removed per-segment grade)',
+    notesTh: [
+      'ใน TransitMap ตัดการอ่านค่า seg.grade ออก ใช้ station.grade เป็นแหล่งความจริงเดียว ถ้าสถานีติดกันต่างระดับ (เช่น ก ใต้ดิน → ข ยกระดับ) ระบบจะแบ่งเส้นตรงกลางทางและเปลี่ยนชั้นทางให้อัตโนมัติ',
+      'ปรับแผงระดับทางใน Route Inspector จากรายช่วงเป็นรายสถานี (รวมถึงปุ่ม “ใช้กับช่วงนี้” และ “ทั้งสาย” ที่อัปเดตระดับให้ทุกสถานีในช่วงนั้นโดยตรง)',
+    ],
+    notesEn: [
+      'TransitMap now ignores stale seg.grade and derives elevation strictly from endpoint station.grade, splitting mixed-grade tracks cleanly at their exact distance midpoint',
+      'Updated Route Inspector grade controls (summary, range apply, whole line, and per-station pills) to edit station.grade directly',
+    ],
+  },
   {
     patch: 'PATCH 23B',
     version: 'v0.23.1',

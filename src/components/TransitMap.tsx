@@ -167,14 +167,8 @@ function buildLinesGeoJSON(
         !span.canOperate || realSegIdx < span.startIdx || realSegIdx >= span.endIdx;
       realSegIdx++;
 
-      const effectiveGrade =
-        fromSt.grade && toSt.grade
-          ? fromSt.grade === toSt.grade
-            ? fromSt.grade
-            : 'at-grade'
-          : fromSt.grade || toSt.grade
-            ? 'at-grade'
-            : seg.grade;
+      const fromGrade = fromSt.grade ?? 'at-grade';
+      const toGrade = toSt.grade ?? 'at-grade';
 
       const rawCoords: LngLat[] = [
         fromSt.coordinates,
@@ -193,22 +187,77 @@ function buildLinesGeoJSON(
         coords = offsetPolylineMeters(coords, offsetMeters);
       }
 
-      features.push({
-        type: 'Feature',
-        properties: {
+      if (fromGrade === toGrade || coords.length < 2) {
+        features.push({
+          type: 'Feature',
+          properties: {
+            lineId: line.id,
+            segmentId: seg.id,
+            color: line.color,
+            width: MODE_META[line.mode].lineWidth,
+            mode: line.mode,
+            grade: fromGrade,
+            closed,
+          },
+          geometry: {
+            type: 'LineString',
+            coordinates: coords,
+          },
+        });
+      } else {
+        // Exact distance midpoint transition between differing station grades
+        const totalDist = polylineDistanceKm(coords);
+        const halfDist = totalDist * 0.5;
+        let acc = 0;
+        const firstHalf: LngLat[] = [coords[0]];
+        const secondHalf: LngLat[] = [];
+        let splitDone = false;
+
+        for (let ci = 1; ci < coords.length; ci++) {
+          const prev = coords[ci - 1];
+          const curr = coords[ci];
+          const segDist = polylineDistanceKm([prev, curr]);
+          if (!splitDone && acc + segDist >= halfDist) {
+            const t = segDist > 1e-9 ? (halfDist - acc) / segDist : 0.5;
+            const mid: LngLat = [
+              prev[0] + (curr[0] - prev[0]) * t,
+              prev[1] + (curr[1] - prev[1]) * t,
+            ];
+            firstHalf.push(mid);
+            secondHalf.push(mid);
+            secondHalf.push(curr);
+            splitDone = true;
+          } else if (!splitDone) {
+            firstHalf.push(curr);
+          } else {
+            secondHalf.push(curr);
+          }
+          acc += segDist;
+        }
+
+        const baseProps = {
           lineId: line.id,
           segmentId: seg.id,
           color: line.color,
           width: MODE_META[line.mode].lineWidth,
           mode: line.mode,
-          grade: effectiveGrade,
           closed,
-        },
-        geometry: {
-          type: 'LineString',
-          coordinates: coords,
-        },
-      });
+        };
+        if (firstHalf.length >= 2) {
+          features.push({
+            type: 'Feature',
+            properties: { ...baseProps, grade: fromGrade },
+            geometry: { type: 'LineString', coordinates: firstHalf },
+          });
+        }
+        if (secondHalf.length >= 2) {
+          features.push({
+            type: 'Feature',
+            properties: { ...baseProps, grade: toGrade },
+            geometry: { type: 'LineString', coordinates: secondHalf },
+          });
+        }
+      }
     });
   });
 
