@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.24.1';
-export const CURRENT_PATCH = 'PATCH 25B';
+export const APP_VERSION = 'v0.24.2';
+export const CURRENT_PATCH = 'PATCH 25C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 25C',
+    version: 'v0.24.2',
+    titleTh: 'แก้ปุ่ม “ระดับเริ่มต้นตอนวาด” ให้กำหนดระดับสถานีใหม่ที่สร้างขึ้นอัตโนมัติ',
+    titleEn: 'Fix default draw grade not applying to newly created stations',
+    notesTh: [
+      'ตั้งค่า station.grade = defaultGrade ทั้งใน addStandaloneStation และ addStationToActiveLine เวลาเลือกยกระดับ/ใต้ดิน/พื้นดินก่อนวาด สถานีใหม่จะได้ระดับนั้นทันที',
+    ],
+    notesEn: [
+      'Set station.grade from defaultGrade in both addStandaloneStation and addStationToActiveLine so newly drawn stations match the selected elevation immediately',
+    ],
+  },
   {
     patch: 'PATCH 25B',
     version: 'v0.24.1',

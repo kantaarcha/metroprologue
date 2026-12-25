@@ -974,6 +974,7 @@ export const useTransitStore = create<TransitState>()(
           nameTh: '',
           nameEn: '',
           coordinates,
+          grade: get().defaultGrade,
           unassigned: true,
         };
         set((s) => {
@@ -1013,6 +1014,7 @@ export const useTransitStore = create<TransitState>()(
           nameTh: '',
           nameEn: '',
           coordinates,
+          grade: state.defaultGrade,
         };
 
         // Always lock strictly to activeLineId — never guess from nearby lines/colors
