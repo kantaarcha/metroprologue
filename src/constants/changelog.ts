@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.38.5';
-export const CURRENT_PATCH = 'PATCH 38F';
+export const APP_VERSION = 'v0.38.6';
+export const CURRENT_PATCH = 'PATCH 38G';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38G',
+    version: 'v0.38.6',
+    titleTh: 'ปรับดีไซน์ “จุดจอด / วิ่งผ่านไม่จอด” แบบเส้นทาง Wayfinding ดูเรียบร้อยและกดง่ายขึ้น',
+    titleEn: 'Redesign Stop Pattern editor with crisp transit-spine layout & uniform pills',
+    notesTh: [
+      'เพิ่มเส้นแกนสายรถสีจริงเชื่อมจุดสถานี (จุดทึบ = จอด, จุดประ = ผ่าน) พร้อมแสดงแถว “ต้นทาง” และ “ปลายทาง” เพื่อบอกทิศทางชัดเจน',
+      'แยกป้ายรหัสสถานีออกจากชื่อสถานี และปรับป้ายสถานะ “จอด / ผ่าน” ให้กว้างเท่ากันทุกบรรทัด พร้อม scroll ในตัวเมื่อสายยาว',
+      'เพิ่มสรุปจำนวน “จอด X · ผ่าน Y” บนหัว dropdown และตัวนับจุดกลางทางในแถบเครื่องมือ',
+    ],
+    notesEn: [
+      'Added colored transit-spine layout with solid/dashed nodes and Origin/Terminus anchor rows',
+      'Separated station code badges from names, added uniform Stop/Pass pills, and added internal vertical scrolling for long lines',
+      'Added compact stop/skip summary pill on the header and mid-stop counter in the toolbar',
+    ],
+  },
   {
     patch: 'PATCH 38F',
     version: 'v0.38.5',

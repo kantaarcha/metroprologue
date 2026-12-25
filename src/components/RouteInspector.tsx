@@ -746,21 +746,22 @@ export function RouteInspector() {
               </div>
             )}
 
-            {/* PATCH 24A: Stop Pattern (collapsed dropdown + Stop All button) */}
+            {/* PATCH 24A/38G: Stop Pattern (Wayfinding transit-spine editor) */}
             {(() => {
               const allIds = getLineStationIds(activeLine);
               if (allIds.length < 3) return null;
+              const orderedAllIds = reverseDiagram ? [...allIds].reverse() : allIds;
+              const originId = orderedAllIds[0];
+              const destId = orderedAllIds[orderedAllIds.length - 1];
               const midIds = allIds.slice(1, -1);
+              const orderedMidIds = orderedAllIds.slice(1, -1);
               const skippedSet = new Set(activeLine.skippedStationIds ?? []);
-              const summaryText =
-                skippedSet.size > 0
-                  ? language === 'th'
-                    ? `ผ่าน ${skippedSet.size} / ${midIds.length} สถานี`
-                    : `Skipping ${skippedSet.size} / ${midIds.length}`
-                  : language === 'th'
-                    ? 'จอดทุกสถานี'
-                    : 'All stops';
-              const orderedMidIds = reverseDiagram ? [...midIds].reverse() : midIds;
+              const stopCount = allIds.length - skippedSet.size;
+              const formatAnchor = (sid: string) => {
+                const st = stations[sid];
+                if (!st) return sid;
+                return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || sid;
+              };
               return (
                 <div className="mp-control-block">
                   <button
@@ -769,57 +770,33 @@ export function RouteInspector() {
                     onClick={() => setStopPatternOpen((v) => !v)}
                     aria-expanded={stopPatternOpen}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span className="mp-sp-toggle-left">
                       <span>
                         {language === 'th'
                           ? 'จุดจอด / วิ่งผ่านไม่จอด'
                           : 'Stop Pattern'}
                       </span>
                       <span
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: 600,
-                          color: skippedSet.size > 0 ? 'var(--accent)' : 'var(--text-muted)',
-                        }}
+                        className={`mp-sp-summary-pill ${skippedSet.size > 0 ? 'has-skip' : ''}`}
                       >
-                        · {summaryText}
+                        {skippedSet.size > 0
+                          ? language === 'th'
+                            ? `จอด ${stopCount} · ผ่าน ${skippedSet.size}`
+                            : `${stopCount} stop · ${skippedSet.size} pass`
+                          : language === 'th'
+                            ? `จอดครบ ${allIds.length}`
+                            : `All ${allIds.length}`}
                       </span>
                     </span>
                     {stopPatternOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   </button>
 
                   {stopPatternOpen && (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gap: 0,
-                        marginTop: 6,
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 4,
-                        overflow: 'hidden',
-                        background: 'var(--bg-surface)',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 6,
-                          padding: '6px 10px',
-                          borderBottom: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-subtle)',
-                        }}
-                      >
+                    <div className="mp-sp-panel">
+                      <div className="mp-sp-toolbar">
                         <button
                           type="button"
-                          className="mp-btn-ghost"
-                          style={{
-                            fontSize: 11,
-                            padding: '2px 7px',
-                            borderRadius: 3,
-                            gap: 4,
-                          }}
+                          className="mp-sp-tool-btn"
                           onClick={() => setReverseDiagram((v) => !v)}
                           title={language === 'th' ? 'สลับเรียงขาไป / ขามา' : 'Toggle direction order'}
                         >
@@ -834,16 +811,15 @@ export function RouteInspector() {
                                 : 'Outbound'}
                           </span>
                         </button>
+                        <span className="mp-sp-count-hint">
+                          {language === 'th'
+                            ? `${midIds.length - skippedSet.size}/${midIds.length} จุดกลางทาง`
+                            : `${midIds.length - skippedSet.size}/${midIds.length} mid stops`}
+                        </span>
                         <button
                           type="button"
-                          className="mp-btn-ghost"
+                          className="mp-sp-tool-btn is-primary"
                           disabled={skippedSet.size === 0}
-                          style={{
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 3,
-                            opacity: skippedSet.size === 0 ? 0.45 : 1,
-                          }}
                           onClick={() =>
                             updateLine(activeLine.id, { skippedStationIds: undefined })
                           }
@@ -852,85 +828,68 @@ export function RouteInspector() {
                         </button>
                       </div>
 
-                      {orderedMidIds.map((sid, idx) => {
-                        const st = stations[sid];
-                        if (!st) return null;
-                        const skipped = skippedSet.has(sid);
-                        const stCode = getStationCodeForLine(st, activeLine.id);
-                        const name =
-                          (language === 'th' ? st.nameTh : st.nameEn) || stCode || sid;
-                        const label =
-                          stCode && name && name !== stCode ? `${stCode} · ${name}` : name;
-                        return (
-                          <button
-                            key={`${sid}_${idx}`}
-                            type="button"
-                            onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                              width: '100%',
-                              padding: '7px 10px',
-                              border: 'none',
-                              borderTop: idx > 0 ? '1px solid var(--border-subtle)' : 'none',
-                              background: 'transparent',
-                              color: skipped ? 'var(--text-muted)' : 'var(--text-primary)',
-                              fontSize: 12,
-                              textAlign: 'left',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                minWidth: 0,
-                                textDecoration: skipped ? 'line-through' : 'none',
-                              }}
+                      <div
+                        className="mp-sp-list"
+                        style={{ '--sp-line-color': activeLine.color } as React.CSSProperties}
+                      >
+                        {/* Origin anchor */}
+                        <div className="mp-sp-anchor">
+                          <span className="mp-sp-node-col">
+                            <span className="mp-sp-dot is-terminus" />
+                          </span>
+                          <span className="mp-sp-name">{formatAnchor(originId)}</span>
+                          <span className="mp-sp-anchor-tag">
+                            {language === 'th' ? 'ต้นทาง' : 'ORIGIN'}
+                          </span>
+                        </div>
+
+                        {orderedMidIds.map((sid, idx) => {
+                          const st = stations[sid];
+                          if (!st) return null;
+                          const skipped = skippedSet.has(sid);
+                          const stCode = getStationCodeForLine(st, activeLine.id);
+                          const name =
+                            (language === 'th' ? st.nameTh : st.nameEn) || stCode || sid;
+                          return (
+                            <button
+                              key={`${sid}_${idx}`}
+                              type="button"
+                              className={`mp-sp-row ${skipped ? 'is-skip' : 'is-stop'}`}
+                              onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
                             >
-                              <span
-                                aria-hidden="true"
-                                style={{
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: '50%',
-                                  flexShrink: 0,
-                                  background: skipped ? 'transparent' : activeLine.color,
-                                  border: `2px solid ${skipped ? 'var(--text-muted)' : activeLine.color}`,
-                                }}
-                              />
-                              <span
-                                style={{
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {label}
+                              <span className="mp-sp-node-col">
+                                <span className={`mp-sp-dot ${skipped ? 'is-skip' : 'is-stop'}`} />
                               </span>
-                            </span>
-                            <span
-                              style={{
-                                fontSize: 10.5,
-                                fontWeight: 700,
-                                flexShrink: 0,
-                                color: skipped ? 'var(--text-muted)' : 'var(--accent)',
-                              }}
-                            >
-                              {skipped
-                                ? language === 'th'
-                                  ? 'ผ่าน'
-                                  : 'PASS'
-                                : language === 'th'
-                                  ? 'จอด'
-                                  : 'STOP'}
-                            </span>
-                          </button>
-                        );
-                      })}
+                              <span className="mp-sp-name-wrap">
+                                {stCode && stCode !== name && (
+                                  <span className="mp-sp-code">{stCode}</span>
+                                )}
+                                <span className="mp-sp-name">{name}</span>
+                              </span>
+                              <span className={`mp-sp-badge ${skipped ? 'is-skip' : 'is-stop'}`}>
+                                {skipped
+                                  ? language === 'th'
+                                    ? 'ผ่าน'
+                                    : 'PASS'
+                                  : language === 'th'
+                                    ? 'จอด'
+                                    : 'STOP'}
+                              </span>
+                            </button>
+                          );
+                        })}
+
+                        {/* Destination anchor */}
+                        <div className="mp-sp-anchor is-last">
+                          <span className="mp-sp-node-col">
+                            <span className="mp-sp-dot is-terminus" />
+                          </span>
+                          <span className="mp-sp-name">{formatAnchor(destId)}</span>
+                          <span className="mp-sp-anchor-tag">
+                            {language === 'th' ? 'ปลายทาง' : 'TERM.'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
