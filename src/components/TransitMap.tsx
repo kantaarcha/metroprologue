@@ -156,7 +156,8 @@ function buildLinesGeoJSON(
     });
   });
 
-  visibleLines.forEach((line) => {
+  // Reverse draw order so the TOP line in the left sidebar renders on TOP of the map in MapLibre
+  [...visibleLines].reverse().forEach((line) => {
     const span = getActiveLineSpan(line, stations, clockMinutes);
     let realSegIdx = 0;
     line.segments.forEach((seg) => {
@@ -916,8 +917,8 @@ export function TransitMap() {
         const isUnassigned = passingLines.length === 0 && Boolean(station.unassigned);
         const isSelected = selectedStationIds.includes(station.id);
         const isTierHub = station.tier === 'junction' || station.tier === 'central';
-        // If lines only pass through without stopping, hide the station pin completely (unless manually selected/unassigned)
-        if (stoppingLines.length === 0 && !isUnassigned && !isSelected && !isTierHub) {
+        // If lines only pass through without stopping (or all passing lines are hidden), hide the pin completely
+        if (stoppingLines.length === 0 && !isUnassigned && !isSelected) {
           return null;
         }
         const isSelfInterchange = stoppingLines.some(
@@ -1367,7 +1368,14 @@ export function TransitMap() {
           const padStart = skipStart ? 0 : 0.08;
           const padEnd = skipEnd ? 0 : 0.08;
           const inner = Math.max(0, Math.min(1, (frac - padStart) / Math.max(0.01, 1 - padStart - padEnd)));
-          const eased = skipStart && skipEnd ? inner : inner * inner * (3 - 2 * inner);
+          let eased = inner;
+          if (!skipStart && skipEnd) {
+            eased = inner * inner;
+          } else if (skipStart && !skipEnd) {
+            eased = 1 - (1 - inner) * (1 - inner);
+          } else if (!skipStart && !skipEnd) {
+            eased = inner * inner * (3 - 2 * inner);
+          }
           return start + eased * segSpan;
         };
 

@@ -188,6 +188,7 @@ interface TransitState {
   updateLineVehicleCount: (lineId: string, count: number) => void;
   updateLineStyle: (lineId: string, style: LineStyle) => void;
   reorderLines: (fromLineId: string, toLineId: string) => void;
+  reorderGroups: (fromGroupKey: string, toGroupKey: string) => void;
 
   // Station & Segment Actions
   addStandaloneStation: (coordinates: LngLat) => Station;
@@ -1074,6 +1075,40 @@ export const useTransitStore = create<TransitState>()(
           const nextLines: Record<string, TransitLine> = {};
           reordered.forEach((id) => {
             nextLines[id] = s.lines[id];
+          });
+          return { lines: nextLines };
+        });
+      },
+
+      reorderGroups: (fromGroupKey, toGroupKey) => {
+        if (!fromGroupKey || !toGroupKey || fromGroupKey === toGroupKey) return;
+        set((s) => {
+          const allLines = Object.values(s.lines);
+          const groupKeys: string[] = [];
+          const buckets = new Map<string, TransitLine[]>();
+          allLines.forEach((line) => {
+            const sys = line.system?.trim() || '';
+            const key = sys || '__uncategorized__';
+            let list = buckets.get(key);
+            if (!list) {
+              list = [];
+              buckets.set(key, list);
+              groupKeys.push(key);
+            }
+            list.push(line);
+          });
+          const fromIdx = groupKeys.indexOf(fromGroupKey);
+          const toIdx = groupKeys.indexOf(toGroupKey);
+          if (fromIdx === -1 || toIdx === -1) return s;
+          if (s.soundEnabled) sfx.click();
+          const reordered = [...groupKeys];
+          const [moved] = reordered.splice(fromIdx, 1);
+          reordered.splice(toIdx, 0, moved);
+          const nextLines: Record<string, TransitLine> = {};
+          reordered.forEach((gk) => {
+            (buckets.get(gk) ?? []).forEach((line) => {
+              nextLines[line.id] = line;
+            });
           });
           return { lines: nextLines };
         });
@@ -2337,12 +2372,23 @@ export const useTransitStore = create<TransitState>()(
           return false;
         }
         const rawStations = data.stations as Record<string, Station>;
-        const lines = data.lines as Record<string, TransitLine>;
+        const rawLines = data.lines as Record<string, TransitLine>;
         const tracks =
           data.tracks && typeof data.tracks === 'object'
             ? (data.tracks as Record<string, TransitTrack>)
             : {};
-        const stations = pruneOrphanStations(rawStations, lines);
+        const stations = pruneOrphanStations(rawStations, rawLines);
+        const lines: Record<string, TransitLine> = {};
+        Object.entries(rawLines).forEach(([lid, line]) => {
+          const validSkipped = line.skippedStationIds?.filter((sid) => Boolean(stations[sid]));
+          lines[lid] =
+            line.skippedStationIds !== undefined
+              ? {
+                  ...line,
+                  skippedStationIds: validSkipped && validSkipped.length > 0 ? validSkipped : undefined,
+                }
+              : line;
+        });
         const rawTransfers = Array.isArray(data.transfers)
           ? (data.transfers as StationTransferLink[])
           : [];

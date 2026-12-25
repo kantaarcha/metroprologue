@@ -44,6 +44,7 @@ export function LineSidebar() {
   const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
   const toggleModeFilter = useTransitStore((s) => s.toggleModeFilter);
   const reorderLines = useTransitStore((s) => s.reorderLines);
+  const reorderGroups = useTransitStore((s) => s.reorderGroups);
   const clearAll = useTransitStore((s) => s.clearAll);
 
   const t = TRANSLATIONS[language];
@@ -59,6 +60,7 @@ export function LineSidebar() {
   const [color, setColor] = useState(MODE_META.metro.defaultColor);
   const [flagColor, setFlagColor] = useState(MODE_META.ferry.defaultColor);
   const [draggedLineId, setDraggedLineId] = useState<string | null>(null);
+  const [draggedGroupKey, setDraggedGroupKey] = useState<string | null>(null);
   const [dragOverLineId, setDragOverLineId] = useState<string | null>(null);
   const [dragOverGroupKey, setDragOverGroupKey] = useState<string | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -322,7 +324,18 @@ export function LineSidebar() {
                   <div key={grp.key} className="mp-cat-group">
                     <button
                       type="button"
+                      draggable
                       className={`mp-cat-header ${isGroupDragOver ? 'is-drag-over' : ''}`}
+                      onDragStart={(e) => {
+                        setDraggedGroupKey(grp.key);
+                        setDraggedLineId(null);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/x-mp-group', grp.key);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedGroupKey(null);
+                        setDragOverGroupKey(null);
+                      }}
                       onClick={() =>
                         setCollapsedGroups((prev) => ({
                           ...prev,
@@ -339,17 +352,27 @@ export function LineSidebar() {
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        const fromId =
-                          draggedLineId || e.dataTransfer.getData('text/plain');
-                        if (fromId) {
-                          updateLine(fromId, { system: targetSystem });
+                        const fromGroup =
+                          draggedGroupKey || e.dataTransfer.getData('text/x-mp-group');
+                        if (fromGroup) {
+                          if (fromGroup !== grp.key) {
+                            reorderGroups(fromGroup, grp.key);
+                          }
+                        } else {
+                          const fromId =
+                            draggedLineId || e.dataTransfer.getData('text/plain');
+                          if (fromId) {
+                            updateLine(fromId, { system: targetSystem });
+                          }
                         }
+                        setDraggedGroupKey(null);
                         setDraggedLineId(null);
                         setDragOverLineId(null);
                         setDragOverGroupKey(null);
                       }}
                     >
                       <span className="mp-cat-title">
+                        <GripVertical size={12} style={{ opacity: 0.45, flexShrink: 0 }} />
                         {isCollapsed ? (
                           <ChevronRight size={13} />
                         ) : (

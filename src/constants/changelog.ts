@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.34.1';
-export const CURRENT_PATCH = 'PATCH 34B';
+export const APP_VERSION = 'v0.35.0';
+export const CURRENT_PATCH = 'PATCH 35A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 35A',
+    version: 'v0.35.0',
+    titleTh: 'แก้สถานีทะลุตัวกรอง, แก้รถแอบจอดสถานีผ่าน, ลากเรียงหัวข้อกลุ่มได้ และให้สายบนสุดอยู่บนสุดของแผนที่',
+    titleEn: 'Fix filter leak, one-sided skip easing, drag-reorder sidebar groups, top-line map z-order & orphan skipped-ID cleanup',
+    notesTh: [
+      'แก้บั๊กสถานีกลาง (tier: central/junction เช่น กรุงเทพอภิวัฒน์) ทะลุตัวกรองเวลาซ่อนสาย — ตอนนี้ซ่อนตามสายที่แสดงจริง',
+      'แก้ applyStationDwell เป็น one-sided easing: ฝั่งที่ตั้งค่า “วิ่งผ่านไม่จอด” จะพุ่งผ่านด้วยความเร็วคงที่ ไม่แอบชะลอ/เบรกจอดอีกต่อไป',
+      'กลับลำดับการวาดเส้นใน buildLinesGeoJSON ให้สายที่อยู่ “บนสุด” ของแท็บซ้ายถูกวาด “บนสุด” ของแผนที่จริง',
+      'รองรับลากเรียงหัวข้อกลุ่ม (BMA / SRT / MRTA / …) ในแท็บซ้ายมือ พร้อมบันทึกลำดับลง JSON และแผนที่ทันที',
+      'กรอง ID สถานีผี (orphan) ที่ค้างอยู่ใน skippedStationIds ออกอัตโนมัติตอนนำเข้าไฟล์ JSON',
+    ],
+    notesEn: [
+      'Hub-tier stations (central/junction) no longer leak onto the map when all passing lines are filtered out or hidden',
+      'Updated applyStationDwell to one-sided easing so trains pass through skipped stations at full speed without appearing to stop',
+      'Reversed buildLinesGeoJSON emission order so the top line in the sidebar renders on top of the map',
+      'Added drag-and-drop reordering for sidebar system group headers, syncing directly to line/map draw order',
+      'Automatically strip orphan station IDs from skippedStationIds during JSON import',
+    ],
+  },
   {
     patch: 'PATCH 34B',
     version: 'v0.34.1',
