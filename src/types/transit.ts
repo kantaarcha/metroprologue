@@ -51,6 +51,8 @@ export interface Station {
   closeTime?: string; // "HH:MM"
   /** Optional custom dwell/stop duration in minutes (e.g. 5–15 min for major rail junctions) */
   dwellMinutes?: number;
+  /** Optional station elevation/grade — drives connecting segment rendering automatically */
+  grade?: TrackGrade;
 }
 
 export const MAX_VEHICLES_PER_LINE = 60;

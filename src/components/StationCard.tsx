@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { sfx } from '../utils/sound';
 import {
   ArrowLeft,
   CalendarClock,
@@ -815,6 +816,31 @@ export function StationCard() {
               {language === 'th' ? 'ปิดให้บริการชั่วคราว' : 'Temporarily closed'}
             </option>
           </select>
+          <label className="mp-field" style={{ marginTop: 6 }}>
+            <span>
+              {language === 'th' ? 'ระดับสถานี (กำหนดสี/ชั้นทางอัตโนมัติ)' : 'Station level'}
+            </span>
+            <select
+              className="mp-select-input"
+              value={station.grade ?? 'at-grade'}
+              onChange={(e) => {
+                sfx.toggle();
+                updateStation(station.id, {
+                  grade: e.target.value as 'elevated' | 'at-grade' | 'underground',
+                });
+              }}
+            >
+              <option value="underground">
+                {language === 'th' ? 'ใต้ดิน (Underground)' : 'Underground'}
+              </option>
+              <option value="at-grade">
+                {language === 'th' ? 'พื้นดิน (At-grade)' : 'At-grade'}
+              </option>
+              <option value="elevated">
+                {language === 'th' ? 'ยกระดับ (Elevated)' : 'Elevated'}
+              </option>
+            </select>
+          </label>
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
               {language === 'th'

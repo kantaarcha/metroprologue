@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { sfx } from '../utils/sound';
 import {
   Cloud,
   CloudDownload,
@@ -266,6 +267,7 @@ export function CloudSyncModal({
           : 'Saved to Cloud! Open on your iPad with the same Google account to load.'
       );
       updateStatus('synced');
+      sfx.syncOk();
     } catch (err) {
       updateStatus('error');
       const msg = err instanceof Error ? err.message : String(err);
@@ -337,6 +339,7 @@ export function CloudSyncModal({
           ? 'โหลดโครงข่ายจาก Cloud สำเร็จแล้ว!'
           : 'Loaded network from Cloud!'
       );
+      sfx.syncOk();
       updateStatus('synced');
     } catch (err) {
       updateStatus('error');

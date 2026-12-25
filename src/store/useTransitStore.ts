@@ -195,7 +195,7 @@ interface TransitState {
     patch: Partial<
       Pick<
         Station,
-        'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime' | 'dwellMinutes'
+        'code' | 'nameTh' | 'nameEn' | 'serviceStatus' | 'openTime' | 'closeTime' | 'dwellMinutes' | 'grade'
       >
     >
   ) => void;

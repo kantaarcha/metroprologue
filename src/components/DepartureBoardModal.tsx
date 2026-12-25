@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Clock, Flag, Monitor, X } from 'lucide-react';
 import {
   getLineStationIds,
@@ -28,6 +28,7 @@ import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 
 import { panToKeepingZoom } from '../utils/mapBridge';
+import { sfx } from '../utils/sound';
 
 interface DepartureBoardModalProps {
   open: boolean;
@@ -84,6 +85,12 @@ export function DepartureBoardModal({
   const [boardLang, setBoardLang] = useState<'th' | 'en'>(language);
   const [direction, setDirection] = useState<BoardDirection>('departures');
   const [filter, setFilter] = useState<BoardFilter>('all');
+
+  useEffect(() => {
+    if (open) {
+      sfx.boardOpen();
+    }
+  }, [open]);
 
   const station = stations[stationId];
   const passingLines = useMemo(

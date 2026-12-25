@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.22.3';
-export const CURRENT_PATCH = 'PATCH 22D';
+export const APP_VERSION = 'v0.22.4';
+export const CURRENT_PATCH = 'PATCH 22E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 22E',
+    version: 'v0.22.4',
+    titleTh: 'เพิ่มเสียงในแอป, ให้สถานีกำหนดระดับทาง และเลิกใช้เส้นประสำหรับใต้ดิน',
+    titleEn: 'Richer transit SFX, station-driven track grade, and solid translucent underground lines',
+    notesTh: [
+      'ปรับความดังและเพิ่มเสียง chime ในแอป (boardOpen, follow, syncOk, toggle, redo) ให้มีชีวิตชีวามากขึ้นแต่ยังนุ่มหู',
+      'เพิ่มช่องตั้ง “ระดับสถานี” (ใต้ดิน / พื้นดิน / ยกระดับ) ที่การ์ดสถานี ให้ระบบกำหนดชั้นทางของช่วงเส้นทางอัตโนมัติ (สถานีต่างระดับกันถือเป็นช่วงเปลี่ยนระดับพื้นดิน)',
+      'เลิกใช้เส้นประสำหรับช่วงใต้ดิน (ที่ดูเหมือนกำลังก่อสร้าง) เปลี่ยนเป็นเส้นทึบโปร่งแสงวางชั้นล่างสุดแยกจากพื้นดินและยกระดับชัดเจน',
+    ],
+    notesEn: [
+      'Boosted chime clarity and added boardOpen, follow, syncOk, toggle, and redo SFX',
+      'Added per-station grade selector (underground / at-grade / elevated) that automatically drives connecting track rendering',
+      'Replaced dashed underground lines with solid semi-translucent lower-layer lines so underground tracks no longer look unfinished',
+    ],
+  },
   {
     patch: 'PATCH 22D',
     version: 'v0.22.3',

@@ -118,7 +118,13 @@ function buildLinesGeoJSON(
   lines: Record<string, TransitLine>,
   stations: Record<
     string,
-    { coordinates: LngLat; serviceStatus?: 'default' | 'closed' | 'custom'; openTime?: string; closeTime?: string }
+    {
+      coordinates: LngLat;
+      serviceStatus?: 'default' | 'closed' | 'custom';
+      openTime?: string;
+      closeTime?: string;
+      grade?: 'elevated' | 'at-grade' | 'underground';
+    }
   >,
   modeFilters: Record<TransitMode, boolean>,
   clockMinutes: number
@@ -142,6 +148,15 @@ function buildLinesGeoJSON(
         !span.canOperate || realSegIdx < span.startIdx || realSegIdx >= span.endIdx;
       realSegIdx++;
 
+      const effectiveGrade =
+        fromSt.grade && toSt.grade
+          ? fromSt.grade === toSt.grade
+            ? fromSt.grade
+            : 'at-grade'
+          : fromSt.grade || toSt.grade
+            ? 'at-grade'
+            : seg.grade;
+
       const rawCoords: LngLat[] = [
         fromSt.coordinates,
         ...seg.waypoints,
@@ -158,7 +173,7 @@ function buildLinesGeoJSON(
           color: line.color,
           width: MODE_META[line.mode].lineWidth,
           mode: line.mode,
-          grade: seg.grade,
+          grade: effectiveGrade,
           closed,
         },
         geometry: {
@@ -226,8 +241,7 @@ function ensureLineLayers(map: maplibregl.Map, theme: MapTheme) {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.25, 0.72],
-        'line-dasharray': [2, 1.4],
+        'line-opacity': ['case', ['boolean', ['get', 'closed'], false], 0.22, 0.52],
       },
     });
   }

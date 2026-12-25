@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { TrainServiceTier, TransitMode } from '../types/transit';
+import { sfx } from '../utils/sound';
 
 export interface FollowedVehicleSnapshot {
   key: string;
@@ -47,7 +48,14 @@ export const useFollowStore = create<FollowState>((set) => ({
   followedVehicleKey: null,
   pendingNearest: null,
   snapshot: null,
-  followVehicle: (key) => set({ followedVehicleKey: key, pendingNearest: null }),
+  followVehicle: (key) => {
+    set((s) => {
+      if (s.followedVehicleKey !== key) {
+        sfx.follow();
+      }
+      return { followedVehicleKey: key, pendingNearest: null };
+    });
+  },
   followNearestVehicle: (lineId, stationCoord, goingForward, stationId, rank = 0) =>
     set({
       followedVehicleKey: null,
