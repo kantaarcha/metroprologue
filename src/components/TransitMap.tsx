@@ -1232,7 +1232,12 @@ export function TransitMap() {
         };
 
         // Brief visual pause centered on REAL station positions (cumulative distance fracs)
-        const applyStationDwell = (rawU: number, fracs: number[]): number => {
+        // Skipped/pass-through stations (PATCH 23B) run straight through without dwelling!
+        const applyStationDwell = (
+          rawU: number,
+          fracs: number[],
+          skippedFlags?: boolean[]
+        ): number => {
           if (fracs.length < 2) return rawU;
           let i = 0;
           while (i < fracs.length - 2 && rawU > fracs[i + 1]) {
@@ -1243,11 +1248,14 @@ export function TransitMap() {
           const segSpan = end - start;
           if (segSpan <= 1e-6) return start;
           const frac = Math.max(0, Math.min(1, (rawU - start) / segSpan));
-          // Dwell pause holds dead-center on actual station dots (8% arrival, 8% departure)
-          if (frac < 0.08) return start;
-          if (frac > 0.92) return end;
-          const inner = (frac - 0.08) / 0.84;
-          const eased = inner * inner * (3 - 2 * inner);
+          const skipStart = Boolean(skippedFlags?.[i]);
+          const skipEnd = Boolean(skippedFlags?.[i + 1]);
+          if (!skipStart && frac < 0.08) return start;
+          if (!skipEnd && frac > 0.92) return end;
+          const padStart = skipStart ? 0 : 0.08;
+          const padEnd = skipEnd ? 0 : 0.08;
+          const inner = Math.max(0, Math.min(1, (frac - padStart) / Math.max(0.01, 1 - padStart - padEnd)));
+          const eased = skipStart && skipEnd ? inner : inner * inner * (3 - 2 * inner);
           return start + eased * segSpan;
         };
 
@@ -1369,6 +1377,8 @@ export function TransitMap() {
 
           const orderedIds = getLineStationIds(line).slice(span.startIdx, span.endIdx + 1);
           if (orderedIds.length < 2) return;
+          const skippedSet = new Set(line.skippedStationIds ?? []);
+          const skippedFlags = orderedIds.map((sid) => skippedSet.has(sid));
           const totalTravelMin = Math.max(
             1,
             computeStationOffsetMin(
@@ -1387,11 +1397,15 @@ export function TransitMap() {
             const lastTag = state.language === 'th' ? ' · ขบวนสุดท้าย' : ' · Last service';
             label = `${baseLabel}${lastTag}`;
             const p = Math.max(0, Math.min(1, tail.progress));
-            rawPositions.push({ i: 0, goingForward: true, u: applyStationDwell(p, stationFracs) });
+            rawPositions.push({
+              i: 0,
+              goingForward: true,
+              u: applyStationDwell(p, stationFracs, skippedFlags),
+            });
             rawPositions.push({
               i: 1,
               goingForward: false,
-              u: applyStationDwell(1 - p, stationFracs),
+              u: applyStationDwell(1 - p, stationFracs, skippedFlags),
             });
           } else {
             const count = line.vehicleCount ?? 2;
@@ -1405,7 +1419,7 @@ export function TransitMap() {
                 i,
                 count
               );
-              const u = applyStationDwell(rawU, stationFracs);
+              const u = applyStationDwell(rawU, stationFracs, skippedFlags);
               rawPositions.push({ i, goingForward, u });
             }
           }

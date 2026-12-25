@@ -110,6 +110,8 @@ export function DepartureBoardModal({
     const out: BoardRow[] = [];
 
     passingLines.forEach((line, lineIdx) => {
+      // PATCH 23B: Pass-through stations do NOT appear on this station's LED board
+      if (line.skippedStationIds?.includes(station.id)) return;
       const group = getFilterGroup(line.mode);
       const orderedIds = getLineStationIds(line);
       const stIdx = orderedIds.indexOf(station.id);

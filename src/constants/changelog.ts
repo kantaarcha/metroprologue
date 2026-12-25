@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.0';
-export const CURRENT_PATCH = 'PATCH 23A';
+export const APP_VERSION = 'v0.23.1';
+export const CURRENT_PATCH = 'PATCH 23B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23B',
+    version: 'v0.23.1',
+    titleTh: 'ระบบ Stop Pattern (จอด / วิ่งผ่านไม่จอด) ซิงค์แผนที่, ป้ายไฟ LED และ Follow Card',
+    titleEn: 'Stop Pattern (stop / pass-through) synced across map, LED board, and Follow Card',
+    notesTh: [
+      'เพิ่มตัวเลือกติ๊ก “จอด / วิ่งผ่านไม่จอด” รายสถานีในแท็บรายละเอียดสาย (Route Inspector) รองรับขบวนรถด่วน/ด่วนพิเศษบนรางกลางเดียวกัน',
+      'สถานีที่ไม่จอด: รถวิ่งผ่านเลยไม่หยุดชะลอบนแผนที่ และไม่ปรากฏบนป้ายไฟ LED ของสถานีนั้น',
+      'บนจอ Follow Card (จอในตู้ขบวนรถ) ยังคงแสดงสถานีที่วิ่งผ่าน พร้อมป้ายระบุ “(ผ่าน) / (PASS)” ให้ผู้โดยสารทราบชัดเจน',
+    ],
+    notesEn: [
+      'Added per-station Stop Pattern toggle chips in Route Inspector for express/limited pass-through services on shared tracks',
+      'Skipped stations have no dwell pause on the live map and are hidden from that station LED Departure Board',
+      'VehicleFollowCard still displays pass-through stations labeled "(PASS)" so riders see stations being passed',
+    ],
+  },
   {
     patch: 'PATCH 23A',
     version: 'v0.23.0',

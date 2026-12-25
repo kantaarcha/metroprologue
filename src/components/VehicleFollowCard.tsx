@@ -47,9 +47,14 @@ export function VehicleFollowCard() {
     }
   }
   const nextIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
+  const nextId = orderedIds[nextIdx];
+
+  const skippedSet = new Set(line.skippedStationIds ?? []);
+  const isSkipped = (id?: string) => Boolean(id && skippedSet.has(id));
+  const nextIsPass = isSkipped(nextId);
 
   const passedIds = orderedIds.slice(0, passedCount + (clampedU >= 0.985 ? 1 : 0));
-  const nextId = orderedIds[nextIdx];
+  const nextIdLabel = getStName(nextId);
   const destId = orderedIds[stopCount - 1];
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
   const badgeText = line.routeNumber || line.code || '•';
@@ -117,9 +122,23 @@ export function VehicleFollowCard() {
                     <span className="mp-follow-chip is-passed">+{hiddenPassed}</span>
                   )}
                   {recentPassed.map((id, i) => (
-                    <span key={`${id}-${i}`} className="mp-follow-chip is-passed">
+                    <span
+                      key={`${id}-${i}`}
+                      className="mp-follow-chip is-passed"
+                      style={isSkipped(id) ? { opacity: 0.58, borderStyle: 'dashed' } : undefined}
+                      title={
+                        isSkipped(id)
+                          ? language === 'th'
+                            ? 'วิ่งผ่านไม่จอด'
+                            : 'Pass-through (no stop)'
+                          : undefined
+                      }
+                    >
                       <Check size={10} />
-                      <span>{getStName(id)}</span>
+                      <span>
+                        {getStName(id)}
+                        {isSkipped(id) ? (language === 'th' ? ' (ผ่าน)' : ' (PASS)') : ''}
+                      </span>
                     </span>
                   ))}
                 </>
@@ -133,11 +152,20 @@ export function VehicleFollowCard() {
                 ? language === 'th'
                   ? 'ถึงปลายทาง'
                   : 'ARRIVED'
-                : language === 'th'
-                  ? 'สถานีถัดไป'
-                  : 'NEXT STOP'}
+                : nextIsPass
+                  ? language === 'th'
+                    ? 'กำลังผ่าน (ไม่จอด)'
+                    : 'PASSING (NO STOP)'
+                  : language === 'th'
+                    ? 'สถานีถัดไป'
+                    : 'NEXT STOP'}
             </span>
-            <strong className="mp-follow-next-name">{getStName(nextId)}</strong>
+            <strong
+              className="mp-follow-next-name"
+              style={nextIsPass ? { opacity: 0.78 } : undefined}
+            >
+              {nextIdLabel}
+            </strong>
           </div>
 
           <div className="mp-follow-dest">
@@ -172,7 +200,14 @@ export function VehicleFollowCard() {
         <strong className="mp-follow-compact-line">{lineName}</strong>
         <span className="mp-follow-compact-sep">·</span>
         <span className="mp-follow-compact-next">
-          {language === 'th' ? 'ถัดไป' : 'Next'}: <strong>{getStName(nextId)}</strong>
+          {nextIsPass
+            ? language === 'th'
+              ? 'ผ่าน (ไม่จอด)'
+              : 'Pass'
+            : language === 'th'
+              ? 'ถัดไป'
+              : 'Next'}
+          : <strong>{nextIdLabel}</strong>
         </span>
         <span className="mp-follow-compact-sep">→</span>
         <span className="mp-follow-compact-dest">{getStName(destId)}</span>

@@ -79,6 +79,7 @@ export function RouteInspector() {
   const tracks = useTransitStore((s) => s.tracks);
   const promoteLineToTrack = useTransitStore((s) => s.promoteLineToTrack);
   const setLineTrackRefs = useTransitStore((s) => s.setLineTrackRefs);
+  const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
 
   const [rangeFromId, setRangeFromId] = useState('');
   const [rangeToId, setRangeToId] = useState('');
@@ -720,6 +721,68 @@ export function RouteInspector() {
                 );
               })()}
             </div>
+
+            {/* PATCH 23B: Stop Pattern (จอด / วิ่งผ่านไม่จอด) */}
+            {(() => {
+              const allIds = getLineStationIds(activeLine);
+              if (allIds.length < 3) return null;
+              const midIds = allIds.slice(1, -1);
+              const skippedSet = new Set(activeLine.skippedStationIds ?? []);
+              return (
+                <div className="mp-control-block">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="mp-label">
+                      {language === 'th' ? 'จุดจอด / วิ่งผ่านไม่จอด (Stop Pattern)' : 'Stop Pattern (Stop / Pass)'}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      {skippedSet.size > 0
+                        ? language === 'th'
+                          ? `ผ่าน ${skippedSet.size} สถานี`
+                          : `${skippedSet.size} skipped`
+                        : language === 'th'
+                          ? 'จอดทุกสถานี'
+                          : 'All stops'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                    {midIds.map((sid) => {
+                      const st = stations[sid];
+                      if (!st) return null;
+                      const skipped = skippedSet.has(sid);
+                      const label = (language === 'th' ? st.nameTh : st.nameEn) || st.code || sid;
+                      return (
+                        <button
+                          key={sid}
+                          type="button"
+                          className="mp-btn-ghost"
+                          style={{
+                            fontSize: 11,
+                            padding: '3px 8px',
+                            borderStyle: skipped ? 'dashed' : 'solid',
+                            opacity: skipped ? 0.6 : 1,
+                            textDecoration: skipped ? 'line-through' : 'none',
+                            borderColor: skipped ? 'var(--border-subtle)' : activeLine.color,
+                          }}
+                          title={
+                            skipped
+                              ? language === 'th'
+                                ? 'คลิกเพื่อเปลี่ยนเป็นจอดสถานีนี้'
+                                : 'Click to stop at this station'
+                              : language === 'th'
+                                ? 'คลิกเพื่อตั้งเป็นวิ่งผ่านไม่จอด'
+                                : 'Click to pass through without stopping'
+                          }
+                          onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
+                        >
+                          {skipped ? '✕ ' : '● '}
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Full Editable Line Details */}
             <div className="mp-control-block">

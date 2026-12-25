@@ -271,6 +271,7 @@ interface TransitState {
   ) => void;
   deleteTrack: (trackId: string) => void;
   setLineTrackRefs: (lineId: string, trackRefs: LineTrackRef[]) => void;
+  toggleLineSkippedStation: (lineId: string, stationId: string) => void;
 
   importProjectData: (raw: unknown) => boolean;
   clearAll: () => void;
@@ -1918,6 +1919,29 @@ export const useTransitStore = create<TransitState>()(
                 ...line,
                 trackRefs: cleaned,
                 segments: resolvedSegments.length > 0 ? resolvedSegments : line.segments,
+              },
+            },
+          };
+        });
+      },
+
+      toggleLineSkippedStation: (lineId, stationId) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line) return s;
+          if (s.soundEnabled) sfx.toggle();
+          const cur = line.skippedStationIds ?? [];
+          const next = cur.includes(stationId)
+            ? cur.filter((id) => id !== stationId)
+            : [...cur, stationId];
+          return {
+            past: pushPast(s.past, s.stations, s.lines, s.transfers),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                skippedStationIds: next.length > 0 ? next : undefined,
               },
             },
           };
