@@ -148,10 +148,11 @@ export function RouteInspector() {
     ).length;
     const realSegs = line.segments.filter((s) => s.fromStationId !== s.toStationId);
     const totalWaypoints = realSegs.reduce((s, seg) => s + seg.waypoints.length, 0);
-    const elCount = realSegs.filter((s) => s.grade === 'elevated').length;
-    const agCount = realSegs.filter((s) => s.grade === 'at-grade').length;
-    const ugCount = realSegs.filter((s) => s.grade === 'underground').length;
-    const segTotal = Math.max(1, realSegs.length);
+    const uniqueStIds = Array.from(new Set(rawStationIds)).filter((id) => Boolean(stations[id]));
+    const elCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'elevated').length;
+    const agCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'at-grade').length;
+    const ugCount = uniqueStIds.filter((id) => (stations[id]?.grade ?? 'at-grade') === 'underground').length;
+    const gradeTotal = Math.max(1, uniqueStIds.length);
 
     return (
       <div className="mp-control-block mp-analytics-card">
@@ -174,21 +175,43 @@ export function RouteInspector() {
           </div>
         </div>
 
-        {realSegs.length > 0 && (
-          <div
-            className="mp-grade-bar-visual"
-            title={`Elevated ${elCount} · At-grade ${agCount} · Underground ${ugCount}`}
-          >
-            {elCount > 0 && (
-              <span className="mp-gb-el" style={{ width: `${(elCount / segTotal) * 100}%` }} />
-            )}
-            {agCount > 0 && (
-              <span className="mp-gb-ag" style={{ width: `${(agCount / segTotal) * 100}%` }} />
-            )}
-            {ugCount > 0 && (
-              <span className="mp-gb-ug" style={{ width: `${(ugCount / segTotal) * 100}%` }} />
-            )}
-          </div>
+        {uniqueStIds.length > 0 && (
+          <>
+            <div
+              className="mp-grade-bar-visual"
+              title={`${t.grades.elevated} ${elCount} · ${t.grades['at-grade']} ${agCount} · ${t.grades.underground} ${ugCount}`}
+            >
+              {elCount > 0 && (
+                <span className="mp-gb-el" style={{ width: `${(elCount / gradeTotal) * 100}%` }} />
+              )}
+              {agCount > 0 && (
+                <span className="mp-gb-ag" style={{ width: `${(agCount / gradeTotal) * 100}%` }} />
+              )}
+              {ugCount > 0 && (
+                <span className="mp-gb-ug" style={{ width: `${(ugCount / gradeTotal) * 100}%` }} />
+              )}
+            </div>
+            <div className="mp-grade-bar-legend">
+              {elCount > 0 && (
+                <span className="mp-grade-legend-item">
+                  <i className="mp-st-grade-dot" style={{ backgroundColor: '#2563eb' }} />
+                  {t.grades.elevated} <strong>{elCount}</strong>
+                </span>
+              )}
+              {agCount > 0 && (
+                <span className="mp-grade-legend-item">
+                  <i className="mp-st-grade-dot" style={{ backgroundColor: '#16a34a' }} />
+                  {t.grades['at-grade']} <strong>{agCount}</strong>
+                </span>
+              )}
+              {ugCount > 0 && (
+                <span className="mp-grade-legend-item">
+                  <i className="mp-st-grade-dot" style={{ backgroundColor: '#64748b' }} />
+                  {t.grades.underground} <strong>{ugCount}</strong>
+                </span>
+              )}
+            </div>
+          </>
         )}
 
         <div className="mp-analytics-meta-row">
@@ -1114,65 +1137,73 @@ export function RouteInspector() {
 
                   {/* Clean flat summary rows */}
                   <div className="mp-grade-summary-list">
-                    {mergedRanges.map((r, idx) => (
-                      <button
-                        key={`${r.fromId}-${r.toId}-${idx}`}
-                        type="button"
-                        className="mp-grade-summary-row"
-                        onClick={() => {
-                          setRangeFromId(r.fromId);
-                          setRangeToId(r.toId);
-                          setRangeGrade(r.grade);
-                        }}
-                        title={
-                          language === 'th'
-                            ? 'คลิกเพื่อเลือกช่วงนี้แก้ไข'
-                            : 'Click to select this range'
-                        }
-                      >
-                        <span className="mp-grade-sum-route">
-                          {formatStLabel(r.fromId)} <span className="mp-grade-sep">–</span>{' '}
-                          {formatStLabel(r.toId)}
-                        </span>
-                        <span className="mp-grade-sum-tag">
-                          <i
-                            className="mp-st-grade-dot"
-                            style={{ backgroundColor: gradeDotColor(r.grade) }}
-                          />
-                          <span>{t.grades[r.grade]}</span>
-                          <span className="mp-grade-sum-n">{r.count}</span>
-                        </span>
-                      </button>
-                    ))}
+                    {mergedRanges.map((r, idx) => {
+                      const isPicked = effFrom === r.fromId && effTo === r.toId;
+                      return (
+                        <button
+                          key={`${r.fromId}-${r.toId}-${idx}`}
+                          type="button"
+                          className={`mp-grade-summary-row ${isPicked ? 'is-selected' : ''}`}
+                          style={{ borderLeftColor: gradeDotColor(r.grade) }}
+                          onClick={() => {
+                            setRangeFromId(r.fromId);
+                            setRangeToId(r.toId);
+                            setRangeGrade(r.grade);
+                          }}
+                          title={
+                            language === 'th'
+                              ? 'คลิกเพื่อเลือกช่วงนี้แก้ไข'
+                              : 'Click to select this range'
+                          }
+                        >
+                          <span className="mp-grade-sum-route">
+                            {formatStLabel(r.fromId)} <span className="mp-grade-sep">–</span>{' '}
+                            {formatStLabel(r.toId)}
+                          </span>
+                          <span className="mp-grade-sum-tag">
+                            <span>{t.grades[r.grade]}</span>
+                            <span className="mp-grade-sum-n">{r.count}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="mp-grade-editor">
-                    <div className="mp-range-selects">
-                      <select
-                        className="mp-select-input"
-                        value={effFrom}
-                        onChange={(e) => setRangeFromId(e.target.value)}
-                        aria-label={language === 'th' ? 'สถานีเริ่มต้น' : 'From station'}
-                      >
-                        {orderedIds.map((sid) => (
-                          <option key={`from-${sid}`} value={sid}>
-                            {formatStLabel(sid)}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="mp-range-arrow">–</span>
-                      <select
-                        className="mp-select-input"
-                        value={effTo}
-                        onChange={(e) => setRangeToId(e.target.value)}
-                        aria-label={language === 'th' ? 'สถานีปลายทาง' : 'To station'}
-                      >
-                        {orderedIds.map((sid) => (
-                          <option key={`to-${sid}`} value={sid}>
-                            {formatStLabel(sid)}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="mp-grade-editor-title">
+                      {language === 'th' ? 'แก้ไขช่วงสถานี' : 'Edit station range'}
+                    </div>
+                    <div className="mp-range-stack">
+                      <label className="mp-range-field">
+                        <span>{language === 'th' ? 'เริ่ม' : 'From'}</span>
+                        <select
+                          className="mp-select-input"
+                          value={effFrom}
+                          onChange={(e) => setRangeFromId(e.target.value)}
+                          aria-label={language === 'th' ? 'สถานีเริ่มต้น' : 'From station'}
+                        >
+                          {orderedIds.map((sid) => (
+                            <option key={`from-${sid}`} value={sid}>
+                              {formatStLabel(sid)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="mp-range-field">
+                        <span>{language === 'th' ? 'ถึง' : 'To'}</span>
+                        <select
+                          className="mp-select-input"
+                          value={effTo}
+                          onChange={(e) => setRangeToId(e.target.value)}
+                          aria-label={language === 'th' ? 'สถานีปลายทาง' : 'To station'}
+                        >
+                          {orderedIds.map((sid) => (
+                            <option key={`to-${sid}`} value={sid}>
+                              {formatStLabel(sid)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
 
                     {/* Calm segmented control */}
@@ -1377,10 +1408,10 @@ export function RouteInspector() {
             const allSegs = lineList.flatMap((l) =>
               l.segments.filter((s) => s.fromStationId !== s.toStationId)
             );
-            const elTotal = allSegs.filter((s) => s.grade === 'elevated').length;
-            const agTotal = allSegs.filter((s) => s.grade === 'at-grade').length;
-            const ugTotal = allSegs.filter((s) => s.grade === 'underground').length;
-            const segDenom = Math.max(1, allSegs.length);
+            const elTotal = activeStations.filter((st) => (st.grade ?? 'at-grade') === 'elevated').length;
+            const agTotal = activeStations.filter((st) => (st.grade ?? 'at-grade') === 'at-grade').length;
+            const ugTotal = activeStations.filter((st) => (st.grade ?? 'at-grade') === 'underground').length;
+            const segDenom = Math.max(1, activeStations.length);
 
             const modeCounts = lineList.reduce<Partial<Record<TransitMode, number>>>(
               (acc, l) => {

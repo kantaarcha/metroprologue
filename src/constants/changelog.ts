@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.37.0';
-export const CURRENT_PATCH = 'PATCH 37A';
+export const APP_VERSION = 'v0.38.0';
+export const CURRENT_PATCH = 'PATCH 38A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 38A',
+    version: 'v0.38.0',
+    titleTh: 'แก้กราฟบาร์ระดับสถานี (สาย SRT) จัดระเบียบ UI ตั้งระดับสถานี และเชื่อมปุ่มจอ LED / ตาราง TTS',
+    titleEn: 'Fix SRT grade bar bug, redesign Station Grade UI & clarify LED / TTS timetable access',
+    notesTh: [
+      'แก้บั๊กกราฟบาร์ใต้ดิน/พื้นดิน/ยกระดับในแท็บขวา (ทั้งการ์ดรายสายและภาพรวมโครงข่าย): เดิมยังอ่านค่าเก่า seg.grade ทำให้สายที่คัดลอก/ปรับระดับรายสถานีอย่าง SRT แสดงเพี้ยน — เปลี่ยนมานับจาก station.grade จริง พร้อมแสดงตัวเลขกำกับใต้กราฟ',
+      'จัดระเบียบ UI “ระดับสถานี” ในแท็บขวาใหม่: แยก dropdown เริ่ม/ถึง เต็มความกว้างไม่เบียดตัวหนังสือ, ไฮไลต์แถบสีด้านซ้ายของช่วงที่กำลังเลือก, และจัดกล่องแก้ไขช่วงให้ชัดเจนใช้งานง่ายขึ้น',
+      'อัปเดตปุ่มในการ์ดสถานีเป็น “จอ LED / ตาราง TTS” เพื่อให้กดสลับดูได้ทั้งจอ LED และตารางเทียบเวลา TTS ได้จากจุดเดียว',
+    ],
+    notesEn: [
+      'Fixed right-panel grade breakdown bars (per-line and overview) by counting actual station.grade instead of legacy seg.grade, with a compact count legend below the bar',
+      'Redesigned Station Grade editor in RouteInspector with stacked full-width From/To selectors, color-accented range rows, and a cleaner card container',
+      'Updated StationCard board trigger label to “LED / TTS” to highlight direct timetable access inside the LED board modal',
+    ],
+  },
   {
     patch: 'PATCH 37A',
     version: 'v0.37.0',

@@ -715,12 +715,12 @@ export function StationCard() {
             onClick={() => setBoardOpen(true)}
             title={
               language === 'th'
-                ? 'เปิดป้ายไฟตารางขบวนรถ (PID) แบบสถานีกลางกรุงเทพอภิวัฒน์'
-                : 'Open Terminal LED Departure Board (PID)'
+                ? 'เปิดจอ LED เวลาออก และตารางเดินรถ (แบบ TTS รฟท.)'
+                : 'Open Terminal LED Board & TTS Timetable'
             }
           >
             <Monitor size={14} />
-            <span>{language === 'th' ? 'ป้ายไฟเวลาออก' : 'Live Board'}</span>
+            <span>{language === 'th' ? 'จอ LED / ตาราง TTS' : 'LED / TTS'}</span>
           </button>
           <button
             type="button"

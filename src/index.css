@@ -4501,20 +4501,43 @@ textarea {
   overflow: hidden;
 }
 
+.mp-grade-bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-grade-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-grade-legend-item strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
 .mp-grade-summary-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border: none;
+  border-left: 3px solid transparent;
   border-bottom: 1px solid var(--border);
   background: transparent;
   color: var(--text-primary);
   font-size: 11.5px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .mp-grade-summary-row:last-child {
@@ -4525,15 +4548,19 @@ textarea {
   background: var(--bg-hover);
 }
 
+.mp-grade-summary-row.is-selected {
+  background: color-mix(in srgb, var(--accent, #2563eb) 9%, var(--bg-surface-solid));
+}
+
 .mp-grade-sum-route {
-  font-weight: 500;
+  font-weight: 600;
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .mp-grade-sep {
   color: var(--text-muted);
-  margin: 0 2px;
+  margin: 0 3px;
 }
 
 .mp-grade-sum-tag {
@@ -4541,16 +4568,19 @@ textarea {
   align-items: center;
   gap: 5px;
   font-size: 10.5px;
+  font-weight: 500;
   color: var(--text-secondary);
   flex-shrink: 0;
 }
 
 .mp-grade-sum-n {
-  padding: 0 5px;
+  min-width: 20px;
+  text-align: center;
+  padding: 1px 6px;
   border-radius: 999px;
   background: var(--bg-subtle);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4558,6 +4588,39 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+}
+
+.mp-grade-editor-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.mp-range-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-range-field {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mp-range-field .mp-select-input {
+  width: 100%;
+  min-width: 0;
 }
 
 .mp-grade-seg {
