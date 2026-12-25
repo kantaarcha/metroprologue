@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.9';
-export const CURRENT_PATCH = 'PATCH 23J';
+export const APP_VERSION = 'v0.23.10';
+export const CURRENT_PATCH = 'PATCH 23K';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23K',
+    version: 'v0.23.10',
+    titleTh: 'ตัดคำไทยอัตโนมัติใน Follow Card ด้วย Intl.Segmenter (ไม่ตัดกลางตัวอักษร สูงสุด 2 บรรทัด)',
+    titleEn: 'Natural Thai word-boundary wrapping (max 2 lines) on Follow Card via Intl.Segmenter',
+    notesTh: [
+      'เพิ่มตัวช่วย segmentThaiWords ด้วย Intl.Segmenter("th", { granularity: "word" }) ของเบราว์เซอร์ (ไม่เพิ่มขนาด bundle) แทรก <wbr /> ระหว่างคำไทยจริง และรองรับการเคาะบรรทัดเองด้วยเครื่องหมาย |',
+      'ปรับชื่อสถานียาวใน Follow Card ให้แสดงสูงสุด 2 บรรทัดแบบสมดุล (text-wrap: balance, word-break: keep-all) ชิดซ้าย/ขวาตามคอลัมน์ โดยไม่ตัดกลางคำหรือกลางอักษร',
+    ],
+    notesEn: [
+      'Added segmentThaiWords using native Intl.Segmenter("th", { granularity: "word" }) to insert <wbr /> only at real Thai word boundaries while respecting manual | line breaks',
+      'Updated Follow Card stop names to wrap cleanly across up to 2 balanced lines (word-break: keep-all, text-wrap: balance) aligned flush left/right',
+    ],
+  },
   {
     patch: 'PATCH 23J',
     version: 'v0.23.9',

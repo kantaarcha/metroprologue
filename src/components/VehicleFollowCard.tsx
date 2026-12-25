@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Check, X } from 'lucide-react';
 import {
   getLineStationIds,
@@ -7,6 +8,7 @@ import {
 import { useFollowStore } from '../store/useFollowStore';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { computeStationOffsetMin, formatClockHHMM } from '../utils/clock';
+import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
@@ -33,6 +35,28 @@ export function VehicleFollowCard() {
     const st = id ? stations[id] : undefined;
     if (!st) return '—';
     return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || st.code || '—';
+  };
+
+  // Inserts <wbr /> strictly at real Thai word boundaries (respects manual | breaks)
+  const renderWrappedName = (text: string) => {
+    if (!text) return '—';
+    if (text.includes('|')) {
+      const linesArr = splitPipeLines(text);
+      return linesArr.map((ln, idx) => (
+        <Fragment key={idx}>
+          {ln}
+          {idx < linesArr.length - 1 && <br />}
+        </Fragment>
+      ));
+    }
+    const words = segmentThaiWords(text);
+    if (words.length <= 1) return text;
+    return words.map((w, idx) => (
+      <Fragment key={idx}>
+        {w}
+        {idx < words.length - 1 && <wbr />}
+      </Fragment>
+    ));
   };
 
   // Compute progress along the directional ordered stops using real cumulative fractions
@@ -425,7 +449,7 @@ export function VehicleFollowCard() {
                 {atStationObj.code}
               </span>
             )}
-            <strong className="mp-wf-fc-st-name">{atStationName}</strong>
+            <strong className="mp-wf-fc-st-name">{renderWrappedName(atStationName)}</strong>
           </div>
           {atStationIdx < stopCount - 1 && (
             <div className="mp-wf-fc-next-preview">
@@ -438,7 +462,7 @@ export function VehicleFollowCard() {
                   : language === 'th'
                     ? 'สถานีต่อไป'
                     : 'Next station'}
-                : <strong>{nextIdLabel}</strong>
+                : <strong>{renderWrappedName(nextIdLabel)}</strong>
               </span>
               <span className="mp-wf-fc-eta">
                 ({nextEtaClock}
@@ -464,7 +488,7 @@ export function VehicleFollowCard() {
                   ? 'ออกจาก'
                   : 'FROM'}
             </span>
-            <span className="mp-wf-fc-stop-name">{prevStationName}</span>
+            <span className="mp-wf-fc-stop-name">{renderWrappedName(prevStationName)}</span>
           </div>
 
           {/* High-contrast Signal-Amber Animated Wayfinding Track */}
@@ -503,7 +527,7 @@ export function VehicleFollowCard() {
                     ? 'สถานีต่อไป'
                     : 'NEXT STATION'}
             </span>
-            <strong className="mp-wf-fc-stop-name is-next">{nextIdLabel}</strong>
+            <strong className="mp-wf-fc-stop-name is-next">{renderWrappedName(nextIdLabel)}</strong>
             {!nextIsPass && (
               <span className="mp-wf-fc-eta is-next">
                 {language === 'th' ? 'ถึง' : 'ETA'} {nextEtaClock}
