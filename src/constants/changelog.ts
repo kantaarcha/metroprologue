@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.23.3';
-export const CURRENT_PATCH = 'PATCH 23D';
+export const APP_VERSION = 'v0.23.4';
+export const CURRENT_PATCH = 'PATCH 23E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 23E',
+    version: 'v0.23.4',
+    titleTh: 'ป้าย Follow แสดงสายเชื่อม/สถานีเปลี่ยนสาย, แก้ชื่อสถานียาว, ไม่บังแท็บ Fullscreen และปิด popup ค้าง',
+    titleEn: 'Interchange badges on Follow Card, wrap long names, fullscreen clearance, and auto-dismiss stale popup',
+    notesTh: [
+      'เพิ่มป้ายรหัส/สีสายที่เชื่อมถึง (ทั้งสถานีร่วมและการเดินเปลี่ยนสาย) ใต้ป้ายสถานีปัจจุบันและสถานีต่อไปบน Follow Card',
+      'ปรับ UX/UI ป้ายรถไฟฟ้าสไตล์ BTS/MRT: แสดง “ต่อไป: [ชื่อสถานี]” คู่ไว้ใต้ป้ายสถานีปัจจุบัน และให้ชื่อสถานียาวขึ้นบรรทัดใหม่ได้อย่างสวยงามไม่บังสถานีถัดไป พร้อมปรับจังหวะการสลับลูกศรให้ไวขึ้น',
+      'ขยับป้าย Follow ลงด้านล่างแท็บเครื่องมือเมื่อเปิดโหมด Fullscreen (ทั้งคอมและ iPad) ไม่ให้ทับกันอีกต่อไป',
+      'ปิด/ซ่อน popup รายละเอียดขบวนทันทีที่เริ่ม Follow ไม่ปล่อยให้ลอยค้างกลางทางหลังรถวิ่งไปแล้ว',
+    ],
+    notesEn: [
+      'Added direct interchange and walking-transfer colored line badges under both current and next stations on VehicleFollowCard',
+      'Refined BTS/MRT overhead PID styling: shows subtle Next Station preview beneath current station, allows long station names to wrap cleanly, and tightens station detection threshold',
+      'Added fullscreen top clearance (.mp-app.is-fullscreen .mp-follow-card) below the toolbar on desktop and iPad',
+      'Auto-closes stale MapLibre vehicle popup on follow click and suppresses hover popups while actively following',
+    ],
+  },
   {
     patch: 'PATCH 23D',
     version: 'v0.23.3',

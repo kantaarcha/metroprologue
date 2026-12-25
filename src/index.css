@@ -5064,7 +5064,7 @@ button.mp-wf-pill:hover {
 .mp-follow-card {
   position: absolute;
   left: 50%;
-  top: calc(14px + var(--mp-fs-top, 0px));
+  top: 14px;
   transform: translateX(-50%);
   z-index: 26;
   background: rgba(7, 11, 18, 0.94);
@@ -5075,6 +5075,10 @@ button.mp-wf-pill:hover {
   backdrop-filter: blur(10px);
   font-family: 'Google Sans', 'Noto Sans Thai', system-ui, sans-serif;
   max-width: min(640px, calc(100% - 28px));
+}
+
+.mp-app.is-fullscreen .mp-follow-card {
+  top: calc(var(--mp-fs-top, 14px) + 56px);
 }
 
 .mp-follow-card.is-train {
@@ -5232,7 +5236,7 @@ button.mp-wf-pill:hover {
 
 /* BTS/MRT Overhead PID Follow Card */
 .mp-follow-card.is-bts {
-  width: min(440px, calc(100% - 28px));
+  width: min(500px, calc(100% - 28px));
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.25);
@@ -5260,7 +5264,7 @@ button.mp-wf-pill:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   border-left: 4px solid #22c55e;
   border-right: 4px solid #22c55e;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
@@ -5281,7 +5285,10 @@ button.mp-wf-pill:hover {
 .mp-follow-banner-main {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
+  text-align: center;
 }
 
 .mp-follow-banner-code {
@@ -5299,11 +5306,58 @@ button.mp-wf-pill:hover {
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.mp-follow-interchange-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mp-follow-interchange-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 1px;
+}
+
+.mp-follow-interchange-more {
+  font-size: 10px;
+  font-weight: 700;
+  color: #cbd5e1;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.mp-follow-sub-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.mp-follow-sub-next strong {
+  color: #fde047;
+  font-weight: 700;
+}
+
+.mp-follow-chev-mini {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .mp-follow-arrow-strip {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr);
   align-items: center;
   gap: 8px;
   padding: 9px 14px 10px;
@@ -5327,11 +5381,11 @@ button.mp-wf-pill:hover {
 }
 
 .mp-follow-arrow-name {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #cbd5e1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.2;
   max-width: 100%;
 }
 

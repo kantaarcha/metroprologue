@@ -1,5 +1,9 @@
 import { Check, X } from 'lucide-react';
-import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
+import {
+  getLineStationIds,
+  getLinesPassingStation,
+  useTransitStore,
+} from '../store/useTransitStore';
 import { useFollowStore } from '../store/useFollowStore';
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
@@ -9,6 +13,7 @@ export function VehicleFollowCard() {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
+  const transfers = useTransitStore((s) => s.transfers);
   const snapshot = useFollowStore((s) => s.snapshot);
   const stopFollowing = useFollowStore((s) => s.stopFollowing);
 
@@ -186,10 +191,54 @@ export function VehicleFollowCard() {
     );
   }
 
-  // Determine whether vehicle is currently stopped/arriving at a station (BTS/MRT signboard)
+  // Collect interchange & walking-transfer line badges for a station
+  const getInterchangeBadges = (stId?: string) => {
+    if (!stId) return [] as Array<{ key: string; label: string; color: string; isCircle: boolean; tip: string }>;
+    const seen = new Set<string>();
+    const out: Array<{ key: string; label: string; color: string; isCircle: boolean; tip: string }> = [];
+
+    getLinesPassingStation(lines, stId).forEach((ol) => {
+      if (ol.id === line.id || seen.has(ol.id)) return;
+      seen.add(ol.id);
+      const name = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
+      out.push({
+        key: `direct-${ol.id}`,
+        label: ol.routeNumber || ol.code || name.slice(0, 2),
+        color: ol.color,
+        isCircle: Boolean(ol.routeNumber),
+        tip: name,
+      });
+    });
+
+    transfers.forEach((tr) => {
+      const otherId =
+        tr.stationAId === stId ? tr.stationBId : tr.stationBId === stId ? tr.stationAId : null;
+      if (!otherId) return;
+      const otherSt = stations[otherId];
+      const otherName = otherSt
+        ? (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code
+        : '';
+      getLinesPassingStation(lines, otherId).forEach((ol) => {
+        if (ol.id === line.id || seen.has(`tr-${ol.id}`)) return;
+        seen.add(`tr-${ol.id}`);
+        const name = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
+        out.push({
+          key: `tr-${tr.id}-${ol.id}`,
+          label: ol.routeNumber || ol.code || name.slice(0, 2),
+          color: ol.color,
+          isCircle: Boolean(ol.routeNumber),
+          tip: otherName ? `${name} · ${otherName}` : name,
+        });
+      });
+    });
+
+    return out;
+  };
+
+  // Determine whether vehicle is currently stopped right at a station (tight threshold so long lines switch to Next Station promptly!)
   let atStationIdx = -1;
   for (let i = 0; i < dirFracs.length; i++) {
-    if (Math.abs(clampedU - dirFracs[i]) <= 0.018) {
+    if (Math.abs(clampedU - dirFracs[i]) <= 0.012) {
       atStationIdx = i;
       break;
     }
@@ -197,11 +246,43 @@ export function VehicleFollowCard() {
   const atStationId = atStationIdx >= 0 ? orderedIds[atStationIdx] : undefined;
   const atStationObj = atStationId ? stations[atStationId] : undefined;
   const atStationName = getStName(atStationId);
-  const prevStationId = orderedIds[Math.max(0, passedCount)];
+  const prevStationId = orderedIds[Math.max(0, Math.min(passedCount, Math.max(0, nextIdx - 1)))];
   const prevStationName = getStName(prevStationId);
   const isAtStation = Boolean(atStationId && !isSkipped(atStationId));
+  const atBadges = getInterchangeBadges(atStationId);
+  const nextBadges = getInterchangeBadges(nextId);
 
-  // Compact Follow Card for Metro / Tram / Ferry / Bus / Local modes (BTS/MRT PID Style!)
+  const renderBadgeRow = (
+    badges: ReturnType<typeof getInterchangeBadges>,
+    align: 'center' | 'end' = 'center'
+  ) => {
+    if (badges.length === 0) return null;
+    return (
+      <div
+        className="mp-follow-interchange-row"
+        style={{ justifyContent: align === 'end' ? 'flex-end' : 'center' }}
+      >
+        <span className="mp-follow-interchange-label">
+          {language === 'th' ? 'เชื่อม' : 'Transfer'}
+        </span>
+        {badges.slice(0, 6).map((b) => (
+          <span
+            key={b.key}
+            className={b.isCircle ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+            style={getLineBadgeStyle(b.color)}
+            title={b.tip}
+          >
+            {b.label}
+          </span>
+        ))}
+        {badges.length > 6 && (
+          <span className="mp-follow-interchange-more">+{badges.length - 6}</span>
+        )}
+      </div>
+    );
+  };
+
+  // Compact Follow Card for Metro / Tram / Ferry / Bus / Local modes (BTS/MRT Overhead PID Style!)
   return (
     <div
       className={`mp-follow-card is-bts ${isAtStation ? 'is-at-station' : 'is-moving'}`}
@@ -248,6 +329,15 @@ export function VehicleFollowCard() {
             )}
             <strong className="mp-follow-banner-name">{atStationName}</strong>
           </div>
+          {renderBadgeRow(atBadges, 'center')}
+          {atStationIdx < stopCount - 1 && (
+            <div className="mp-follow-sub-next">
+              <span className="mp-follow-chev-mini" style={{ color: line.color }}>›</span>
+              <span>
+                {language === 'th' ? 'ต่อไป' : 'Next'}: <strong>{nextIdLabel}</strong>
+              </span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="mp-follow-arrow-strip">
@@ -276,6 +366,7 @@ export function VehicleFollowCard() {
                   : 'NEXT STATION'}
             </span>
             <strong className="mp-follow-arrow-name is-next">{nextIdLabel}</strong>
+            {renderBadgeRow(nextBadges, 'end')}
           </div>
         </div>
       )}

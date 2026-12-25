@@ -745,6 +745,7 @@ export function TransitMap() {
           if (typeof lineId === 'string' && state.lines[lineId]) {
             state.setActiveLineId(lineId);
             if (typeof vehicleKey === 'string' && vehicleKey.length > 0) {
+              vehiclePopupRef.current?.remove();
               useFollowStore.getState().followVehicle(vehicleKey);
             }
             return;
@@ -763,6 +764,11 @@ export function TransitMap() {
 
     map.on('mousemove', (e) => {
       const state = useTransitStore.getState();
+      if (useFollowStore.getState().followedVehicleKey) {
+        vehiclePopupRef.current?.remove();
+        map.getCanvas().style.cursor = '';
+        return;
+      }
       if (state.toolMode === 'draw') {
         vehiclePopupRef.current?.remove();
         map.getCanvas().style.cursor = 'crosshair';
