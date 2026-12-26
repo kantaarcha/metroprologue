@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.3';
-export const CURRENT_PATCH = 'PATCH 45D';
+export const APP_VERSION = 'v0.45.4';
+export const CURRENT_PATCH = 'PATCH 45E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45E',
+    version: 'v0.45.4',
+    titleTh: 'คืน UI แบบคลีนบนการ์ดติดตามรถไฟ (ผ่านถัดไป / จอดถัดไป / ปลายทาง + ETA) แก้บัคสถานีปลายทางใน TTS และใช้ฟอนต์ Google Sans ทั้งหมด',
+    titleEn: 'Clean flat train FollowCard (Next Passing / Next Stop / Terminus + ETA), fix TTS terminus bug & enforce Google Sans',
+    notesTh: [
+      'คืน UI ของการ์ดติดตามรถไฟ (VehicleFollowCard) กลับเป็นแถบ wayfinding เรียบคลีนแบบเดิม ไม่มีกล่องการ์ดซ้อนกัน',
+      'เรียงลำดับข้อมูลตามที่ขอครบทั้ง 3 ช่องพร้อม ETA: สถานีต่อไปที่จะผ่าน / สถานีต่อไปที่จะจอด / ปลายทาง',
+      'แก้บัคใน VehicleTtsModal ไม่ให้สถานีต้นทางหรือปลายทางถูกตีความเป็น “ผ่านไม่จอด” และแสดงสถานะ “ถึงปลายทาง” เมื่อถึงจุดหมาย',
+      'บังคับใช้ฟอนต์ Google Sans (tabular-nums) ใน VehicleFollowCard และช่องเวลา TTS ทั้งหมด แทนที่ ui-monospace',
+    ],
+    notesEn: [
+      'Reverted train VehicleFollowCard to the clean flat wayfinding strip instead of nested card boxes',
+      'Ordered the 3 train FollowCard columns as Next Passing / Next Stop / Terminus, each with ETA',
+      'Fixed VehicleTtsModal so origin and terminus are never marked pass-through and show Arrived when at destination',
+      'Enforced Google Sans (--font-sans with tabular-nums) across VehicleFollowCard and TTS time inputs',
+    ],
+  },
   {
     patch: 'PATCH 45D',
     version: 'v0.45.3',

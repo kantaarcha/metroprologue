@@ -8716,7 +8716,8 @@ button.mp-wf-pill:hover {
   border: 1px solid rgba(148, 163, 184, 0.35);
   background: rgba(15, 23, 42, 0.85);
   color: #e2e8f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   text-align: center;
   color-scheme: dark;
@@ -8953,4 +8954,16 @@ button.mp-wf-pill:hover {
     gap: 6px;
     padding: 8px 10px 10px;
   }
+}
+
+/* ── PATCH 45E: Enforce Google Sans on FollowCard & TTS globally ── */
+.mp-follow-card,
+.mp-follow-card * {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-cabin-meta {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
 }

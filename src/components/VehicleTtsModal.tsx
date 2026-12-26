@@ -232,7 +232,7 @@ export function VehicleTtsModal({
   const baseDwells = orderedIds.map((sid, idx) => {
     const st = stations[sid];
     const isTerminus = idx === 0 || idx === orderedIds.length - 1;
-    const isPass = skippedSet.has(sid);
+    const isPass = !isTerminus && skippedSet.has(sid);
     return Math.round(getEffectiveStationDwellMin(st, line, isTerminus, isPass, profile));
   });
   const resolvedSchedule = computeResolvedTripSchedule(
@@ -247,7 +247,7 @@ export function VehicleTtsModal({
   const rows = orderedIds.map((sid, idx) => {
     const st = stations[sid];
     const isTerminus = idx === 0 || idx === orderedIds.length - 1;
-    const isPass = skippedSet.has(sid);
+    const isPass = !isTerminus && skippedSet.has(sid);
     const dwellMin = baseDwells[idx];
     const manual = matchedTrip?.stationTimes?.[sid];
     const manualArrMin = manual?.arr ? parseHHMMToMinutes(manual.arr) : null;
@@ -304,15 +304,20 @@ export function VehicleTtsModal({
       statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
       statusKind = 'pass';
     } else if (atIdx === idx) {
-      statusText =
-        arrDelta < 0
-          ? language === 'th'
-            ? 'เข้าก่อนเวลา (รอออก)'
-            : 'Early · holding'
-          : language === 'th'
-            ? 'กำลังจอด'
-            : 'Boarding';
-      statusKind = arrDelta < 0 ? 'early' : 'boarding';
+      if (idx === orderedIds.length - 1) {
+        statusText = language === 'th' ? 'ถึงปลายทาง' : 'Arrived';
+        statusKind = arrDelta > 0 ? 'delayed' : 'early';
+      } else {
+        statusText =
+          arrDelta < 0
+            ? language === 'th'
+              ? 'เข้าก่อนเวลา (รอออก)'
+              : 'Early · holding'
+            : language === 'th'
+              ? 'กำลังจอด'
+              : 'Boarding';
+        statusKind = arrDelta < 0 ? 'early' : 'boarding';
+      }
     } else if (idx < passedIdx || (idx === passedIdx && atIdx !== idx && clampedU > dirFracs[idx] + 0.012)) {
       statusText = language === 'th' ? 'ผ่านแล้ว' : 'Passed';
       statusKind = 'departed';

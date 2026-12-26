@@ -88,14 +88,9 @@ export function VehicleFollowCard() {
     }
   }
   const nextIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
-  const nextId = orderedIds[nextIdx];
 
   const skippedSet = new Set(line.skippedStationIds ?? []);
   const isSkipped = (id?: string) => Boolean(id && skippedSet.has(id));
-  const nextIsPass = isSkipped(nextId);
-
-  const passedIds = orderedIds.slice(0, passedCount + (clampedU >= 0.985 ? 1 : 0));
-  const nextIdLabel = getStName(nextId);
   const destId = orderedIds[stopCount - 1];
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
   const badgeText = line.routeNumber || line.code || '•';
@@ -133,10 +128,7 @@ export function VehicleFollowCard() {
             resolveTimetableProfile(line)
           );
 
-    const nextFrac = dirFracs[nextIdx] ?? 1;
-    const nextRemainMin = Math.max(0, Math.round((nextFrac - clampedU) * estTotalMin));
     const destRemainMin = Math.max(0, Math.round((1 - clampedU) * estTotalMin));
-    const nextEtaClock = formatClockHHMM((clockMinutes + nextRemainMin + 1440) % 1440);
     const destEtaClock =
       arrMin !== null
         ? formatClockHHMM((arrMin + delay + 1440) % 1440)
@@ -189,84 +181,73 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Sleek Passenger Cabin LCD Strip: Current / Passing | Next Stop | Destination (no Passed list) */}
+        {/* Clean flat wayfinding strip: Next Passing | Next Stop | Terminus (all with ETA) */}
         {(() => {
-          const currentId = passedIds[passedIds.length - 1];
-          const currentIsPass = currentId ? isSkipped(currentId) : false;
-          const currentName = currentId
-            ? getStName(currentId)
-            : language === 'th'
-              ? 'กำลังออกต้นทาง'
-              : 'Departing origin';
-          const delayTone = delay <= 0 ? 'is-early' : delay <= 10 ? 'is-warn' : 'is-late';
-          return (
-            <div className="mp-cabin-fc-strip">
-              <div className="mp-cabin-card">
-                <span className="mp-cabin-label">
-                  {currentIsPass
-                    ? language === 'th'
-                      ? 'กำลังผ่าน (ไม่จอด)'
-                      : 'PASSING (NO STOP)'
-                    : language === 'th'
-                      ? 'กำลังผ่าน'
-                      : 'CURRENT'}
-                </span>
-                <strong className="mp-cabin-value">
-                  {renderWrappedName(currentName)}
-                </strong>
-                <span className={`mp-cabin-meta ${delayTone}`}>
-                  {delay > 0
-                    ? language === 'th'
-                      ? `ล่าช้า +${delay} นาที`
-                      : `+${delay} min`
-                    : language === 'th'
-                      ? 'ตรงเวลา'
-                      : 'On time'}
-                </span>
-              </div>
+          const nextPassIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
+          let nextStopStopIdx = nextPassIdx;
+          while (nextStopStopIdx < stopCount - 1 && isSkipped(orderedIds[nextStopStopIdx])) {
+            nextStopStopIdx++;
+          }
+          const nextPassId = orderedIds[nextPassIdx];
+          const nextStopId = orderedIds[nextStopStopIdx];
+          const nextPassIsSkip = isSkipped(nextPassId);
+          const nextPassFrac = dirFracs[nextPassIdx] ?? 1;
+          const nextStopFrac = dirFracs[nextStopStopIdx] ?? 1;
+          const passRemainMin = Math.max(0, Math.round((nextPassFrac - clampedU) * estTotalMin));
+          const stopRemainMin = Math.max(0, Math.round((nextStopFrac - clampedU) * estTotalMin));
+          const passEtaClock = formatClockHHMM((clockMinutes + passRemainMin + 1440) % 1440);
+          const stopEtaClock = formatClockHHMM((clockMinutes + stopRemainMin + 1440) % 1440);
 
-              <div className="mp-cabin-card is-accent">
-                <span className="mp-cabin-label">
-                  {clampedU >= 0.98
-                    ? language === 'th'
-                      ? 'ถึงปลายทาง'
-                      : 'ARRIVED'
-                    : nextIsPass
-                      ? language === 'th'
-                        ? 'กำลังผ่าน (ไม่จอด)'
-                        : 'PASSING'
-                      : language === 'th'
-                        ? 'สถานีถัดไป'
-                        : 'NEXT STOP'}
+          return (
+            <div className="mp-follow-train-strip">
+              <div className="mp-follow-passed">
+                <span className="mp-follow-kicker">
+                  {language === 'th' ? 'สถานีต่อไปที่จะผ่าน' : 'NEXT PASSING'}
                 </span>
                 <strong
-                  className="mp-cabin-value"
-                  style={nextIsPass ? { opacity: 0.82 } : undefined}
+                  className="mp-follow-next-name"
+                  style={nextPassIsSkip ? { opacity: 0.85 } : undefined}
                 >
-                  {renderWrappedName(nextIdLabel)}
+                  {clampedU >= 0.98 ? '—' : renderWrappedName(getStName(nextPassId))}
                 </strong>
-                {clampedU < 0.98 ? (
-                  <span className="mp-cabin-meta">
-                    {nextEtaClock} · {formatRemain(nextRemainMin)}
-                  </span>
-                ) : (
-                  <span className="mp-cabin-meta is-early">
-                    {language === 'th' ? 'สิ้นสุดขบวน' : 'Terminus'}
+                {clampedU < 0.98 && (
+                  <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
+                    {passEtaClock} · {formatRemain(passRemainMin)}
                   </span>
                 )}
               </div>
 
-              <div className="mp-cabin-card">
-                <span className="mp-cabin-label">
-                  {language === 'th' ? 'ปลายทาง' : 'DESTINATION'}
+              <div className="mp-follow-next">
+                <span className="mp-follow-kicker is-amber">
+                  {clampedU >= 0.98
+                    ? language === 'th'
+                      ? 'ถึงปลายทาง'
+                      : 'ARRIVED'
+                    : language === 'th'
+                      ? 'สถานีต่อไปที่จะจอด'
+                      : 'NEXT STOP'}
                 </span>
-                <strong className="mp-cabin-value">
+                <strong className="mp-follow-next-name">
+                  {renderWrappedName(getStName(nextStopId))}
+                </strong>
+                {clampedU < 0.98 && (
+                  <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
+                    {stopEtaClock} · {formatRemain(stopRemainMin)}
+                  </span>
+                )}
+              </div>
+
+              <div className="mp-follow-dest">
+                <span className="mp-follow-kicker">
+                  {language === 'th' ? 'ปลายทาง' : 'TERMINUS'}
+                </span>
+                <strong className="mp-follow-dest-name">
                   {renderWrappedName(getStName(destId))}
                 </strong>
-                <span className="mp-cabin-meta">
+                <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
                   {destEtaClock}
                   {origArrClock && (
-                    <span style={{ opacity: 0.6, marginLeft: 5, fontSize: 10 }}>
+                    <span style={{ opacity: 0.58, marginLeft: 4 }}>
                       ({origArrClock})
                     </span>
                   )}
