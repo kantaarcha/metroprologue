@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Lock, RotateCcw, Unlock, X } from 'lucide-react';
+import { Clock, Info, Lock, RotateCcw, Unlock, X } from 'lucide-react';
 import {
   getLineStationIds,
   getStationCodeForLine,
@@ -20,6 +20,7 @@ import {
   computeResolvedTripSchedule,
   computeTrainTripVariance,
   formatDeltaLabel,
+  getTrainEventNoteDetail,
   getVarianceTone,
 } from '../utils/trainSim';
 import { MarqueeText } from './MarqueeText';
@@ -52,6 +53,13 @@ export function VehicleTtsModal({
   const [editMode, setEditMode] = useState(false);
   const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [activeNote, setActiveNote] = useState<{
+    station: string;
+    title: string;
+    desc: string;
+    deltaText: string;
+    tone: 'early' | 'warn' | 'late';
+  } | null>(null);
 
   if (!open) return null;
   const line = lines[snapshot.lineId];
@@ -257,12 +265,19 @@ export function VehicleTtsModal({
     const schedDepMin = resolvedSchedule[idx].schedDepMin;
 
     const sv = tripVariance?.[idx];
-    const arrDelta = sv ? sv.arrDeltaMin : delay;
-    const depDelta = sv ? sv.depDeltaMin : delay;
-    const eventText = sv
+    const isReached = previewMode || idx <= passedIdx || atIdx === idx;
+    const knownDelta =
+      tripVariance && !previewMode
+        ? (tripVariance[Math.min(passedIdx, orderedIds.length - 1)]?.depDeltaMin ?? delay)
+        : delay;
+    const arrDelta = isReached ? (sv ? sv.arrDeltaMin : delay) : knownDelta;
+    const depDelta = isReached ? (sv ? sv.depDeltaMin : delay) : knownDelta;
+    const eventDetail =
+      isReached && sv?.eventKind ? getTrainEventNoteDetail(sv.eventKind) : null;
+    const eventText = eventDetail
       ? language === 'th'
-        ? sv.eventLabelTh
-        : sv.eventLabelEn
+        ? eventDetail.labelTh
+        : eventDetail.labelEn
       : undefined;
 
     const actArrMin = (schedArrMin + arrDelta + 1440) % 1440;
@@ -383,6 +398,15 @@ export function VehicleTtsModal({
           : language === 'th'
             ? 'ตามตาราง'
             : 'Scheduled',
+      eventNote: eventDetail
+        ? {
+            station: getStName(sid),
+            title: language === 'th' ? eventDetail.labelTh : eventDetail.labelEn,
+            desc: language === 'th' ? eventDetail.descTh : eventDetail.descEn,
+            deltaText: formatDeltaLabel(displayDelta, language),
+            tone: getVarianceTone(displayDelta),
+          }
+        : null,
       statusText,
       statusKind,
     };
@@ -541,6 +565,24 @@ export function VehicleTtsModal({
           </div>
         )}
 
+        {activeNote && (
+          <div className={`mp-tts-note-banner is-${activeNote.tone}`} role="status">
+            <div className="mp-tts-note-banner-text">
+              <strong>
+                {activeNote.station} · {activeNote.title} ({activeNote.deltaText})
+              </strong>
+              <span>{activeNote.desc}</span>
+            </div>
+            <button
+              type="button"
+              className="mp-pid-lang-btn"
+              onClick={() => setActiveNote(null)}
+            >
+              {language === 'th' ? 'ปิด' : 'Close'}
+            </button>
+          </div>
+        )}
+
         <div className="mp-pid-table-wrap">
           <div className="mp-pid-rows">
             <div className="mp-vtts-cols">
@@ -581,10 +623,9 @@ export function VehicleTtsModal({
                       onChange={(e) => handleUpdateStationTime(r.sid, 'arr', e.target.value)}
                     />
                   ) : (
-                    <>
-                      <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
-                      {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
-                    </>
+                    <span className={`mp-tts-time is-${r.diffKind}`}>
+                      {r.actualArr ?? r.schedArr}
+                    </span>
                   )}
                 </div>
                 <div className="mp-tts-cell is-center">
@@ -596,10 +637,9 @@ export function VehicleTtsModal({
                       onChange={(e) => handleUpdateStationTime(r.sid, 'dep', e.target.value)}
                     />
                   ) : (
-                    <>
-                      <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
-                      {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
-                    </>
+                    <span className={`mp-tts-time is-${r.diffKind}`}>
+                      {r.actualDep ?? r.schedDep}
+                    </span>
                   )}
                 </div>
                 <div className="mp-tts-cell is-center">
@@ -618,16 +658,26 @@ export function VehicleTtsModal({
                   </span>
                 </div>
                 <div className="mp-tts-cell is-center">
-                  <span
-                    className={`mp-tts-diff is-${r.diffKind}`}
-                  >
+                  <span className={`mp-tts-diff is-${r.diffKind}`}>
                     {r.diffText}
                   </span>
                 </div>
                 <div className="mp-tts-cell is-right">
-                  <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
-                    <MarqueeText text={r.statusText} />
-                  </span>
+                  {r.eventNote ? (
+                    <button
+                      type="button"
+                      className={`mp-tts-note-btn is-${r.eventNote.tone}`}
+                      onClick={() => setActiveNote(r.eventNote)}
+                      title={language === 'th' ? 'คลิกดูหมายเหตุเหตุการณ์' : 'View event note'}
+                    >
+                      <Info size={11} />
+                      <span>{r.eventNote.title}</span>
+                    </button>
+                  ) : (
+                    <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
+                      <MarqueeText text={r.statusText} />
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

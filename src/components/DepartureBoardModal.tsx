@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Flag, Monitor, SlidersHorizontal, X } from 'lucide-react';
+import { Clock, Flag, Info, Monitor, SlidersHorizontal, X } from 'lucide-react';
 import {
   getCombinedStationCodes,
   getLineStationIds,
@@ -34,6 +34,7 @@ import {
   computeResolvedTripSchedule,
   computeTrainTripVariance,
   formatDeltaLabel,
+  getTrainEventNoteDetail,
   getVarianceTone,
 } from '../utils/trainSim';
 
@@ -72,6 +73,13 @@ interface TtsRow {
   actualDep?: string;
   diffText: string;
   diffKind?: 'pass' | 'early' | 'warn' | 'late' | 'ontime';
+  eventNote?: {
+    station: string;
+    title: string;
+    desc: string;
+    deltaText: string;
+    tone: 'early' | 'warn' | 'late';
+  } | null;
   isDelayed: boolean;
   isPassThrough: boolean;
   platform: string;
@@ -143,6 +151,13 @@ export function DepartureBoardModal({
   const [ttsDirFilter, setTtsDirFilter] = useState<TtsDirFilter>('all');
   const [filter, setFilter] = useState<BoardFilter>(initialModeFilter ?? 'all');
   const [linePickerOpen, setLinePickerOpen] = useState(false);
+  const [activeNote, setActiveNote] = useState<{
+    station: string;
+    title: string;
+    desc: string;
+    deltaText: string;
+    tone: 'early' | 'warn' | 'late';
+  } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -717,15 +732,17 @@ export function DepartureBoardModal({
           const arrDelta = sv ? sv.arrDeltaMin : delay;
           const depDelta = sv ? sv.depDeltaMin : delay;
           const displayDelta = dirStIdx === 0 ? depDelta : arrDelta;
-          const eventText = sv
-            ? boardLang === 'th'
-              ? sv.eventLabelTh
-              : sv.eventLabelEn
-            : undefined;
-
           const actArrMin = (schedArrMin + arrDelta + 1440) % 1440;
           const actDepMin = (schedDepMin + depDelta + 1440) % 1440;
           const diffFromNow = ((actDepMin - normClock + 720 + 1440) % 1440) - 720;
+          const isEventReached = diffFromNow <= dwellMin;
+          const eventDetail =
+            isEventReached && sv?.eventKind ? getTrainEventNoteDetail(sv.eventKind) : null;
+          const eventText = eventDetail
+            ? boardLang === 'th'
+              ? eventDetail.labelTh
+              : eventDetail.labelEn
+            : undefined;
           const isLive = liveTripIds.has(tr.id);
           const trainLabel = tr.label || lineName;
 
@@ -803,6 +820,18 @@ export function DepartureBoardModal({
                 : displayDelta > 0
                   ? 'warn'
                   : 'early',
+            eventNote: eventDetail
+              ? {
+                  station:
+                    (boardLang === 'th' ? station.nameTh : station.nameEn) ||
+                    station.code ||
+                    station.id,
+                  title: boardLang === 'th' ? eventDetail.labelTh : eventDetail.labelEn,
+                  desc: boardLang === 'th' ? eventDetail.descTh : eventDetail.descEn,
+                  deltaText: formatDeltaLabel(displayDelta, boardLang),
+                  tone: getVarianceTone(displayDelta),
+                }
+              : null,
             isDelayed: displayDelta > 0,
             isPassThrough,
             platform: isPassThrough ? '—' : getPlatform(dirKey),
@@ -1181,6 +1210,24 @@ export function DepartureBoardModal({
         </div>
 
         {viewMode === 'tts' ? (
+          <>
+          {activeNote && (
+            <div className={`mp-tts-note-banner is-${activeNote.tone}`} role="status">
+              <div className="mp-tts-note-banner-text">
+                <strong>
+                  {activeNote.station} · {activeNote.title} ({activeNote.deltaText})
+                </strong>
+                <span>{activeNote.desc}</span>
+              </div>
+              <button
+                type="button"
+                className="mp-pid-lang-btn"
+                onClick={() => setActiveNote(null)}
+              >
+                {boardLang === 'th' ? 'ปิด' : 'Close'}
+              </button>
+            </div>
+          )}
           <div className="mp-pid-table-wrap">
             <div className="mp-pid-rows">
               <div className="mp-tts-cols">
@@ -1265,12 +1312,14 @@ export function DepartureBoardModal({
                       <MarqueeText text={r.destText} />
                     </div>
                     <div className="mp-tts-cell is-center">
-                      <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
-                      {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
+                      <span className={`mp-tts-time is-${r.diffKind ?? 'ontime'}`}>
+                        {r.actualArr ?? r.schedArr}
+                      </span>
                     </div>
                     <div className="mp-tts-cell is-center">
-                      <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
-                      {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
+                      <span className={`mp-tts-time is-${r.diffKind ?? 'ontime'}`}>
+                        {r.actualDep ?? r.schedDep}
+                      </span>
                     </div>
                     <div className="mp-tts-cell is-center">
                       <span
@@ -1308,15 +1357,31 @@ export function DepartureBoardModal({
                       </span>
                     </div>
                     <div className="mp-tts-cell is-right">
-                      <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
-                        <MarqueeText text={r.statusText} />
-                      </span>
+                      {r.eventNote ? (
+                        <button
+                          type="button"
+                          className={`mp-tts-note-btn is-${r.eventNote.tone}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveNote(r.eventNote ?? null);
+                          }}
+                          title={boardLang === 'th' ? 'คลิกดูหมายเหตุเหตุการณ์' : 'View event note'}
+                        >
+                          <Info size={11} />
+                          <span>{r.eventNote.title}</span>
+                        </button>
+                      ) : (
+                        <span className={`mp-pid-status is-${r.statusKind}`} style={{ fontSize: 11 }}>
+                          <MarqueeText text={r.statusText} />
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))
               )}
             </div>
           </div>
+          </>
         ) : (
         <div className="mp-pid-table-wrap">
           <div className="mp-pid-cols">

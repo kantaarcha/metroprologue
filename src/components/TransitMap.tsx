@@ -41,14 +41,21 @@ import {
   buildDwellIntervals,
   computeActiveLoopVehicles,
   computeStationFracs,
+  computeStationOffsetMin,
   computeTotalLineTravelMin,
   getActiveLineSpan,
   getActiveScheduledTrips,
   getEffectiveStationDwellMin,
   isStationOpenAt,
   mapTimeFracToDistFrac,
+  parseHHMMToMinutes,
   type DwellInterval,
 } from '../utils/clock';
+import {
+  computeResolvedTripSchedule,
+  computeTrainTripVariance,
+  resolveLiveTrainPosition,
+} from '../utils/trainSim';
 import { getStationPairKey, offsetPolylineMeters } from '../utils/tracks';
 import { sfx } from '../utils/sound';
 import { ensureVehicleSprite } from '../utils/vehicleSprites';
@@ -1521,31 +1528,102 @@ export function TransitMap() {
               : '';
           const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
 
-          // PATCH 17B/18A/45A: Timetable-driven dispatch using smooth 60fps clock
+          // PATCH 17B/18A/45A/45F: Timetable-driven dispatch locked to TTS & trainSim events
           if (line.customTrips && line.customTrips.length > 0) {
             const activeTrips = getActiveScheduledTrips(line, smoothClockMin);
             activeTrips.forEach((tr) => {
               const key = `${line.id}__trip_${tr.tripId}`;
               validKeys.add(key);
-              const trU = dwellIntervals ? mapTimeFracToDistFrac(tr.u, dwellIntervals) : tr.u;
+
+              let trU = dwellIntervals ? mapTimeFracToDistFrac(tr.u, dwellIntervals) : tr.u;
+              let livePhase = tr.phase ?? 'enroute';
+              let liveDelayMin = tr.delayMinutes;
+
+              if (line.mode === 'train') {
+                const fullTrip = line.customTrips?.find((ct) => ct.id === tr.tripId);
+                const dirOrderedIds = tr.goingForward
+                  ? geom.orderedIds
+                  : [...geom.orderedIds].reverse();
+                const dirFracs = tr.goingForward
+                  ? stationFracs
+                  : [...stationFracs].reverse().map((f) => 1 - f);
+                const pDep = parseHHMMToMinutes(tr.departTime);
+                const pArr = parseHHMMToMinutes(tr.arriveTime);
+                if (fullTrip && pDep !== null && dirOrderedIds.length >= 2) {
+                  const sDur =
+                    pArr !== null
+                      ? pArr >= pDep
+                        ? pArr - pDep
+                        : pArr + 1440 - pDep
+                      : totalTravelMin;
+                  const skipSet = new Set(line.skippedStationIds ?? []);
+                  const rawOffs = dirOrderedIds.map((sid, i) => {
+                    const rOff = computeStationOffsetMin(
+                      line,
+                      state.stations,
+                      dirOrderedIds,
+                      sid,
+                      profile,
+                      i
+                    );
+                    const f = i / Math.max(1, dirOrderedIds.length - 1);
+                    return Math.round(Math.min(sDur, Math.max(rOff, f * sDur)));
+                  });
+                  const dMins = dirOrderedIds.map((sid, i) => {
+                    const isTerm = i === 0 || i === dirOrderedIds.length - 1;
+                    const isSk = !isTerm && skipSet.has(sid);
+                    return Math.round(
+                      getEffectiveStationDwellMin(state.stations[sid], line, isTerm, isSk, profile)
+                    );
+                  });
+                  const resSched = computeResolvedTripSchedule(
+                    dirOrderedIds,
+                    rawOffs,
+                    dMins,
+                    pDep,
+                    fullTrip.stationTimes,
+                    skipSet
+                  );
+                  const vari = computeTrainTripVariance(
+                    fullTrip,
+                    dirOrderedIds,
+                    state.dayOfWeek,
+                    state.trainSimSeed,
+                    state.trainSimEnabled
+                  );
+                  const livePos = resolveLiveTrainPosition(
+                    smoothClockMin,
+                    dirFracs,
+                    resSched,
+                    vari,
+                    pDep
+                  );
+                  if (livePos) {
+                    trU = tr.goingForward ? livePos.dirU : 1 - livePos.dirU;
+                    livePhase = livePos.phase;
+                    liveDelayMin = Math.max(0, livePos.currentDeltaMin);
+                  }
+                }
+              }
+
               const { coord, bearing } = samplePolylineAt(polyline, trU);
               const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
               const laneCoord = offsetByPx(coord, bearing, tr.goingForward ? lanePx : -lanePx);
               const delayTag =
-                line.mode === 'train' && tr.delayMinutes > 0
+                line.mode === 'train' && liveDelayMin > 0
                   ? state.language === 'th'
-                    ? ` · ช้า +${tr.delayMinutes} นาที`
-                    : ` · +${tr.delayMinutes}m delay`
+                    ? ` · ช้า +${liveDelayMin} นาที`
+                    : ` · +${liveDelayMin}m delay`
                   : '';
               const headName = tr.label || '';
               const tripTitle = headName
-                ? `${headName} · ${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`
-                : `${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`;
+                ? `${headName} · ${tr.departTime}–${tr.arriveTime}${delayTag} · ${baseLabel}`
+                : `${tr.departTime}–${tr.arriveTime}${delayTag} · ${baseLabel}`;
 
               existing.set(key, {
                 lineId: line.id,
                 goingForward: tr.goingForward,
-                u: tr.u,
+                u: trU,
                 oneWayDuration,
                 draining: false,
                 lastPolyline: polyline,
@@ -1563,19 +1641,20 @@ export function TransitMap() {
                   startIdx: span.startIdx,
                   endIdx: span.endIdx,
                   stationFracs,
+                  tripId: tr.tripId,
                   tripLabel: tr.label,
                   serviceTier: tr.serviceTier,
                   delayMinutes: tr.delayMinutes,
-                  departTime: tr.effectiveDepartTime,
-                  arriveTime: tr.effectiveArriveTime,
+                  departTime: tr.departTime,
+                  arriveTime: tr.arriveTime,
                   coord: laneCoord,
                 };
               }
 
               const holdStationId =
-                tr.phase === 'origin-hold'
+                livePhase === 'origin-hold'
                   ? geom.orderedIds[0]
-                  : tr.phase === 'terminus-hold'
+                  : livePhase === 'terminus-hold'
                     ? geom.orderedIds[geom.orderedIds.length - 1]
                     : undefined;
               const phaseTag =

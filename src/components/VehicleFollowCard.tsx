@@ -268,6 +268,7 @@ export function VehicleFollowCard() {
       <VehicleTtsModal
         open={ttsOpen}
         snapshot={snapshot}
+        tripId={snapshot.tripId}
         onClose={() => setTtsOpen(false)}
       />
       </>

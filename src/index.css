@@ -8967,3 +8967,114 @@ button.mp-wf-pill:hover {
   font-family: var(--font-sans) !important;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── PATCH 45F: White pass-through rows, blue stopping accent, colored single times & event note popup ── */
+.mp-vtts-row,
+.mp-tts-row {
+  border-left: 3px solid #38bdf8;
+}
+
+.mp-vtts-row.is-pass,
+.mp-tts-row.is-pass {
+  opacity: 1 !important;
+  border-left: 3px solid rgba(248, 250, 252, 0.85) !important;
+  background: rgba(248, 250, 252, 0.06) !important;
+}
+
+.mp-vtts-row.is-pass .mp-pid-dest,
+.mp-tts-row.is-pass .mp-pid-dest,
+.mp-vtts-row.is-pass .mp-tts-time,
+.mp-tts-row.is-pass .mp-tts-time {
+  color: #f8fafc;
+}
+
+.mp-tts-dwell-pill.is-pass {
+  background: rgba(248, 250, 252, 0.14) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(248, 250, 252, 0.35);
+}
+
+.mp-tts-time.is-early {
+  color: #34d399;
+}
+
+.mp-tts-time.is-warn {
+  color: #fbbf24;
+}
+
+.mp-tts-time.is-late {
+  color: #f87171;
+}
+
+.mp-tts-time.is-pass {
+  color: #f8fafc;
+}
+
+.mp-tts-note-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 82px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.mp-tts-note-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.mp-tts-note-btn.is-early {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.mp-tts-note-btn.is-late {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.mp-tts-note-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: rgba(245, 158, 11, 0.16);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.38);
+  color: #fef3c7;
+  font-size: 12px;
+}
+
+.mp-tts-note-banner.is-early {
+  background: rgba(16, 185, 129, 0.16);
+  border-bottom-color: rgba(52, 211, 153, 0.38);
+  color: #d1fae5;
+}
+
+.mp-tts-note-banner.is-late {
+  background: rgba(239, 68, 68, 0.18);
+  border-bottom-color: rgba(248, 113, 113, 0.42);
+  color: #fee2e2;
+}
+
+.mp-tts-note-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-tts-note-banner-text span {
+  opacity: 0.9;
+  font-size: 11.5px;
+}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.4';
-export const CURRENT_PATCH = 'PATCH 45E';
+export const APP_VERSION = 'v0.45.5';
+export const CURRENT_PATCH = 'PATCH 45F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45F',
+    version: 'v0.45.5',
+    titleTh: 'เชื่อมเหตุการณ์+เวลา+โมเดลรถไฟ+TTS ให้ตรงกัน 100% แถวผ่านสีขาว/จอดสีฟ้า และปุ่มหมายเหตุคลิกดูได้',
+    titleEn: 'Single-source-of-truth train sync, white pass-through rows, single colored TTS time & clickable event notes',
+    notesTh: [
+      'เพิ่ม resolveLiveTrainPosition ใน trainSim.ts เพื่อให้ตำแหน่งโมเดลรถไฟบนแผนที่ เหตุการณ์ เวลา และ TTS (ทั้งสถานีและในขบวน) ยึดชุดข้อมูลเดียวกันเป๊ะ พร้อมแก้บัคบวกดีเลย์ซ้ำใน followedSnap',
+      'ซ่อนเหตุการณ์ล่วงหน้าใน TTS จนกว่าขบวนรถจะวิ่งถึงหรือผ่านสถานีนั้นจริง ๆ (ไม่มีการสปอยล์ก่อนรถออก)',
+      'เอาเลขเวลาซ้อนบน–ล่าง (.mp-tts-time-sub) ออกจาก TTS เปลี่ยนมาแสดงเวลาเดียวและเปลี่ยนสีตามระดับ (เขียว ≤ 0 / เหลือง +1..+10 / แดง > +10)',
+      'เพิ่มปุ่มหมายเหตุคลิกดูรายละเอียดเหตุการณ์ได้ทั้งใน VehicleTtsModal และ TTS สถานี (DepartureBoardModal)',
+      'ปรับสีแถวสถานีที่ผ่านใน TTS เป็นสีขาวคมชัด (opacity: 1) แยกเด่นจากสถานีที่จอดซึ่งมีเส้นนำสีฟ้า',
+    ],
+    notesEn: [
+      'Added resolveLiveTrainPosition so map train model, events, times, and both TTS views share one exact timeline (and fixed double-added delay in followedSnap)',
+      'Gated future events in both TTS views until the train actually reaches/passes each station',
+      'Removed stacked sub-times and colored single TTS times directly (green <= 0, amber +1..+10, red > +10)',
+      'Added clickable event note pills and detail banner in both VehicleTtsModal and station TTS',
+      'Styled pass-through TTS rows with crisp white accents contrasting against blue stopping rows',
+    ],
+  },
   {
     patch: 'PATCH 45E',
     version: 'v0.45.4',

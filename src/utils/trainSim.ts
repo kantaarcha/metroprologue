@@ -312,3 +312,156 @@ export function computeResolvedTripSchedule(
     };
   });
 }
+
+export interface TrainEventNoteDetail {
+  labelTh: string;
+  labelEn: string;
+  descTh: string;
+  descEn: string;
+}
+
+const EVENT_NOTE_DETAILS: Record<TrainEventKind, TrainEventNoteDetail> = {
+  crossing: {
+    labelTh: 'รอหลีก',
+    labelEn: 'Crossing',
+    descTh: 'จอดรอหลีกขบวนรถสวนทางบนช่วงทางเดี่ยว',
+    descEn: 'Holding at siding for opposing train on single track',
+  },
+  signal: {
+    labelTh: 'รอสัญญาณ',
+    labelEn: 'Signal',
+    descTh: 'ชะลอหรือหยุดรอสัญญาณไฟเข้า/ออกจากสถานี',
+    descEn: 'Waiting for signal clearance to proceed',
+  },
+  speed: {
+    labelTh: 'ลดความเร็ว',
+    labelEn: 'Slow zone',
+    descTh: 'จำกัดความเร็วชั่วคราวตามสภาพทางหรือเขตซ่อมบำรุง',
+    descEn: 'Temporary speed restriction along maintenance zone',
+  },
+  boarding: {
+    labelTh: 'จอดนาน',
+    labelEn: 'Hold',
+    descTh: 'ใช้เวลารับ–ส่งผู้โดยสารและสัมภาระนานกว่าปกติ',
+    descEn: 'Extended passenger and luggage boarding time',
+  },
+  fault: {
+    labelTh: 'ขัดข้อง',
+    labelEn: 'Fault',
+    descTh: 'ตรวจสอบและแก้ไขระบบอาณัติสัญญาณหรือตัวรถชั่วคราว',
+    descEn: 'Temporary signal or rolling-stock check and clearance',
+  },
+  recovery: {
+    labelTh: 'คืนเวลา',
+    labelEn: 'Recovered',
+    descTh: 'ทางโล่ง ทำความเร็วชดเชยเวลาที่ล่าช้ากลับมาได้บางส่วน',
+    descEn: 'Clear track enabled partial schedule recovery',
+  },
+};
+
+export function getTrainEventNoteDetail(kind?: TrainEventKind): TrainEventNoteDetail | null {
+  return kind ? EVENT_NOTE_DETAILS[kind] : null;
+}
+
+export interface LiveTrainPositionResult {
+  /** Normalized progress along orderedIds [0..1] */
+  dirU: number;
+  /** Phase along the journey */
+  phase: 'origin-hold' | 'enroute' | 'terminus-hold';
+  /** Current station index reached/passed along orderedIds */
+  currentIdx: number;
+  /** Currently active known delay/early delta at this point in the journey */
+  currentDeltaMin: number;
+  /** True if currently dwelling at currentIdx */
+  isDwelling: boolean;
+}
+
+/**
+ * Single-source-of-truth mapping from smoothClockMin -> live train position [0..1]
+ * using the exact same resolvedSchedule & tripVariance shown in TTS tables (PATCH 45F).
+ */
+export function resolveLiveTrainPosition(
+  smoothClockMin: number,
+  stationFracs: number[],
+  resolvedSchedule: ResolvedStopTime[],
+  variance: TrainStationVariance[],
+  originSchedMin: number
+): LiveTrainPositionResult | null {
+  const n = resolvedSchedule.length;
+  if (n < 2 || stationFracs.length !== n) return null;
+
+  // Build continuous unwrapped actual arrival/departure minutes per station
+  const actArr: number[] = [];
+  const actDep: number[] = [];
+  let prev = originSchedMin;
+  for (let i = 0; i < n; i++) {
+    const sv = variance[i];
+    const sArr = resolvedSchedule[i].schedArrMin;
+    const sDep = resolvedSchedule[i].schedDepMin;
+    const baseArr = unwrapNear(sArr, prev);
+    const baseDep = unwrapNear(sDep, baseArr);
+    const a = baseArr + (sv?.arrDeltaMin ?? 0);
+    const d = Math.max(a, baseDep + (sv?.depDeltaMin ?? 0));
+    actArr.push(a);
+    actDep.push(d);
+    prev = d;
+  }
+
+  // Unwrap smoothClockMin near the trip midpoint so overnight trains match seamlessly
+  const mid = (actDep[0] + actArr[n - 1]) / 2;
+  const now = unwrapNear(((smoothClockMin % 1440) + 1440) % 1440, mid);
+
+  if (now < actDep[0]) {
+    return {
+      dirU: 0,
+      phase: 'origin-hold',
+      currentIdx: 0,
+      currentDeltaMin: variance[0]?.depDeltaMin ?? 0,
+      isDwelling: true,
+    };
+  }
+  if (now >= actArr[n - 1]) {
+    return {
+      dirU: 1,
+      phase: 'terminus-hold',
+      currentIdx: n - 1,
+      currentDeltaMin: variance[n - 1]?.arrDeltaMin ?? 0,
+      isDwelling: true,
+    };
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    // Dwelling at station i
+    if (now >= actArr[i] && now <= actDep[i]) {
+      return {
+        dirU: stationFracs[i],
+        phase: 'enroute',
+        currentIdx: i,
+        currentDeltaMin: variance[i]?.arrDeltaMin ?? 0,
+        isDwelling: true,
+      };
+    }
+    // Moving between station i (actDep[i]) and station i+1 (actArr[i+1])
+    if (now > actDep[i] && now < actArr[i + 1]) {
+      const span = Math.max(0.001, actArr[i + 1] - actDep[i]);
+      const localT = Math.max(0, Math.min(1, (now - actDep[i]) / span));
+      const f0 = stationFracs[i];
+      const f1 = stationFracs[i + 1];
+      return {
+        dirU: f0 + (f1 - f0) * localT,
+        phase: 'enroute',
+        currentIdx: i,
+        currentDeltaMin: variance[i]?.depDeltaMin ?? 0,
+        isDwelling: false,
+      };
+    }
+  }
+
+  return {
+    dirU: 1,
+    phase: 'terminus-hold',
+    currentIdx: n - 1,
+    currentDeltaMin: variance[n - 1]?.arrDeltaMin ?? 0,
+    isDwelling: true,
+  };
+}
