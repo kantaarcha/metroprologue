@@ -61,11 +61,11 @@ export function computeTrainTripVariance(
   const keyBase = `${trip.id}|d${dayOfWeek}|s${simSeed}`;
   const out: TrainStationVariance[] = [];
 
-  // Origin departure variance: mostly on time, occasionally 1-4 min late
+  // Origin departure variance: almost always on time (94%+), rarely 1-3 min late
   const origRoll = seededRand(`${keyBase}|orig`);
   let runningDelta = baseDelay;
-  if (origRoll > 0.82) {
-    runningDelta += seededInt(`${keyBase}|origM`, 1, 4);
+  if (origRoll > 0.94) {
+    runningDelta += seededInt(`${keyBase}|origM`, 1, 3);
   }
 
   for (let idx = 0; idx < orderedIds.length; idx++) {
@@ -79,8 +79,8 @@ export function computeTrainTripVariance(
         depDeltaMin: runningDelta,
         ...(runningDelta > baseDelay
           ? {
-              eventLabelTh: 'รอสัญญาณออกต้นทาง',
-              eventLabelEn: 'Origin signal hold',
+              eventLabelTh: 'รอสัญญาณ',
+              eventLabelEn: 'Signal',
               eventKind: 'signal' as const,
             }
           : {}),
@@ -94,58 +94,57 @@ export function computeTrainTripVariance(
     let eventLabelEn: string | undefined;
     let eventKind: TrainEventKind | undefined;
 
-    if (r < 0.025) {
-      // Rare signal/locomotive fault
-      const add = seededInt(`${stKey}|f`, 14, 28);
+    // PATCH 45A: Keep railway events genuinely rare (~6% total) with fast recovery & short labels
+    if (r < 0.005) {
+      const add = seededInt(`${stKey}|f`, 6, 12);
       arrDelta += add;
-      eventLabelTh = 'ขัดข้องระบบอาณัติสัญญาณ';
-      eventLabelEn = 'Signal fault';
+      eventLabelTh = 'ขัดข้อง';
+      eventLabelEn = 'Fault';
       eventKind = 'fault';
-    } else if (r < 0.095) {
-      // Passing hold on single-track section
-      const add = seededInt(`${stKey}|c`, 5, 14);
+    } else if (r < 0.022) {
+      const add = seededInt(`${stKey}|c`, 3, 7);
       arrDelta += add;
-      eventLabelTh = 'รอหลีกขบวนสวนทาง';
-      eventLabelEn = 'Passing hold';
+      eventLabelTh = 'รอหลีก';
+      eventLabelEn = 'Crossing';
       eventKind = 'crossing';
-    } else if (r < 0.16) {
-      // Temporary speed restriction / track maintenance
-      const add = seededInt(`${stKey}|sp`, 4, 10);
+    } else if (r < 0.036) {
+      const add = seededInt(`${stKey}|sp`, 2, 5);
       arrDelta += add;
-      eventLabelTh = 'จำกัดความเร็วชั่วคราว';
-      eventLabelEn = 'Speed restriction';
+      eventLabelTh = 'ลดความเร็ว';
+      eventLabelEn = 'Slow zone';
       eventKind = 'speed';
-    } else if (r < 0.24) {
-      // Signal hold approaching station
-      const add = seededInt(`${stKey}|sg`, 2, 6);
+    } else if (r < 0.052) {
+      const add = seededInt(`${stKey}|sg`, 1, 4);
       arrDelta += add;
-      eventLabelTh = 'รอสัญญาณเข้าสถานี';
-      eventLabelEn = 'Signal hold';
+      eventLabelTh = 'รอสัญญาณ';
+      eventLabelEn = 'Signal';
       eventKind = 'signal';
-    } else if (r < 0.30) {
-      // Extended passenger/luggage boarding
-      const add = seededInt(`${stKey}|bd`, 2, 5);
+    } else if (r < 0.062) {
+      const add = seededInt(`${stKey}|bd`, 1, 3);
       arrDelta += add;
-      eventLabelTh = 'รับ-ส่งผู้โดยสารนาน';
-      eventLabelEn = 'Extended boarding';
+      eventLabelTh = 'จอดนาน';
+      eventLabelEn = 'Hold';
       eventKind = 'boarding';
-    } else if (r > 0.72) {
-      // Clear stretch — make up time (can even arrive slightly early!)
-      const rec = seededInt(`${stKey}|rc`, 1, runningDelta >= 4 ? 3 : 2);
-      const nextDelta = Math.max(-4, runningDelta - rec);
-      if (nextDelta < runningDelta && runningDelta > 0) {
-        eventLabelTh = 'ทำเวลาคืนได้';
-        eventLabelEn = 'Time recovered';
+    } else if (runningDelta > 0 && r > 0.35) {
+      // Prioritize resolving active delays quickly (realistic operations recovery)
+      const rec = seededInt(`${stKey}|rc`, 2, Math.max(2, Math.min(5, runningDelta)));
+      const nextDelta = Math.max(0, runningDelta - rec);
+      if (nextDelta < runningDelta) {
+        eventLabelTh = 'คืนเวลา';
+        eventLabelEn = 'Recovered';
         eventKind = 'recovery';
       }
       arrDelta = nextDelta;
+    } else if (runningDelta === 0 && r > 0.94) {
+      // Occasional slight early arrival (-1 to -2 min)
+      arrDelta = -seededInt(`${stKey}|er`, 1, 2);
     }
 
     // Early arrival waits until scheduled departure (never leaves early!)
     const depDelta = isDest ? arrDelta : Math.max(0, arrDelta);
 
-    // Slight additional recovery if carrying heavy delay past intermediate stops
-    if (!isDest && depDelta >= 10 && seededRand(`${stKey}|dw`) > 0.55) {
+    // Extra fast recovery when carrying delay past stops
+    if (!isDest && depDelta >= 3) {
       runningDelta = Math.max(baseDelay, depDelta - 1);
     } else {
       runningDelta = depDelta;

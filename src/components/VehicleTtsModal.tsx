@@ -14,7 +14,6 @@ import {
   getEffectiveStationDwellMin,
   parseHHMMToMinutes,
 } from '../utils/clock';
-import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { stripPipeBreaks } from '../utils/textBreak';
 import {
@@ -205,11 +204,7 @@ export function VehicleTtsModal({
       : Math.round(clockMinutes - clampedU * totalTravelMin + 1440) % 1440;
 
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
-  const tierText =
-    snapshot.serviceTier && line.mode === 'train'
-      ? TRAIN_SERVICE_TIER_LABELS[snapshot.serviceTier][language]
-      : '';
-  const tripTitle = [tierText, snapshot.tripLabel || lineName].filter(Boolean).join(' ');
+  const tripTitle = snapshot.tripLabel || lineName;
   const originName = getStName(orderedIds[0]);
   const destName = getStName(orderedIds[orderedIds.length - 1]);
 

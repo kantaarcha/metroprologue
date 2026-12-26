@@ -600,33 +600,15 @@ export function TimetableModal() {
                   <div className="mp-tt-trip-list">
                     {customTrips.map((tr) => {
                       const dur = computeTripDurationLabel(tr.departTime, tr.arriveTime, language);
-                      const dirLabel =
-                        tr.direction === 'return'
-                          ? language === 'th'
-                            ? 'ขากลับ'
-                            : 'Return'
-                          : language === 'th'
-                            ? 'ขาไป'
-                            : 'Outbound';
-                      const tierText =
-                        activeLine.mode === 'train' && tr.serviceTier
-                          ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][language]
-                          : '';
                       const delay = activeLine.mode === 'train' ? tr.delayMinutes ?? 0 : 0;
                       return (
                         <div key={tr.id} className="mp-tt-trip-row">
                           <span className="mp-tt-trip-name">
-                            {tierText && (
-                              <strong style={{ marginRight: 4, fontSize: 11, opacity: 0.9 }}>
-                                {tierText}
-                              </strong>
-                            )}
-                            {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}{' '}
-                            <small style={{ opacity: 0.65, fontWeight: 500 }}>({dirLabel})</small>
+                            {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}
                           </span>
                           <span className="mp-tt-trip-times">
                             <strong>{tr.departTime}</strong>
-                            <span className="mp-tt-arrow">→</span>
+                            <span className="mp-tt-arrow">–</span>
                             <strong>{tr.arriveTime}</strong>
                           </span>
                           {activeLine.mode === 'train' ? (

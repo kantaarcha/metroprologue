@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.44.3';
-export const CURRENT_PATCH = 'PATCH 44D';
+export const APP_VERSION = 'v0.45.0';
+export const CURRENT_PATCH = 'PATCH 45A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45A',
+    version: 'v0.45.0',
+    titleTh: 'แก้รถไฟขยับเป็น pixel ปรับเหตุการณ์ให้น้อยและสมจริงขึ้น เอาขีดฆ่า/ชนิดขบวนใน TTS ออก และทำกล่องสถานะ',
+    titleEn: 'Smooth 60fps train animation, realistic rare events, clean TTS notes/boxes & reduced label clutter',
+    notesTh: [
+      'แก้บัครถไฟขยับกระโดดเป็น pixel ใน TransitMap โดยเปลี่ยนจาก state.clockMinutes (กระโดดทีละ 1 วินาที) เป็น smoothClockMin (ลื่น 60fps)',
+      'ปรับโอกาสเกิดเหตุการณ์รถไฟใน trainSim.ts ให้เกิดน้อยและสมจริงขึ้น (~6%), เร่งการคืนเวลาเร็วขึ้น และย่อหมายเหตุสั้นกระชับ (รอหลีก, รอสัญญาณ, ลดความเร็ว, จอดนาน, ขัดข้อง, คืนเวลา)',
+      'เอาขีดฆ่า (line-through) ออกจากเวลาสำรองใน TTS และไม่แสดงชนิดขบวน (ธรรมดา/เร็ว/ด่วน/ด่วนพิเศษ) ในชื่อขบวนบน TTS',
+      'เพิ่มกล่องสถานะ (background + border) ให้สถานะ “ยืนยัน”, “เรียกครั้งสุดท้าย” และ “ปิดประตู” ชัดเจนเป็นระเบียบ',
+      'ลดข้อความกำกับซ้ำซ้อน (เช่น ขาไป/ขากลับ) และลูกศร → ในรายการเที่ยวรถไฟและ tooltip บนแผนที่',
+    ],
+    notesEn: [
+      'Fixed pixel-stepping trains in TransitMap by passing smoothClockMin (60fps) instead of discrete 1s state.clockMinutes to getActiveScheduledTrips',
+      'Made railway events genuinely rare (~6%) with faster recovery and concise 1-2 word TTS notes',
+      'Removed strikethrough styling on .mp-tts-time-sub and omitted service tier prefixes in TTS tables',
+      'Added boxed pill styling for Confirmed, Final Call, and Gate Closed status badges',
+      'Reduced redundant direction tags and arrow symbols across TimetableModal and map tooltips',
+    ],
+  },
   {
     patch: 'PATCH 44D',
     version: 'v0.44.3',

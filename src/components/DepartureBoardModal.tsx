@@ -718,11 +718,7 @@ export function DepartureBoardModal({
           const actDepMin = (schedDepMin + depDelta + 1440) % 1440;
           const diffFromNow = ((actDepMin - normClock + 720 + 1440) % 1440) - 720;
           const isLive = liveTripIds.has(tr.id);
-          const tierLabel =
-            tr.serviceTier && line.mode === 'train'
-              ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][boardLang]
-              : '';
-          const trainLabel = [tierLabel, tr.label || lineName].filter(Boolean).join(' ');
+          const trainLabel = tr.label || lineName;
 
           let statusText: string;
           let statusKind: TtsRow['statusKind'];

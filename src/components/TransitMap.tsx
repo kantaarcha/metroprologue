@@ -1522,9 +1522,9 @@ export function TransitMap() {
               : '';
           const baseLabel = prefix ? `${prefix} · ${lineName}` : lineName;
 
-          // PATCH 17B/18A: Timetable-driven dispatch with train tier & delay tooltip
+          // PATCH 17B/18A/45A: Timetable-driven dispatch using smooth 60fps clock
           if (line.customTrips && line.customTrips.length > 0) {
-            const activeTrips = getActiveScheduledTrips(line, state.clockMinutes);
+            const activeTrips = getActiveScheduledTrips(line, smoothClockMin);
             activeTrips.forEach((tr) => {
               const key = `${line.id}__trip_${tr.tripId}`;
               validKeys.add(key);
@@ -1532,13 +1532,6 @@ export function TransitMap() {
               const { coord, bearing } = samplePolylineAt(polyline, trU);
               const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
               const laneCoord = offsetByPx(coord, bearing, tr.goingForward ? lanePx : -lanePx);
-              const dirTag = tr.goingForward
-                ? state.language === 'th'
-                  ? 'ขาไป'
-                  : 'Out'
-                : state.language === 'th'
-                  ? 'ขากลับ'
-                  : 'Ret';
               const tierLabel =
                 tr.serviceTier && line.mode === 'train'
                   ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][state.language]
@@ -1551,8 +1544,8 @@ export function TransitMap() {
                   : '';
               const headName = [tierLabel, tr.label].filter(Boolean).join(' ');
               const tripTitle = headName
-                ? `${headName} (${dirTag}) · ${tr.effectiveDepartTime}→${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`
-                : `${dirTag} ${tr.effectiveDepartTime}→${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`;
+                ? `${headName} · ${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`
+                : `${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`;
 
               existing.set(key, {
                 lineId: line.id,
