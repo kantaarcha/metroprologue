@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.44.2';
-export const CURRENT_PATCH = 'PATCH 44C';
+export const APP_VERSION = 'v0.44.3';
+export const CURRENT_PATCH = 'PATCH 44D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 44D',
+    version: 'v0.44.3',
+    titleTh: 'เติมช่อง KPI “เวลาจอด” ให้ป้ายรถไฟ และย่อ/ค้นหาขบวนรถบนป้ายสถานีรองรับ 100+ สาย',
+    titleEn: 'Balanced train KPI Dwell tile & scalable search/collapse for 100+ lines on StationCard',
+    notesTh: [
+      'เพิ่มกล่อง KPI “เวลาจอด” (หรือ “ต้น/ปลาย” หากเป็นสถานีต้นทาง/ปลายทาง) ในป้ายสถานีรถไฟสายเดี่ยว เพื่อให้ 3 ช่องสมดุลเต็มพื้นที่',
+      'จำกัดวงกลมสายบนหัวป้ายไว้สูงสุด 6 สาย พร้อมปุ่ม “+N” กดขยาย/ย่อ และทำให้แต่ละวงกลมกดเข้าไปดูสายนั้นได้ทันที',
+      'เพิ่มช่องค้นหา (เลขขบวน / ชื่อสาย / ปลายทาง) และย่อรายการแสดงทีละ 6 แถวแรกพร้อมปุ่ม “ดูทั้งหมด / ย่อเก็บ” กันป้ายสถานีล้นเมื่อมีรถไฟหลายสิบหรือเป็นร้อยขบวน',
+    ],
+    notesEn: [
+      'Added a Dwell / Term. KPI tile on single-line train StationCards so all 3 KPI slots stay balanced',
+      'Capped hero line badges at 6 with a +N expand/collapse pill and made each badge clickable to select that line',
+      'Added a compact search input (train #, line name, destination) and 6-row cap with Show all / Show less toggle for hubs with 100+ lines',
+    ],
+  },
   {
     patch: 'PATCH 44C',
     version: 'v0.44.2',

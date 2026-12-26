@@ -57,6 +57,7 @@ export function StationCard() {
   const modeFilters = useTransitStore((s) => s.modeFilters);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
+  const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const jumpToStation = (targetId: string) => {
     const target = stations[targetId];
     setSelectedStationId(targetId);
@@ -84,6 +85,8 @@ export function StationCard() {
   const [lineFilterMode, setLineFilterMode] = useState<string>('all');
   const [lineFilterId, setLineFilterId] = useState<string>('all');
   const [heroModeTab, setHeroModeTab] = useState<string>('');
+  const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
+  const [showAllLinesExpanded, setShowAllLinesExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     setShowDetails(false);
@@ -91,6 +94,8 @@ export function StationCard() {
     setLineFilterMode('all');
     setLineFilterId('all');
     setHeroModeTab('');
+    setLineSearchQuery('');
+    setShowAllLinesExpanded(false);
   }, [selectedStationId]);
 
   const t = TRANSLATIONS[language];
@@ -380,16 +385,40 @@ export function StationCard() {
         <div className="mp-st-sign-hero is-balanced">
           {hasDistinctHeroMulti ? (
             <div className="mp-st-hero-circles-row">
-              {uniqueHeroLines.map((line) => (
-                <div
+              {(showAllLinesExpanded ? uniqueHeroLines : uniqueHeroLines.slice(0, 6)).map((line) => (
+                <button
                   key={line.id}
-                  className="mp-st-hero-circle is-multi"
+                  type="button"
+                  className="mp-st-hero-circle is-multi is-clickable"
                   style={getLineBadgeStyle(line.color)}
+                  onClick={() => setActiveLineId(line.id)}
                   title={(language === 'th' ? line.nameTh : line.nameEn) || line.code}
                 >
                   {line.routeNumber || line.code || '•'}
-                </div>
+                </button>
               ))}
+              {uniqueHeroLines.length > 6 && (
+                <button
+                  type="button"
+                  className="mp-st-hero-more-pill"
+                  onClick={() => setShowAllLinesExpanded((v) => !v)}
+                  title={
+                    language === 'th'
+                      ? showAllLinesExpanded
+                        ? 'ย่อเก็บสายที่แสดง'
+                        : `ดูทั้งหมด ${uniqueHeroLines.length} สาย/ขบวน`
+                      : showAllLinesExpanded
+                        ? 'Collapse lines'
+                        : `Show all ${uniqueHeroLines.length} lines`
+                  }
+                >
+                  {showAllLinesExpanded
+                    ? language === 'th'
+                      ? 'ย่อ'
+                      : 'Less'
+                    : `+${uniqueHeroLines.length - 6}`}
+                </button>
+              )}
             </div>
           ) : (
             <div
@@ -478,34 +507,56 @@ export function StationCard() {
           const uniqueFilterLines = Array.from(
             new Map(modeFiltered.map((i) => [i.line.id, i.line])).values()
           );
-          const visibleInfos =
+          const q = lineSearchQuery.trim().toLowerCase();
+          const baseVisibleInfos =
             lineFilterId === 'all'
               ? modeFiltered
               : modeFiltered.filter((i) => i.line.id === lineFilterId);
+          const filteredInfos = q
+            ? baseVisibleInfos.filter((i) => {
+                const hay = [
+                  i.line.routeNumber,
+                  i.line.code,
+                  i.line.nameTh,
+                  i.line.nameEn,
+                  i.prevStName,
+                  i.nextStName,
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                  .toLowerCase();
+                return hay.includes(q);
+              })
+            : baseVisibleInfos;
+          const MAX_COLLAPSED = 6;
+          const shouldCap = !showAllLinesExpanded && !q && lineFilterId === 'all' && filteredInfos.length > MAX_COLLAPSED;
+          const visibleInfos = shouldCap ? filteredInfos.slice(0, MAX_COLLAPSED) : filteredInfos;
 
           return (
             <>
               {showFilterBar && (
                 <div className="mp-st-filter-bar">
                   <div className="mp-st-filter-selects">
-                    <select
-                      className="mp-select-input"
-                      value={lineFilterMode}
-                      onChange={(e) => {
-                        setLineFilterMode(e.target.value);
-                        setLineFilterId('all');
-                      }}
-                      aria-label={language === 'th' ? 'กรองตามประเภท' : 'Filter by mode'}
-                    >
-                      <option value="all">
-                        {language === 'th' ? 'ทุกประเภท' : 'All modes'}
-                      </option>
-                      {distinctModes.map((m) => (
-                        <option key={m} value={m}>
-                          {t.modes[m]}
+                    {distinctModes.length >= 2 && (
+                      <select
+                        className="mp-select-input"
+                        value={lineFilterMode}
+                        onChange={(e) => {
+                          setLineFilterMode(e.target.value);
+                          setLineFilterId('all');
+                        }}
+                        aria-label={language === 'th' ? 'กรองตามประเภท' : 'Filter by mode'}
+                      >
+                        <option value="all">
+                          {language === 'th' ? 'ทุกประเภท' : 'All modes'}
                         </option>
-                      ))}
-                    </select>
+                        {distinctModes.map((m) => (
+                          <option key={m} value={m}>
+                            {t.modes[m]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <select
                       className="mp-select-input"
                       value={lineFilterId}
@@ -525,10 +576,21 @@ export function StationCard() {
                       ))}
                     </select>
                   </div>
+                  <input
+                    type="search"
+                    className="mp-input mp-st-line-search"
+                    value={lineSearchQuery}
+                    onChange={(e) => setLineSearchQuery(e.target.value)}
+                    placeholder={
+                      language === 'th'
+                        ? 'ค้นหาเลขขบวน / ชื่อสาย / ปลายทาง…'
+                        : 'Search train #, line, or destination…'
+                    }
+                  />
                   <span className="mp-st-filter-count">
                     {language === 'th'
-                      ? `แสดง ${visibleInfos.length} / ${lineInfos.length} ชั้น/สาย`
-                      : `Showing ${visibleInfos.length} / ${lineInfos.length} decks/lines`}
+                      ? `แสดง ${visibleInfos.length} / ${filteredInfos.length} สาย/ขบวน`
+                      : `Showing ${visibleInfos.length} / ${filteredInfos.length} lines`}
                   </span>
                 </div>
               )}
@@ -620,6 +682,21 @@ export function StationCard() {
                   });
                 })()}
               </div>
+              {filteredInfos.length > MAX_COLLAPSED && !q && lineFilterId === 'all' && (
+                <button
+                  type="button"
+                  className="mp-st-expand-lines-btn"
+                  onClick={() => setShowAllLinesExpanded((v) => !v)}
+                >
+                  {showAllLinesExpanded
+                    ? language === 'th'
+                      ? 'ย่อเก็บรายการ'
+                      : 'Show less'
+                    : language === 'th'
+                      ? `ดูทั้งหมด (${filteredInfos.length} สาย/ขบวน)`
+                      : `Show all (${filteredInfos.length} lines)`}
+                </button>
+              )}
             </>
           );
         })() : (
@@ -665,7 +742,20 @@ export function StationCard() {
             )}
 
             <div className="mp-st-kpi-strip">
-              {singleInfo?.line.mode !== 'train' && (
+              {singleInfo?.line.mode === 'train' ? (
+                <div className="mp-st-kpi-tile">
+                  <span className="mp-st-kpi-label">
+                    {language === 'th' ? 'เวลาจอด' : 'Dwell'}
+                  </span>
+                  <strong className="mp-st-kpi-value">
+                    {singleInfo.isTerminus
+                      ? language === 'th'
+                        ? 'ต้น/ปลาย'
+                        : 'Term.'
+                      : `${Math.max(1, Math.round(station.dwellMinutes ?? 2))} ${language === 'th' ? 'นาที' : 'min'}`}
+                  </strong>
+                </div>
+              ) : (
                 <div className="mp-st-kpi-tile">
                   <span className="mp-st-kpi-label">
                     {language === 'th' ? 'ออกถัดไป' : 'Next'}
