@@ -1617,8 +1617,8 @@ export function TransitMap() {
                   : '';
               const headName = tr.label || '';
               const tripTitle = headName
-                ? `${headName} · ${tr.departTime}–${tr.arriveTime}${delayTag} · ${baseLabel}`
-                : `${tr.departTime}–${tr.arriveTime}${delayTag} · ${baseLabel}`;
+                ? `${headName}${delayTag} · ${baseLabel}`
+                : `${baseLabel}${delayTag}`;
 
               existing.set(key, {
                 lineId: line.id,

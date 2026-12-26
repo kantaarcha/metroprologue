@@ -11,7 +11,6 @@ import { resolveTimetableProfile } from '../constants/timetables';
 import { computeTotalLineTravelMin, formatClockHHMM, parseHHMMToMinutes } from '../utils/clock';
 import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { getLineBadgeStyle } from '../utils/color';
-import { ModeIcon } from './ModeIcon';
 import { VehicleTtsModal } from './VehicleTtsModal';
 import { MarqueeText } from './MarqueeText';
 
@@ -95,10 +94,11 @@ export function VehicleFollowCard() {
   const lineName = (language === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
   const badgeText = line.routeNumber || line.code || '•';
 
-  // Train Sleeper-Cabin LCD Mode (calm, transfer-free: Passed -> Next -> Destination + ETA)
+  // Train Wayfinding Display (metro overhead aesthetic + SRT Next Passing / Next Stop / Terminus + ETA, no transfers)
   if (line.mode === 'train') {
     const title = snapshot.tripLabel || lineName;
     const delay = Math.max(0, Math.round(snapshot.delayMinutes ?? 0));
+    const headerStyle = getLineBadgeStyle(line.color);
 
     const formatRemain = (mins: number) => {
       const m = Math.max(0, Math.round(mins));
@@ -136,21 +136,56 @@ export function VehicleFollowCard() {
     const origArrClock =
       arrMin !== null && delay > 0 ? formatClockHHMM((arrMin + 1440) % 1440) : null;
 
+    const nextPassIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
+    let nextStopStopIdx = nextPassIdx;
+    while (nextStopStopIdx < stopCount - 1 && isSkipped(orderedIds[nextStopStopIdx])) {
+      nextStopStopIdx++;
+    }
+    const nextPassId = orderedIds[nextPassIdx];
+    const nextStopId = orderedIds[nextStopStopIdx];
+    const nextPassIsSkip = isSkipped(nextPassId);
+    const nextPassFrac = dirFracs[nextPassIdx] ?? 1;
+    const nextStopFrac = dirFracs[nextStopStopIdx] ?? 1;
+    const passRemainMin = Math.max(0, Math.round((nextPassFrac - clampedU) * estTotalMin));
+    const stopRemainMin = Math.max(0, Math.round((nextStopFrac - clampedU) * estTotalMin));
+    const passEtaClock = formatClockHHMM((clockMinutes + passRemainMin + 1440) % 1440);
+    const stopEtaClock = formatClockHHMM((clockMinutes + stopRemainMin + 1440) % 1440);
+    const isArrived = clampedU >= 0.98;
+    const nextStopIsTerminus = nextStopStopIdx === stopCount - 1;
+
     return (
       <>
-      <div className="mp-follow-card is-train" role="status" aria-live="polite">
-        <div className="mp-follow-head">
-          <div className="mp-follow-title-wrap">
+      <div
+        className={`mp-follow-card mp-wf-fc is-train ${isArrived ? 'is-at-station' : 'is-moving'}`}
+        role="status"
+        aria-live="polite"
+      >
+        {/* Solid Line-Color Wayfinding Header Bar */}
+        <div
+          className="mp-wf-fc-header"
+          style={{ backgroundColor: headerStyle.backgroundColor, color: headerStyle.color }}
+        >
+          <div className="mp-wf-fc-head-left">
             <span
-              className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-              style={getLineBadgeStyle(line.color)}
+              className={line.routeNumber ? 'mp-wf-fc-num' : 'mp-wf-fc-code'}
+              style={{ borderColor: headerStyle.color }}
             >
               {badgeText}
             </span>
-            <ModeIcon mode="train" size={14} />
-            <strong className="mp-follow-title">{title}</strong>
+            <strong className="mp-wf-fc-line-name">
+              <MarqueeText text={title} />
+            </strong>
+          </div>
+          <div className="mp-wf-fc-head-right">
             <span
               className={`mp-follow-pace-pill ${snapshot.isWaitingBehind ? 'is-waiting' : ''}`}
+              style={{
+                borderColor: 'rgba(255,255,255,0.35)',
+                backgroundColor: snapshot.isWaitingBehind
+                  ? 'rgba(245,158,11,0.28)'
+                  : 'rgba(0,0,0,0.22)',
+                color: headerStyle.color,
+              }}
             >
               {snapshot.isWaitingBehind
                 ? language === 'th'
@@ -162,20 +197,13 @@ export function VehicleFollowCard() {
             </span>
             {delay > 0 && (
               <span className="mp-follow-delay">
-                {language === 'th' ? `ช้า +${delay} นาที` : `DELAY +${delay}m`}
-              </span>
-            )}
-          </div>
-
-          <div className="mp-follow-head-right">
-            {snapshot.departTime && snapshot.arriveTime && (
-              <span className="mp-follow-sched">
-                {snapshot.departTime}–{snapshot.arriveTime}
+                {language === 'th' ? `+${delay} นาที` : `+${delay}m`}
               </span>
             )}
             <button
               type="button"
               className="mp-follow-tts-btn"
+              style={{ color: headerStyle.color }}
               onClick={() => setTtsOpen(true)}
               title={language === 'th' ? 'ดูตารางเทียบเวลา TTS ต้นทาง–ปลายทาง' : 'Open TTS trip timetable'}
             >
@@ -183,7 +211,8 @@ export function VehicleFollowCard() {
             </button>
             <button
               type="button"
-              className="mp-follow-close"
+              className="mp-wf-fc-close"
+              style={{ color: headerStyle.color }}
               onClick={stopFollowing}
               title={language === 'th' ? 'หยุดติดตาม (Esc)' : 'Stop following (Esc)'}
             >
@@ -192,108 +221,106 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Clean flat wayfinding strip: Next Passing | Next Stop | Terminus (all with ETA) */}
-        {(() => {
-          const nextPassIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
-          let nextStopStopIdx = nextPassIdx;
-          while (nextStopStopIdx < stopCount - 1 && isSkipped(orderedIds[nextStopStopIdx])) {
-            nextStopStopIdx++;
-          }
-          const nextPassId = orderedIds[nextPassIdx];
-          const nextStopId = orderedIds[nextStopStopIdx];
-          const nextPassIsSkip = isSkipped(nextPassId);
-          const nextPassFrac = dirFracs[nextPassIdx] ?? 1;
-          const nextStopFrac = dirFracs[nextStopStopIdx] ?? 1;
-          const passRemainMin = Math.max(0, Math.round((nextPassFrac - clampedU) * estTotalMin));
-          const stopRemainMin = Math.max(0, Math.round((nextStopFrac - clampedU) * estTotalMin));
-          const passEtaClock = formatClockHHMM((clockMinutes + passRemainMin + 1440) % 1440);
-          const stopEtaClock = formatClockHHMM((clockMinutes + stopRemainMin + 1440) % 1440);
+        {/* Wayfinding Transit Body: Next Passing ››› Next Stop (both with ETA) */}
+        <div className="mp-wf-fc-transit">
+          <div className="mp-wf-fc-col is-from">
+            <span className="mp-wf-fc-kicker is-muted">
+              {language === 'th' ? 'สถานีต่อไปที่จะผ่าน' : 'NEXT PASSING'}
+            </span>
+            <span
+              className="mp-wf-fc-stop-name"
+              style={nextPassIsSkip ? { opacity: 0.9 } : undefined}
+            >
+              {isArrived ? '—' : renderWrappedName(getStName(nextPassId))}
+            </span>
+            {!isArrived && (
+              <span className="mp-wf-fc-eta">
+                {passEtaClock} · {formatRemain(passRemainMin)}
+              </span>
+            )}
+          </div>
 
-          const metroOnlyTransfers = getLinesStoppingStation(lines, nextStopId).filter(
-            (ol) => ol.id !== line.id && (ol.mode === 'metro' || ol.mode === 'tram')
-          );
-
-          return (
-            <>
-            <div className="mp-follow-train-strip">
-              <div className="mp-follow-passed">
-                <span className="mp-follow-kicker">
-                  {language === 'th' ? 'สถานีต่อไปที่จะผ่าน' : 'NEXT PASSING'}
-                </span>
-                <strong
-                  className="mp-follow-next-name"
-                  style={nextPassIsSkip ? { opacity: 0.85 } : undefined}
-                >
-                  {clampedU >= 0.98 ? '—' : renderWrappedName(getStName(nextPassId))}
-                </strong>
-                {clampedU < 0.98 && (
-                  <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
-                    {passEtaClock} · {formatRemain(passRemainMin)}
-                  </span>
-                )}
-              </div>
-
-              <div className="mp-follow-next">
-                <span className="mp-follow-kicker is-amber">
-                  {clampedU >= 0.98
-                    ? language === 'th'
-                      ? 'ถึงปลายทาง'
-                      : 'ARRIVED'
-                    : language === 'th'
-                      ? 'สถานีต่อไปที่จะจอด'
-                      : 'NEXT STOP'}
-                </span>
-                <strong className="mp-follow-next-name">
-                  {renderWrappedName(getStName(nextStopId))}
-                </strong>
-                {clampedU < 0.98 && (
-                  <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
-                    {stopEtaClock} · {formatRemain(stopRemainMin)}
-                  </span>
-                )}
-              </div>
-
-              <div className="mp-follow-dest">
-                <span className="mp-follow-kicker">
-                  {language === 'th' ? 'ปลายทาง' : 'TERMINUS'}
-                </span>
-                <strong className="mp-follow-dest-name">
-                  {renderWrappedName(getStName(destId))}
-                </strong>
-                <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
-                  {destEtaClock}
-                  {origArrClock && (
-                    <span style={{ opacity: 0.58, marginLeft: 4 }}>
-                      ({origArrClock})
-                    </span>
-                  )}
-                  {clampedU < 0.98 ? ` · ${formatRemain(destRemainMin)}` : ''}
-                </span>
+          {/* High-contrast Signal-Amber Animated Wayfinding Track */}
+          <div className="mp-wf-fc-track-anim" aria-hidden="true">
+            <span className="mp-wf-fc-node is-done" />
+            <div className="mp-wf-fc-rail">
+              <div className="mp-wf-fc-chevron-stream">
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
             </div>
-            {metroOnlyTransfers.length > 0 && (
-              <div className="mp-follow-metro-xfer">
-                <span>{language === 'th' ? 'เชื่อมต่อรถไฟฟ้า' : 'Metro transfer'}</span>
-                {metroOnlyTransfers.map((ol) => (
-                  <span
-                    key={ol.id}
-                    className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-                    style={getLineBadgeStyle(ol.color)}
-                    title={(language === 'th' ? ol.nameTh : ol.nameEn) || ol.code}
-                  >
-                    {ol.routeNumber || ol.code || '•'}
-                  </span>
-                ))}
-              </div>
-            )}
-            </>
-          );
-        })()}
+            <span className="mp-wf-fc-node is-target" />
+          </div>
 
-        <div className="mp-follow-progress-track">
+          <div className="mp-wf-fc-col is-to">
+            <span className="mp-wf-fc-kicker is-signal">
+              {isArrived
+                ? language === 'th'
+                  ? 'ถึงปลายทาง'
+                  : 'ARRIVED'
+                : nextStopIsTerminus
+                  ? language === 'th'
+                    ? 'สถานีปลายทาง'
+                    : 'TERMINUS'
+                  : language === 'th'
+                    ? 'สถานีต่อไปที่จะจอด'
+                    : 'NEXT STOP'}
+            </span>
+            <strong className="mp-wf-fc-stop-name is-next">
+              {renderWrappedName(getStName(nextStopId))}
+            </strong>
+            {!isArrived && (
+              <span className="mp-wf-fc-eta is-next">
+                {language === 'th' ? 'ถึง' : 'ETA'} {stopEtaClock} · {formatRemain(stopRemainMin)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Clean Terminus Footer Bar (no metro transfers for train) */}
+        <div
+          className="mp-wf-fc-next-preview"
+          style={{
+            justifyContent: 'space-between',
+            padding: '7px 14px',
+            marginTop: 0,
+            borderTop: '1px solid rgba(148,163,184,0.16)',
+            backgroundColor: 'rgba(2,6,23,0.38)',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            <span className="mp-wf-fc-amber-arrow">›</span>
+            <span style={{ opacity: 0.72 }}>
+              {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+            </span>
+            <strong style={{ color: '#f8fafc' }}>
+              {renderWrappedName(getStName(destId))}
+            </strong>
+          </span>
+          <span className="mp-wf-fc-eta" style={{ flexShrink: 0 }}>
+            {destEtaClock}
+            {origArrClock && (
+              <span style={{ opacity: 0.58, marginLeft: 4 }}>({origArrClock})</span>
+            )}
+            {!isArrived ? ` · ${formatRemain(destRemainMin)}` : ''}
+          </span>
+        </div>
+
+        {/* Bottom Hairline Route Progress */}
+        <div className="mp-wf-fc-progress">
           <div
-            className="mp-follow-progress-fill"
-            style={{ width: `${Math.round(clampedU * 100)}%`, backgroundColor: line.color }}
+            className="mp-wf-fc-progress-bar"
+            style={{ width: `${Math.round(clampedU * 100)}%` }}
           />
         </div>
       </div>

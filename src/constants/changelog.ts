@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.46.0';
-export const CURRENT_PATCH = 'PATCH 46A';
+export const APP_VERSION = 'v0.46.1';
+export const CURRENT_PATCH = 'PATCH 46B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 46B',
+    version: 'v0.46.1',
+    titleTh: 'แก้แถวผ่านไม่จอดมืดลงใน TTS ขบวนรถ, ย่อป้ายรถไฟบนแผนที่ และปรับ FollowCard รถไฟสไตล์ป้ายรถไฟฟ้า',
+    titleEn: 'Dimmed passed pass-through TTS rows, shortened train map label & rebuilt train FollowCard in metro wayfinding style',
+    notesTh: [
+      'แก้บัคใน VehicleTtsModal โดยแยกแฟล็ก isPassed ออกจาก statusKind เพื่อให้แถวสถานีที่ผ่าน (สีขาว) drop มืดลงทันทีเมื่อรถไฟวิ่งผ่านแล้ว',
+      'ตัดช่วงเวลาออกจากป้าย following ของรถไฟบนแผนที่ (TransitMap) เพื่อไม่ให้ป้ายยาวและรกสายตา',
+      'รื้อ FollowCard ของรถไฟให้ใช้สไตล์ป้าย wayfinding รถไฟฟ้า (แถบสีสาย, ลูกศร amber วิ่ง) แต่ยังแสดงข้อมูล รฟท. ครบทั้งสถานีต่อไปที่จะผ่าน + ETA, สถานีต่อไปที่จะจอด + ETA, ปลายทาง + ETA และไม่แสดงป้ายเชื่อมต่อรถไฟฟ้า',
+    ],
+    notesEn: [
+      'Decoupled isPassed from statusKind in VehicleTtsModal so passed white pass-through rows dim immediately once passed',
+      'Removed the departure–arrival time range from floating train map labels in TransitMap to keep labels concise',
+      'Rebuilt train VehicleFollowCard with the metro wayfinding aesthetic (solid line-color header, animated signal-amber chevrons) while retaining Next Passing + ETA, Next Stop + ETA, Terminus + ETA, and no metro transfer strip',
+    ],
+  },
   {
     patch: 'PATCH 46A',
     version: 'v0.46.0',

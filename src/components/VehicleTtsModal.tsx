@@ -364,6 +364,10 @@ export function VehicleTtsModal({
       statusKind = 'ontime';
     }
 
+    const isPassed =
+      !previewMode &&
+      (idx < passedIdx || (idx === passedIdx && atIdx !== idx && clampedU > dirFracs[idx] + 0.012));
+
     return {
       key: `${sid}-${idx}`,
       sid,
@@ -371,6 +375,7 @@ export function VehicleTtsModal({
       code: st ? getStationCodeForLine(st, line.id) : '',
       name: getStName(sid),
       isPass,
+      isPassed,
       isOrigin: idx === 0,
       isDest: idx === orderedIds.length - 1,
       isCurrent: !previewMode && (atIdx === idx || idx === nextStopIdx),
@@ -598,7 +603,7 @@ export function VehicleTtsModal({
               <div
                 key={r.key}
                 className={`mp-vtts-row ${r.isPass ? 'is-pass' : ''} ${
-                  r.statusKind === 'departed' ? 'is-departed' : ''
+                  r.isPassed || r.statusKind === 'departed' ? 'is-departed' : ''
                 } ${r.isCurrent ? 'is-current' : ''}`}
               >
                 <div className="mp-tts-cell is-center" style={{ color: '#94a3b8', fontSize: 11.5 }}>
