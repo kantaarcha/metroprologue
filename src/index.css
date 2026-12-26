@@ -8342,3 +8342,112 @@ button.mp-wf-pill:hover {
   }
 }
 
+/* =====================================================================
+   PATCH 41B — Line Branches, Extensions & Split Sections
+   ===================================================================== */
+.mp-line-item.is-branch {
+  position: relative;
+  margin-left: 16px;
+  padding-left: 10px;
+  border-left: 2.5px solid var(--branch-color, var(--border));
+}
+
+.mp-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mp-branch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+}
+
+.mp-branch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mp-branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mp-branch-chip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.mp-branch-chip-btn:hover {
+  background: var(--bg-hover);
+}
+
+.mp-branch-chip-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.mp-branch-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.mp-st-branch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-solid);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mp-st-branch-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+

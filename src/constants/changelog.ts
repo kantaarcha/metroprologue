@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.41.0';
-export const CURRENT_PATCH = 'PATCH 41A';
+export const APP_VERSION = 'v0.41.1';
+export const CURRENT_PATCH = 'PATCH 41B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 41B',
+    version: 'v0.41.1',
+    titleTh: 'รองรับการแตกสาขา / ส่วนต่อขยาย (Branch) และแยกช่วงสาย (Split เช่น สายสีเทาเหนือ–ใต้)',
+    titleEn: 'Line branching, extensions (e.g. Pink / Light Red) & split sections (e.g. Grey North/South)',
+    notesTh: [
+      'เพิ่มโครงสร้าง parentLineId / branchLabel / branchFromStationId บน TransitLine เพื่อให้แต่ละสาขาวิ่งรถ คำนวณเวลา LED/TTS และแสดงแผนผังยาวได้สมบูรณ์ไม่ชนกัน',
+      'เพิ่มปุ่ม “+ แตกสาขา / แยกช่วงสาย” ในแท็บขวา (RouteInspector) เลือกได้ทั้งแตกออกจากสถานีที่ระบุ (ส่วนต่อขยาย) หรือแยกอิสระ (เช่น สายสีเทา สายเหนือ/สายใต้)',
+      'เพิ่มปุ่ม “แตกสาขาจากสถานีนี้” ในการ์ดสถานี (StationCard) คลิกเดียวสร้างส่วนต่อขยายเริ่มจากสถานีนั้นพร้อมวาดต่อได้ทันที',
+      'แท็บซ้าย (LineSidebar) จัดกลุ่มสาขาย่อยซ้อนใต้สายหลักพร้อมเส้นเชื่อมและป้ายชื่อสาขาดูเป็นระเบียบ',
+    ],
+    notesEn: [
+      'Added parentLineId, branchLabel, and branchFromStationId fields on TransitLine so extensions and split lines keep full live vehicles, LED/TTS, and strip map support',
+      'Added Branch / Split creator inside RouteInspector (fork from any station or create an independent split section like Grey Line North/South)',
+      'Added quick Branch from Station button inside StationCard to immediately draw an extension starting from that station',
+      'Grouped child branch lines indented underneath their parent line in LineSidebar with subtle connector lines and branch pills',
+    ],
+  },
   {
     patch: 'PATCH 41A',
     version: 'v0.41.0',

@@ -155,6 +155,12 @@ export interface TransitLine {
   skippedStationIds?: string[];
   /** True when this line operates as a continuous loop / circle / figure-6 service (PATCH 26A) */
   isLoop?: boolean;
+  /** Optional parent line ID for branches, extensions, or split sections (PATCH 41B) */
+  parentLineId?: string;
+  /** Optional short branch/split label (e.g. "เมืองทองธานี", "สายเหนือ", "สายใต้") */
+  branchLabel?: string;
+  /** Optional junction station ID on the parent line where this branch forks off */
+  branchFromStationId?: string;
   segments: RouteSegment[];
   visible: boolean;
 }

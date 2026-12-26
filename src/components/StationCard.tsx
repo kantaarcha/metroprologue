@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Flag,
+  GitBranch,
   Link2,
   Monitor,
   Trash2,
@@ -70,6 +71,7 @@ export function StationCard() {
   const removeTransferLink = useTransitStore((s) => s.removeTransferLink);
   const attachLineToStation = useTransitStore((s) => s.attachLineToStation);
   const detachLineFromStation = useTransitStore((s) => s.detachLineFromStation);
+  const createBranchLine = useTransitStore((s) => s.createBranchLine);
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkChoice, setLinkChoice] = useState<TransferChoice>('separate-diff-name');
@@ -1079,6 +1081,35 @@ export function StationCard() {
                     />
                   )}
                   <span>{line.routeNumber || line.code || line.nameTh.slice(0, 6)}</span>
+                  <button
+                    type="button"
+                    className="mp-chip-unlink-btn"
+                    style={{ marginLeft: 2 }}
+                    title={
+                      language === 'th'
+                        ? `แตกสาขา / ส่วนต่อขยายของสาย ${line.nameTh} จากสถานีนี้`
+                        : `Create branch / extension of ${line.nameEn} from this station`
+                    }
+                    onClick={() => {
+                      const promptText =
+                        language === 'th'
+                          ? `ตั้งชื่อสาขา / ส่วนต่อขยายของ "${line.nameTh}" จากสถานี "${station.nameTh}"`
+                          : `Branch / extension name for "${line.nameEn}" from "${station.nameEn}"`;
+                      const label = window.prompt(
+                        promptText,
+                        language === 'th' ? 'ส่วนต่อขยาย' : 'Extension'
+                      );
+                      if (label === null) return;
+                      createBranchLine(
+                        line.id,
+                        label.trim() || (language === 'th' ? 'ส่วนต่อขยาย' : 'Extension'),
+                        station.id
+                      );
+                      setShowDetails(false);
+                    }}
+                  >
+                    <GitBranch size={10} />
+                  </button>
                   <button
                     type="button"
                     className="mp-chip-unlink-btn"

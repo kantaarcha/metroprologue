@@ -172,12 +172,27 @@ interface TransitState {
 
   // Line Actions
   createLine: (input: CreateLineInput) => string;
+  createBranchLine: (
+    parentLineId: string,
+    branchLabel: string,
+    forkStationId?: string
+  ) => string | null;
   updateLine: (
     lineId: string,
     patch: Partial<
       Pick<
         TransitLine,
-        'code' | 'routeNumber' | 'nameTh' | 'nameEn' | 'mode' | 'system' | 'customTrips' | 'skippedStationIds'
+        | 'code'
+        | 'routeNumber'
+        | 'nameTh'
+        | 'nameEn'
+        | 'mode'
+        | 'system'
+        | 'customTrips'
+        | 'skippedStationIds'
+        | 'parentLineId'
+        | 'branchLabel'
+        | 'branchFromStationId'
       >
     >
   ) => void;
@@ -922,6 +937,58 @@ export const useTransitStore = create<TransitState>()(
         return id;
       },
 
+      createBranchLine: (parentLineId, branchLabel, forkStationId) => {
+        const state = get();
+        const parent = state.lines[parentLineId];
+        if (!parent) return null;
+        // Flatten nesting so branches always attach to the root main line
+        const rootParentId = parent.parentLineId && state.lines[parent.parentLineId]
+          ? parent.parentLineId
+          : parent.id;
+        const rootParent = state.lines[rootParentId] ?? parent;
+        const label = branchLabel.trim() || 'Branch';
+        const id = createId('line');
+        const forkSt = forkStationId ? state.stations[forkStationId] : undefined;
+        const seedSegments: RouteSegment[] = forkSt
+          ? [
+              {
+                id: createId('seg'),
+                fromStationId: forkSt.id,
+                toStationId: forkSt.id,
+                waypoints: [],
+                grade: forkSt.grade ?? state.defaultGrade,
+              },
+            ]
+          : [];
+        const newLine: TransitLine = {
+          id,
+          code: rootParent.code,
+          routeNumber: rootParent.routeNumber,
+          nameTh: `${rootParent.nameTh} (${label})`,
+          nameEn: `${rootParent.nameEn} (${label})`,
+          mode: rootParent.mode,
+          system: rootParent.system,
+          color: rootParent.color,
+          flagColor: rootParent.flagColor,
+          vehicleCount: rootParent.vehicleCount ?? 2,
+          lineStyle: rootParent.lineStyle ?? 'polyline',
+          parentLineId: rootParentId,
+          branchLabel: label,
+          branchFromStationId: forkSt?.id,
+          segments: seedSegments,
+          visible: true,
+        };
+        set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
+          lines: { ...s.lines, [id]: newLine },
+          activeLineId: id,
+          toolMode: 'draw',
+        }));
+        if (state.soundEnabled) sfx.placeStation();
+        return id;
+      },
+
       updateLine: (lineId, patch) => {
         set((s) => {
           const line = s.lines[lineId];
@@ -946,8 +1013,14 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           if (!s.lines[lineId]) return s;
           if (s.soundEnabled) sfx.delete();
-          const nextLines = { ...s.lines };
-          delete nextLines[lineId];
+          const nextLines: Record<string, TransitLine> = {};
+          Object.entries(s.lines).forEach(([id, l]) => {
+            if (id === lineId) return;
+            nextLines[id] =
+              l.parentLineId === lineId
+                ? { ...l, parentLineId: undefined, branchFromStationId: undefined }
+                : l;
+          });
 
           const usedStationIds = new Set<string>();
           Object.values(nextLines).forEach((line) => {

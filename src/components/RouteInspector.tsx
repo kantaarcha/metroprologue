@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Download,
   Flag,
+  GitBranch,
   Layers,
   Maximize2,
   Navigation,
@@ -81,6 +82,7 @@ export function RouteInspector() {
   const updateStationsGrade = useTransitStore((s) => s.updateStationsGrade);
   const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
   const updateStation = useTransitStore((s) => s.updateStation);
+  const createBranchLine = useTransitStore((s) => s.createBranchLine);
 
   const [rangeFromId, setRangeFromId] = useState('');
   const [rangeToId, setRangeToId] = useState('');
@@ -95,6 +97,9 @@ export function RouteInspector() {
   const [copyToStId, setCopyToStId] = useState('');
   const [stopPatternOpen, setStopPatternOpen] = useState(false);
   const [stripModalOpen, setStripModalOpen] = useState(false);
+  const [branchFormOpen, setBranchFormOpen] = useState(false);
+  const [branchLabelInput, setBranchLabelInput] = useState('');
+  const [branchForkId, setBranchForkId] = useState('');
 
   const activeLineForEffect = activeLineId ? lines[activeLineId] : undefined;
   const activeStationIdsKey = activeLineForEffect
@@ -603,6 +608,168 @@ export function RouteInspector() {
             </div>
 
             {renderActiveLineAnalytics(activeLine)}
+
+            {/* PATCH 41B: Line Branches, Extensions & Split Sections */}
+            {(() => {
+              const parentLine = activeLine.parentLineId
+                ? lines[activeLine.parentLineId]
+                : undefined;
+              const childBranches = lineList.filter(
+                (l) => l.parentLineId === activeLine.id
+              );
+              const lineStIds = Array.from(new Set(getLineStationIds(activeLine))).filter(
+                (sid) => Boolean(stations[sid])
+              );
+              const forkOptions = lineStIds.map((sid) => {
+                const st = stations[sid];
+                const nm =
+                  (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.code || sid;
+                return { id: sid, label: nm };
+              });
+              const effForkId = forkOptions.some((o) => o.id === branchForkId)
+                ? branchForkId
+                : '';
+
+              return (
+                <div className="mp-branch-card">
+                  <div className="mp-branch-head">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <GitBranch size={13} />
+                      <span>
+                        {language === 'th'
+                          ? 'สาขา / ส่วนต่อขยาย / แยกช่วงสาย'
+                          : 'Branches & Split Sections'}
+                      </span>
+                    </span>
+                    {!parentLine && (
+                      <button
+                        type="button"
+                        className="mp-st-branch-btn"
+                        onClick={() => setBranchFormOpen((v) => !v)}
+                      >
+                        {branchFormOpen
+                          ? language === 'th'
+                            ? 'ยกเลิก'
+                            : 'Cancel'
+                          : language === 'th'
+                            ? '+ เพิ่มสาขา'
+                            : '+ Add branch'}
+                      </button>
+                    )}
+                  </div>
+
+                  {parentLine && (
+                    <>
+                      <button
+                        type="button"
+                        className="mp-branch-chip-btn"
+                        onClick={() => setActiveLineId(parentLine.id)}
+                      >
+                        <span>
+                          ← {language === 'th' ? 'กลับไปสายหลัก' : 'Main line'}:{' '}
+                          {language === 'th' ? parentLine.nameTh : parentLine.nameEn}
+                        </span>
+                      </button>
+                      <label className="mp-field">
+                        <span>{language === 'th' ? 'ชื่อสาขา / ช่วง' : 'Branch label'}</span>
+                        <input
+                          type="text"
+                          className="mp-input"
+                          value={activeLine.branchLabel ?? ''}
+                          placeholder={language === 'th' ? 'เช่น เมืองทองธานี / สายเหนือ / สายใต้' : 'e.g. Extension / North'}
+                          onChange={(e) =>
+                            updateLine(activeLine.id, { branchLabel: e.target.value })
+                          }
+                        />
+                      </label>
+                    </>
+                  )}
+
+                  {!parentLine && childBranches.length > 0 && (
+                    <div className="mp-branch-list">
+                      {childBranches.map((br) => {
+                        const forkSt = br.branchFromStationId
+                          ? stations[br.branchFromStationId]
+                          : undefined;
+                        return (
+                          <button
+                            key={br.id}
+                            type="button"
+                            className="mp-branch-chip-btn"
+                            onClick={() => setActiveLineId(br.id)}
+                          >
+                            <span>{br.branchLabel || (language === 'th' ? br.nameTh : br.nameEn)}</span>
+                            <span className="mp-branch-chip-sub">
+                              {forkSt
+                                ? `${language === 'th' ? 'แยกจาก' : 'from'} ${
+                                    (language === 'th' ? forkSt.nameTh : forkSt.nameEn) || forkSt.code
+                                  }`
+                                : language === 'th'
+                                  ? 'ช่วงแยกอิสระ'
+                                  : 'Split section'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!parentLine && branchFormOpen && (
+                    <div className="mp-branch-form">
+                      <label className="mp-field">
+                        <span>{language === 'th' ? 'ชื่อสาขา / ช่วงแยก' : 'Branch / Split name'}</span>
+                        <input
+                          type="text"
+                          className="mp-input"
+                          value={branchLabelInput}
+                          onChange={(e) => setBranchLabelInput(e.target.value)}
+                          placeholder={
+                            language === 'th'
+                              ? 'เช่น เมืองทองธานี / สายเหนือ / สายใต้'
+                              : 'e.g. Muang Thong / North / South'
+                          }
+                        />
+                      </label>
+                      <label className="mp-field">
+                        <span>{language === 'th' ? 'จุดแยกออกจากสายหลัก' : 'Fork from station'}</span>
+                        <select
+                          className="mp-select-input"
+                          value={effForkId}
+                          onChange={(e) => setBranchForkId(e.target.value)}
+                        >
+                          <option value="">
+                            {language === 'th'
+                              ? 'แยกอิสระ (เช่น สายสีเทา สายเหนือ / ใต้)'
+                              : 'Independent split (e.g. North / South)'}
+                          </option>
+                          {forkOptions.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {language === 'th' ? `แยกจาก: ${opt.label}` : `Fork: ${opt.label}`}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="mp-btn-primary"
+                        style={{ height: 32, fontSize: 12 }}
+                        onClick={() => {
+                          const lbl =
+                            branchLabelInput.trim() ||
+                            (language === 'th' ? 'สาขาใหม่' : 'Branch');
+                          createBranchLine(activeLine.id, lbl, effForkId || undefined);
+                          setBranchLabelInput('');
+                          setBranchForkId('');
+                          setBranchFormOpen(false);
+                        }}
+                      >
+                        {language === 'th' ? 'สร้างสาขาและเริ่มวาด' : 'Create branch & draw'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="mp-line-action-pair">
               <button

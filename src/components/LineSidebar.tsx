@@ -385,11 +385,32 @@ export function LineSidebar() {
 
                     {!isCollapsed && (
                       <div className="mp-cat-items">
-                        {grp.items.map((line) => {
+                        {(() => {
+                          const byId = new Map(grp.items.map((l) => [l.id, l]));
+                          const ordered: typeof grp.items = [];
+                          const used = new Set<string>();
+                          grp.items.forEach((l) => {
+                            if (used.has(l.id)) return;
+                            if (l.parentLineId && byId.has(l.parentLineId)) return;
+                            ordered.push(l);
+                            used.add(l.id);
+                            grp.items.forEach((c) => {
+                              if (!used.has(c.id) && c.parentLineId === l.id) {
+                                ordered.push(c);
+                                used.add(c.id);
+                              }
+                            });
+                          });
+                          grp.items.forEach((l) => {
+                            if (!used.has(l.id)) ordered.push(l);
+                          });
+                          return ordered;
+                        })().map((line) => {
                           const isActive = line.id === activeLineId;
                           const isDragging = draggedLineId === line.id;
                           const isDragOver =
                             dragOverLineId === line.id && draggedLineId !== line.id;
+                          const isBranch = Boolean(line.parentLineId && lines[line.parentLineId]);
                           const skippedSet = new Set(line.skippedStationIds ?? []);
                           const stCount = new Set(
                             getLineStationIds(line).filter((id) => !skippedSet.has(id))
@@ -434,7 +455,12 @@ export function LineSidebar() {
                                 setDragOverLineId(null);
                                 setDragOverGroupKey(null);
                               }}
-                              className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''} ${line.code ? 'has-code' : ''}`}
+                              className={`mp-line-item ${isActive ? 'is-active' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''} ${isBranch ? 'is-branch' : ''} ${line.code ? 'has-code' : ''}`}
+                              style={
+                                isBranch
+                                  ? ({ '--branch-color': line.color } as React.CSSProperties)
+                                  : undefined
+                              }
                               onClick={() => {
                                 setActiveLineId(isActive ? null : line.id);
                                 setToolMode('draw');
@@ -478,6 +504,11 @@ export function LineSidebar() {
                                       language === 'th' ? line.nameTh : line.nameEn
                                     }
                                   />
+                                  {isBranch && line.branchLabel && (
+                                    <span className="mp-branch-pill">
+                                      {line.branchLabel}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="mp-line-meta">
                                   <ModeIcon mode={line.mode} size={12} />
