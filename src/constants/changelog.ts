@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.47.0';
-export const CURRENT_PATCH = 'PATCH 47A';
+export const APP_VERSION = 'v0.47.1';
+export const CURRENT_PATCH = 'PATCH 47B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47B',
+    version: 'v0.47.1',
+    titleTh: 'แยกขาเข้า–ขาออกใน TTS ใหญ่ และ LED ให้ตรงจริง (ต้น/ปลายใส่ - ไม่โชว์ทั้งคู่) และเพิ่มป้ายชื่อสถานีเด่นบน FollowCard รถไฟ',
+    titleEn: 'Strict Arrivals/Departures separation in TTS & LED boards + prominent train station signboard on FollowCard',
+    notesTh: [
+      'LED ขาออกแสดงเฉพาะขบวนที่ออกจากสถานีนี้ (ซ่อนขบวนที่สิ้นสุดปลายทางที่นี่) และขาเข้าแสดงเฉพาะขบวนที่เข้ามาจากสถานีก่อนหน้า (ซ่อนขบวนที่เริ่มต้นต้นทางที่นี่)',
+      'TTS ใหญ่แก้บัคที่ทุกขบวนไปรวมอยู่ในขาออก: สถานีต้นทางใส่เวลาถึงเป็น "-" และแสดงเฉพาะแท็บขาออก, สถานีปลายทางใส่เวลาออกเป็น "-" และแสดงเฉพาะแท็บขาเข้า',
+      'FollowCard ของรถไฟแสดงป้ายชื่อสถานีเด่น ๆ (พร้อมรหัสสถานีและไฟสถานะ) แบบเดียวกับรถไฟฟ้าเมื่อเข้า/จอดที่สถานี',
+    ],
+    notesEn: [
+      'LED Departures now show only trains departing this station (hiding terminating trains) and Arrivals show only trains arriving from a previous station (hiding originating trains)',
+      'Fixed TTS board grouping so origin stops show "-" for arrival (Departures only) and terminus stops show "-" for departure (Arrivals only)',
+      'Added the prominent metro-style station signboard view (.mp-wf-fc-station) to train VehicleFollowCard when arriving/dwelling at a stopping station',
+    ],
+  },
   {
     patch: 'PATCH 47A',
     version: 'v0.47.0',

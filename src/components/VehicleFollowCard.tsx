@@ -136,6 +136,20 @@ export function VehicleFollowCard() {
     const origArrClock =
       arrMin !== null && delay > 0 ? formatClockHHMM((arrMin + 1440) % 1440) : null;
 
+    let atStationIdx = -1;
+    for (let i = 0; i < dirFracs.length; i++) {
+      if (Math.abs(clampedU - dirFracs[i]) <= 0.012) {
+        atStationIdx = i;
+        break;
+      }
+    }
+    const atStationId = atStationIdx >= 0 ? orderedIds[atStationIdx] : undefined;
+    const atStationObj = atStationId ? stations[atStationId] : undefined;
+    const atStationName = getStName(atStationId);
+    const isAtStation = Boolean(atStationId && !isSkipped(atStationId));
+    const isOriginStation = isAtStation && atStationIdx === 0;
+    const isTerminusStation = isAtStation && atStationIdx === stopCount - 1;
+
     const prevIdx = Math.max(0, Math.min(passedCount, Math.max(0, stopCount - 1)));
     const prevStationId = orderedIds[prevIdx];
     const nextPassIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
@@ -152,13 +166,13 @@ export function VehicleFollowCard() {
     const stopRemainMin = Math.max(0, Math.round((nextStopFrac - clampedU) * estTotalMin));
     const passEtaClock = formatClockHHMM((clockMinutes + passRemainMin + 1440) % 1440);
     const stopEtaClock = formatClockHHMM((clockMinutes + stopRemainMin + 1440) % 1440);
-    const isArrived = clampedU >= 0.98;
+    const isArrived = clampedU >= 0.98 || isTerminusStation;
     const nextStopIsTerminus = nextStopStopIdx === stopCount - 1;
 
     return (
       <>
       <div
-        className={`mp-follow-card mp-wf-fc is-train ${isArrived ? 'is-at-station' : 'is-moving'}`}
+        className={`mp-follow-card mp-wf-fc is-train ${isAtStation ? 'is-at-station' : 'is-moving'}`}
         role="status"
         aria-live="polite"
       >
@@ -223,69 +237,121 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Wayfinding Transit Body: Previous Station ››› Next Stop (with ETA) */}
-        <div className="mp-wf-fc-transit">
-          <div className="mp-wf-fc-col is-from">
-            <span className="mp-wf-fc-kicker is-muted">
-              {prevIdx === 0
-                ? language === 'th'
-                  ? 'ต้นทาง'
-                  : 'ORIGIN'
-                : language === 'th'
-                  ? 'สถานีก่อนหน้า'
-                  : 'PREVIOUS'}
-            </span>
-            <span className="mp-wf-fc-stop-name">
-              {renderWrappedName(getStName(prevStationId))}
-            </span>
-          </div>
-
-          {/* High-contrast Signal-Amber Animated Wayfinding Track */}
-          <div className="mp-wf-fc-track-anim" aria-hidden="true">
-            <span className="mp-wf-fc-node is-done" />
-            <div className="mp-wf-fc-rail">
-              <div className="mp-wf-fc-chevron-stream">
-                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
-                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
-                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
-                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
-                  <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-            </div>
-            <span className="mp-wf-fc-node is-target" />
-          </div>
-
-          <div className="mp-wf-fc-col is-to">
-            <span className="mp-wf-fc-kicker is-signal">
-              {isArrived
-                ? language === 'th'
-                  ? 'ถึงปลายทาง'
-                  : 'ARRIVED'
-                : nextStopIsTerminus
+        {/* Main Wayfinding Body: Prominent Station Signboard when stopped at station, else Transit arrow strip */}
+        {isAtStation ? (
+          <div className="mp-wf-fc-station">
+            <div className="mp-wf-fc-status-row">
+              <span className="mp-wf-fc-live-dot" aria-hidden="true" />
+              <span
+                className={`mp-wf-fc-kicker ${isOriginStation || isTerminusStation ? 'is-terminus' : ''}`}
+              >
+                {isOriginStation
                   ? language === 'th'
-                    ? 'สถานีปลายทาง'
-                    : 'TERMINUS'
-                  : language === 'th'
-                    ? 'สถานีต่อไปที่จะจอด'
-                    : 'NEXT STOP'}
-            </span>
-            <strong className="mp-wf-fc-stop-name is-next">
-              {renderWrappedName(getStName(nextStopId))}
-            </strong>
-            {!isArrived && (
-              <span className="mp-wf-fc-eta is-next">
-                {language === 'th' ? 'ถึง' : 'ETA'} {stopEtaClock} · {formatRemain(stopRemainMin)}
+                    ? 'สถานีต้นทาง'
+                    : 'ORIGIN STATION'
+                  : isTerminusStation
+                    ? language === 'th'
+                      ? 'สถานีปลายทาง'
+                      : 'TERMINUS STATION'
+                    : language === 'th'
+                      ? 'ขณะนี้อยู่ที่สถานี'
+                      : 'THIS STATION'}
               </span>
+            </div>
+            <div className="mp-wf-fc-station-main">
+              {atStationObj && getStationCodeForLine(atStationObj, line.id) && (
+                <span
+                  className="mp-wf-fc-st-code"
+                  style={{ backgroundColor: headerStyle.backgroundColor, color: headerStyle.color }}
+                >
+                  {getStationCodeForLine(atStationObj, line.id)}
+                </span>
+              )}
+              <strong className="mp-wf-fc-st-name">{renderWrappedName(atStationName)}</strong>
+            </div>
+            {atStationIdx < stopCount - 1 && (
+              <div className="mp-wf-fc-next-preview">
+                <span className="mp-wf-fc-amber-arrow">›</span>
+                <span>
+                  {nextStopIsTerminus
+                    ? language === 'th'
+                      ? 'ปลายทาง'
+                      : 'Terminus'
+                    : language === 'th'
+                      ? 'สถานีต่อไปที่จะจอด'
+                      : 'Next stop'}
+                  : <strong>{renderWrappedName(getStName(nextStopId))}</strong>
+                </span>
+                <span className="mp-wf-fc-eta">
+                  ({stopEtaClock} · {formatRemain(stopRemainMin)})
+                </span>
+              </div>
             )}
           </div>
-        </div>
+        ) : (
+          <div className="mp-wf-fc-transit">
+            <div className="mp-wf-fc-col is-from">
+              <span className="mp-wf-fc-kicker is-muted">
+                {prevIdx === 0
+                  ? language === 'th'
+                    ? 'ต้นทาง'
+                    : 'ORIGIN'
+                  : language === 'th'
+                    ? 'สถานีก่อนหน้า'
+                    : 'PREVIOUS'}
+              </span>
+              <span className="mp-wf-fc-stop-name">
+                {renderWrappedName(getStName(prevStationId))}
+              </span>
+            </div>
+
+            {/* High-contrast Signal-Amber Animated Wayfinding Track */}
+            <div className="mp-wf-fc-track-anim" aria-hidden="true">
+              <span className="mp-wf-fc-node is-done" />
+              <div className="mp-wf-fc-rail">
+                <div className="mp-wf-fc-chevron-stream">
+                  <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                    <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                    <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                    <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <svg viewBox="0 0 12 18" className="mp-wf-fc-chev">
+                    <path d="M2 2L9 9L2 16" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </div>
+              <span className="mp-wf-fc-node is-target" />
+            </div>
+
+            <div className="mp-wf-fc-col is-to">
+              <span className="mp-wf-fc-kicker is-signal">
+                {isArrived
+                  ? language === 'th'
+                    ? 'ถึงปลายทาง'
+                    : 'ARRIVED'
+                  : nextStopIsTerminus
+                    ? language === 'th'
+                      ? 'สถานีปลายทาง'
+                      : 'TERMINUS'
+                    : language === 'th'
+                      ? 'สถานีต่อไปที่จะจอด'
+                      : 'NEXT STOP'}
+              </span>
+              <strong className="mp-wf-fc-stop-name is-next">
+                {renderWrappedName(getStName(nextStopId))}
+              </strong>
+              {!isArrived && (
+                <span className="mp-wf-fc-eta is-next">
+                  {language === 'th' ? 'ถึง' : 'ETA'} {stopEtaClock} · {formatRemain(stopRemainMin)}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Clean Split Footer: Bottom-Left = Next Passing | Bottom-Right = Terminus (no metro transfers) */}
         <div

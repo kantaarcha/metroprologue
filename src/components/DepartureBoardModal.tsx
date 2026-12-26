@@ -82,6 +82,8 @@ interface TtsRow {
   } | null;
   isDelayed: boolean;
   isPassThrough: boolean;
+  isOriginHere?: boolean;
+  isTerminusHere?: boolean;
   platform: string;
   statusText: string;
   statusKind: BoardRow['statusKind'] | 'pass';
@@ -322,6 +324,13 @@ export function DepartureBoardModal({
           const delay = line.mode === 'train' ? Math.max(0, Math.round(tr.delayMinutes ?? 0)) : 0;
           const isReturn = tr.direction === 'return';
           const dirKey: 'outbound' | 'return' = isReturn ? 'return' : 'outbound';
+          const dirStIdx = isReturn
+            ? orderedIds.length - 1 - Math.max(0, stIdx)
+            : Math.max(0, stIdx);
+          const isOriginHere = dirStIdx === 0;
+          const isTerminusHere = dirStIdx === orderedIds.length - 1;
+          if (direction === 'departures' && isTerminusHere) return;
+          if (direction === 'arrivals' && isOriginHere) return;
           const offsetHere = isReturn ? retOffset : outOffset;
           const frac =
             orderedIds.length > 1
@@ -781,13 +790,15 @@ export function DepartureBoardModal({
             statusKind = 'ontime';
           }
 
+          const isOriginHere = dirStIdx === 0;
+          const isTerminusHere = dirStIdx === dirOrderedIds.length - 1;
           const { originText, destText } = getOriginDest(dirKey);
           out.push({
             key: `tts_${line.id}_${tr.id}`,
             lineId: line.id,
             vehicleKey: isLive ? `${line.id}__trip_${tr.id}` : undefined,
             followDirection: dirKey,
-            sortMin: schedArrMin,
+            sortMin: isOriginHere ? schedDepMin : schedArrMin,
             serviceBadge: tr.label || line.routeNumber || line.code || '•',
             badgeColor: line.color,
             isCircle: false,
@@ -797,11 +808,16 @@ export function DepartureBoardModal({
             originText,
             destText,
             dirKey,
-            schedArr: formatClockHHMM(schedArrMin),
-            schedDep: isPassThrough ? '—' : formatClockHHMM(schedDepMin),
+            isOriginHere,
+            isTerminusHere,
+            schedArr: isOriginHere ? '-' : formatClockHHMM(schedArrMin),
+            schedDep: isPassThrough || isTerminusHere ? '-' : formatClockHHMM(schedDepMin),
             dwellMin,
-            actualArr: arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
-            actualDep: !isPassThrough && depDelta !== 0 ? formatClockHHMM(actDepMin) : undefined,
+            actualArr: !isOriginHere && arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
+            actualDep:
+              !isPassThrough && !isTerminusHere && depDelta !== 0
+                ? formatClockHHMM(actDepMin)
+                : undefined,
             diffText: isPassThrough
               ? boardLang === 'th'
                 ? 'ผ่าน'
@@ -924,7 +940,13 @@ export function DepartureBoardModal({
 
     return out
       .filter((r) => effectiveFilter === 'all' || r.filterGroup === effectiveFilter)
-      .filter((r) => ttsDirFilter === 'all' || r.dirKey === ttsDirFilter)
+      .filter((r) => {
+        if (ttsDirFilter === 'all') return true;
+        if (r.isOriginHere !== undefined || r.isTerminusHere !== undefined) {
+          return ttsDirFilter === 'outbound' ? !r.isTerminusHere : !r.isOriginHere;
+        }
+        return r.dirKey === ttsDirFilter;
+      })
       .sort((a, b) => a.sortMin - b.sortMin);
   }, [station, allLinesAtStation, stations, clockMinutes, boardLang, effectiveFilter, ttsDirFilter, dayOfWeek, trainSimEnabled, trainSimSeed]);
 
