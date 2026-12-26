@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.1';
-export const CURRENT_PATCH = 'PATCH 45B';
+export const APP_VERSION = 'v0.45.2';
+export const CURRENT_PATCH = 'PATCH 45C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45C',
+    version: 'v0.45.2',
+    titleTh: 'จอตู้โดยสาร LCD ใน TTS รถไฟ ซ่อนสถานีที่ผ่านแล้ว และถอดประเภทรถไฟ (เร็ว/ด่วน/ด่วนพิเศษ) ออกทั้งหมด',
+    titleEn: 'Passenger cabin LCD strip in train TTS, hide passed stops & remove service tier selector',
+    notesTh: [
+      'ปรับหน้า Vehicle TTS ของรถไฟให้เหมือนจอตู้โดยสารสมัยใหม่ พร้อมแถบ 3 การ์ดด้านบน (กำลังผ่าน / สถานีถัดไป / ปลายทาง) และเวลาคาดการณ์',
+      'ซ่อนแถว “ผ่านแล้ว” ออกจากจอ Vehicle TTS ของรถไฟ (เมื่อไม่ได้อยู่โหมดแก้ไข/ตัวอย่าง) เพื่อให้โฟกัสเฉพาะสถานีกำลังผ่าน สถานีถัดไป และปลายทาง',
+      'ถอด dropdown และข้อความชนิดรถไฟ (ธรรมดา/เร็ว/ด่วน/ด่วนพิเศษ) ออกจาก TimetableModal, VehicleFollowCard และ TransitMap ให้ผู้ใช้พิมพ์ชื่อเต็มเองได้อิสระ',
+    ],
+    notesEn: [
+      'Added a sleek 3-card passenger cabin LCD hero strip (Current / Passing, Next Stop, Destination) inside train VehicleTtsModal',
+      'Hidden already-passed rows in live train VehicleTtsModal view so passengers see only current, next, and upcoming stops',
+      'Removed the train service tier dropdown and prefixes across TimetableModal, VehicleFollowCard, and TransitMap',
+    ],
+  },
   {
     patch: 'PATCH 45B',
     version: 'v0.45.1',

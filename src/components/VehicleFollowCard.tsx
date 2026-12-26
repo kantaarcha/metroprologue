@@ -10,7 +10,6 @@ import { useFollowStore } from '../store/useFollowStore';
 import { resolveTimetableProfile } from '../constants/timetables';
 import { computeTotalLineTravelMin, formatClockHHMM, parseHHMMToMinutes } from '../utils/clock';
 import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
-import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { VehicleTtsModal } from './VehicleTtsModal';
@@ -103,10 +102,7 @@ export function VehicleFollowCard() {
 
   // Train Sleeper-Cabin LCD Mode (calm, transfer-free: Passed -> Next -> Destination + ETA)
   if (line.mode === 'train') {
-    const tierText = snapshot.serviceTier
-      ? TRAIN_SERVICE_TIER_LABELS[snapshot.serviceTier][language]
-      : '';
-    const title = [tierText, snapshot.tripLabel || lineName].filter(Boolean).join(' ');
+    const title = snapshot.tripLabel || lineName;
     const delay = Math.max(0, Math.round(snapshot.delayMinutes ?? 0));
     const recentPassed = passedIds.slice(-3);
     const hiddenPassed = Math.max(0, passedIds.length - recentPassed.length);

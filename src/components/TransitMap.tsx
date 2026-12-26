@@ -4,7 +4,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   BANGKOK_CENTER,
   MODE_META,
-  TRAIN_SERVICE_TIER_LABELS,
   type LngLat,
   type MapStyle,
   type MapTheme,
@@ -1532,17 +1531,13 @@ export function TransitMap() {
               const { coord, bearing } = samplePolylineAt(polyline, trU);
               const heading = tr.goingForward ? bearing : (bearing + 180) % 360;
               const laneCoord = offsetByPx(coord, bearing, tr.goingForward ? lanePx : -lanePx);
-              const tierLabel =
-                tr.serviceTier && line.mode === 'train'
-                  ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][state.language]
-                  : '';
               const delayTag =
                 line.mode === 'train' && tr.delayMinutes > 0
                   ? state.language === 'th'
                     ? ` · ช้า +${tr.delayMinutes} นาที`
                     : ` · +${tr.delayMinutes}m delay`
                   : '';
-              const headName = [tierLabel, tr.label].filter(Boolean).join(' ');
+              const headName = tr.label || '';
               const tripTitle = headName
                 ? `${headName} · ${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`
                 : `${tr.effectiveDepartTime}–${tr.effectiveArriveTime}${delayTag} · ${baseLabel}`;

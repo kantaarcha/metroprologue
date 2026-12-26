@@ -15,9 +15,7 @@ import { type DayType } from '../constants/timetables';
 import { TRANSLATIONS } from '../i18n/translations';
 import {
   formatSystemLabel,
-  TRAIN_SERVICE_TIER_LABELS,
   type ScheduledTrip,
-  type TrainServiceTier,
 } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
@@ -58,7 +56,6 @@ export function TimetableModal() {
   const [stationId, setStationId] = useState<string>('');
   const [tripLabel, setTripLabel] = useState('');
   const [tripDir, setTripDir] = useState<'outbound' | 'return'>('outbound');
-  const [tripTier, setTripTier] = useState<TrainServiceTier>('rapid');
   const [tripDelay, setTripDelay] = useState('0');
   const [tripDepart, setTripDepart] = useState('06:30');
   const [tripArrive, setTripArrive] = useState('08:15');
@@ -83,7 +80,6 @@ export function TimetableModal() {
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label: tripLabel.trim() || undefined,
       direction: tripDir,
-      serviceTier: activeLine.mode === 'train' ? tripTier : undefined,
       delayMinutes: activeLine.mode === 'train' && parsedDelay > 0 ? parsedDelay : undefined,
       departTime: tripDepart,
       arriveTime: tripArrive,
@@ -522,25 +518,11 @@ export function TimetableModal() {
                   <input
                     type="text"
                     className="mp-input mp-tt-trip-label"
-                    placeholder={language === 'th' ? 'เลขขบวน/ชื่อเที่ยว (ไม่บังคับ)' : 'Train no. / label (opt.)'}
+                    placeholder={language === 'th' ? 'ชื่อ/เลขขบวน (เช่น ด่วนพิเศษ 9)' : 'Train name / no.'}
                     value={tripLabel}
                     onChange={(e) => setTripLabel(e.target.value)}
-                    maxLength={24}
+                    maxLength={32}
                   />
-                  {activeLine.mode === 'train' && (
-                    <select
-                      className="mp-select-input"
-                      value={tripTier}
-                      onChange={(e) => setTripTier(e.target.value as TrainServiceTier)}
-                      style={{ height: 34, fontSize: 12 }}
-                    >
-                      {(Object.keys(TRAIN_SERVICE_TIER_LABELS) as TrainServiceTier[]).map((tier) => (
-                        <option key={tier} value={tier}>
-                          {TRAIN_SERVICE_TIER_LABELS[tier][language]}
-                        </option>
-                      ))}
-                    </select>
-                  )}
                   <select
                     className="mp-select-input"
                     value={tripDir}
