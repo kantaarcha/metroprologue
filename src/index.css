@@ -6214,7 +6214,8 @@ button.mp-wf-pill:hover {
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
 }
 
 .mp-wf-fc-head-right {
@@ -6671,7 +6672,7 @@ button.mp-wf-pill:hover {
 .mp-follow-compact-dest {
   color: #94a3b8;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* =========================================================
@@ -8446,6 +8447,30 @@ button.mp-wf-pill:hover {
 }
 
 .mp-st-branch-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mp-branch-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mp-branch-toggle-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }

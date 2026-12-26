@@ -236,14 +236,30 @@ export function StationCard() {
     });
 
     const singleInfo = lineInfos.length === 1 ? lineInfos[0] : null;
+    // PATCH 41C: Deduplicate branches that share the same parent line / badge+color on the signpost
+    const uniqueHeroLines = passingLines.filter((line, idx, arr) => {
+      const rootId = line.parentLineId ?? line.id;
+      const badge = line.routeNumber || line.code || '';
+      return (
+        arr.findIndex((o) => {
+          const oRoot = o.parentLineId ?? o.id;
+          const oBadge = o.routeNumber || o.code || '';
+          return (
+            oRoot === rootId ||
+            (Boolean(badge) && oBadge === badge && o.color === line.color)
+          );
+        }) === idx
+      );
+    });
+    const hasDistinctHeroMulti = uniqueHeroLines.length >= 2;
     const distinctLabels = Array.from(
       new Set(
-        passingLines.map((l) =>
+        uniqueHeroLines.map((l) =>
           l.system ? formatSystemLabel(l.system, language) : t.modes[l.mode]
         )
       )
     );
-    const connectionCount = passingLines.length + stationTransfers.length;
+    const connectionCount = uniqueHeroLines.length + stationTransfers.length;
 
     return (
       <>
@@ -256,22 +272,22 @@ export function StationCard() {
         <div
           className="mp-st-sign-banner"
           style={{
-            background: isMultiLine
+            background: hasDistinctHeroMulti
               ? multiColorBand
               : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
             color: headerTextColor,
           }}
         >
           <div className="mp-st-sign-banner-left">
-            {isMultiLine ? (
+            {hasDistinctHeroMulti ? (
               <span className="mp-st-banner-frosted">
                 <span className="mp-st-sign-banner-label">
                   {distinctLabels.join(' · ')}
                 </span>
                 <span className="mp-st-sign-pill-light">
                   {language === 'th'
-                    ? `จุดเชื่อมต่อ · ${passingLines.length} สาย`
-                    : `Interchange · ${passingLines.length} lines`}
+                    ? `จุดเชื่อมต่อ · ${uniqueHeroLines.length} สาย`
+                    : `Interchange · ${uniqueHeroLines.length} lines`}
                 </span>
               </span>
             ) : (
@@ -313,9 +329,9 @@ export function StationCard() {
 
         {/* Centered hero signboard */}
         <div className="mp-st-sign-hero is-balanced">
-          {isMultiLine ? (
+          {hasDistinctHeroMulti ? (
             <div className="mp-st-hero-circles-row">
-              {passingLines.map((line) => (
+              {uniqueHeroLines.map((line) => (
                 <div
                   key={line.id}
                   className="mp-st-hero-circle is-multi"
@@ -333,7 +349,7 @@ export function StationCard() {
             >
               {getCombinedStationCodes(
                 station,
-                passingLines.map((l) => l.id)
+                uniqueHeroLines.map((l) => l.id)
               ) ||
                 primaryLine?.routeNumber ||
                 primaryLine?.code ||

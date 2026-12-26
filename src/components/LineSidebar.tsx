@@ -63,6 +63,7 @@ export function LineSidebar() {
   const [draggedGroupKey, setDraggedGroupKey] = useState<string | null>(null);
   const [dragOverLineId, setDragOverLineId] = useState<string | null>(null);
   const [dragOverGroupKey, setDragOverGroupKey] = useState<string | null>(null);
+  const [collapsedBranches, setCollapsedBranches] = useState<Record<string, boolean>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [showOtherFilters, setShowOtherFilters] = useState(false);
 
@@ -387,30 +388,45 @@ export function LineSidebar() {
                       <div className="mp-cat-items">
                         {(() => {
                           const byId = new Map(grp.items.map((l) => [l.id, l]));
-                          const ordered: typeof grp.items = [];
+                          const branchCounts = new Map<string, number>();
+                          grp.items.forEach((l) => {
+                            if (l.parentLineId && byId.has(l.parentLineId)) {
+                              branchCounts.set(
+                                l.parentLineId,
+                                (branchCounts.get(l.parentLineId) ?? 0) + 1
+                              );
+                            }
+                          });
+                          const ordered: Array<{ line: typeof grp.items[number]; branchCount: number }> = [];
                           const used = new Set<string>();
                           grp.items.forEach((l) => {
                             if (used.has(l.id)) return;
                             if (l.parentLineId && byId.has(l.parentLineId)) return;
-                            ordered.push(l);
+                            const bc = branchCounts.get(l.id) ?? 0;
+                            ordered.push({ line: l, branchCount: bc });
                             used.add(l.id);
-                            grp.items.forEach((c) => {
-                              if (!used.has(c.id) && c.parentLineId === l.id) {
-                                ordered.push(c);
-                                used.add(c.id);
-                              }
-                            });
+                            if (!collapsedBranches[l.id]) {
+                              grp.items.forEach((c) => {
+                                if (!used.has(c.id) && c.parentLineId === l.id) {
+                                  ordered.push({ line: c, branchCount: 0 });
+                                  used.add(c.id);
+                                }
+                              });
+                            }
                           });
                           grp.items.forEach((l) => {
-                            if (!used.has(l.id)) ordered.push(l);
+                            if (!used.has(l.id) && !(l.parentLineId && collapsedBranches[l.parentLineId])) {
+                              ordered.push({ line: l, branchCount: 0 });
+                            }
                           });
                           return ordered;
-                        })().map((line) => {
+                        })().map(({ line, branchCount }) => {
                           const isActive = line.id === activeLineId;
                           const isDragging = draggedLineId === line.id;
                           const isDragOver =
                             dragOverLineId === line.id && draggedLineId !== line.id;
                           const isBranch = Boolean(line.parentLineId && lines[line.parentLineId]);
+                          const isBranchesHidden = Boolean(collapsedBranches[line.id]);
                           const skippedSet = new Set(line.skippedStationIds ?? []);
                           const stCount = new Set(
                             getLineStationIds(line).filter((id) => !skippedSet.has(id))
@@ -508,6 +524,35 @@ export function LineSidebar() {
                                     <span className="mp-branch-pill">
                                       {line.branchLabel}
                                     </span>
+                                  )}
+                                  {!isBranch && branchCount > 0 && (
+                                    <button
+                                      type="button"
+                                      className="mp-branch-toggle-btn"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setCollapsedBranches((prev) => ({
+                                          ...prev,
+                                          [line.id]: !prev[line.id],
+                                        }));
+                                      }}
+                                      title={
+                                        isBranchesHidden
+                                          ? language === 'th'
+                                            ? 'แสดงสาขาย่อย'
+                                            : 'Show branches'
+                                          : language === 'th'
+                                            ? 'ซ่อนสาขาย่อย'
+                                            : 'Hide branches'
+                                      }
+                                    >
+                                      {isBranchesHidden ? (
+                                        <ChevronRight size={10} />
+                                      ) : (
+                                        <ChevronDown size={10} />
+                                      )}
+                                      <span>{branchCount}</span>
+                                    </button>
                                   )}
                                 </div>
                                 <div className="mp-line-meta">

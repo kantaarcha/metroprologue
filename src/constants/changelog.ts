@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.41.1';
-export const CURRENT_PATCH = 'PATCH 41B';
+export const APP_VERSION = 'v0.41.2';
+export const CURRENT_PATCH = 'PATCH 41C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 41C',
+    version: 'v0.41.2',
+    titleTh: 'แก้ … ใน Following Card เป็น Marquee เลื่อนได้ แก้เลขสาย branch ซ้ำบนป้ายสถานี และพับเก็บ branch ในแท็บซ้ายได้',
+    titleEn: 'Replace Following Card ellipsis with marquee, deduplicate branch badges on StationCard & collapse branches in sidebar',
+    notesTh: [
+      'แทนที่ข้อความที่ตัดด้วย “…” ใน Following Card (โดยเฉพาะชื่อสายและปลายทางภาษาอังกฤษ) ด้วย MarqueeText เลื่อนไป–กลับนุ่มนวล',
+      'ตัดป้ายเลขสายซ้ำบนหน้าป้ายสถานี (StationCard) เมื่อสถานีมีทั้งสายหลักและสาขาย่อย (branch) ที่ใช้เลข/สีเดียวกัน',
+      'เพิ่มปุ่มพับเก็บ / ขยายสาขาย่อย (branch) บนแถวสายหลักในแท็บซ้าย (LineSidebar) พร้อมตัวนับจำนวนสาขา',
+    ],
+    notesEn: [
+      'Wrapped Following Card header line name and destination with MarqueeText so long English labels scroll instead of showing ellipsis',
+      'Deduplicated StationCard hero circle badges and interchange count by line family (parentLineId / identical badge+color)',
+      'Added collapsible branch toggle button with branch count on parent lines in LineSidebar',
+    ],
+  },
   {
     patch: 'PATCH 41B',
     version: 'v0.41.1',

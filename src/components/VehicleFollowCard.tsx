@@ -14,6 +14,7 @@ import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { VehicleTtsModal } from './VehicleTtsModal';
+import { MarqueeText } from './MarqueeText';
 
 export function VehicleFollowCard() {
   const language = useTransitStore((s) => s.language);
@@ -482,15 +483,21 @@ export function VehicleFollowCard() {
           >
             {badgeText}
           </span>
-          <strong className="mp-wf-fc-line-name">{lineName}</strong>
+          <strong className="mp-wf-fc-line-name">
+            <MarqueeText text={lineName} />
+          </strong>
         </div>
         <div className="mp-wf-fc-head-right">
           <span className="mp-wf-fc-dest">
-            {isTerminusStation
-              ? language === 'th'
-                ? 'สิ้นสุดสาย'
-                : 'TERMINUS'
-              : `${language === 'th' ? 'ปลายทาง' : 'TO'} ${getStName(destId)} · ${destEtaClock}`}
+            <MarqueeText
+              text={
+                isTerminusStation
+                  ? language === 'th'
+                    ? 'สิ้นสุดสาย'
+                    : 'TERMINUS'
+                  : `${language === 'th' ? 'ปลายทาง' : 'TO'} ${getStName(destId)} · ${destEtaClock}`
+              }
+            />
           </span>
           <button
             type="button"
