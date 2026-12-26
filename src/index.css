@@ -1967,7 +1967,7 @@ textarea {
 .mp-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   background: rgba(15, 23, 42, 0.48);
   backdrop-filter: blur(4px);
   display: grid;
@@ -7059,7 +7059,6 @@ button.mp-wf-pill:hover {
 
   .mp-follow-card.is-train {
     width: min(560px, calc(100% - 28px));
-    bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
 
@@ -7681,19 +7680,36 @@ button.mp-wf-pill:hover {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Following Card docked cleanly below top bar blur zone */
+  /* Following Card docked cleanly below top bar blur zone (reset desktop translateX!) */
   .mp-follow-card {
     position: fixed !important;
-    top: calc(var(--mp-mobile-safe-top) + 52px) !important;
+    top: calc(var(--mp-mobile-safe-top) + 56px) !important;
     left: 8px !important;
     right: 8px !important;
     bottom: auto !important;
+    transform: none !important;
     width: auto !important;
     max-width: none !important;
     z-index: 42 !important;
-    max-height: 36dvh;
+    max-height: 40dvh;
     overflow-y: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .mp-app.is-fullscreen .mp-follow-card {
+    top: calc(var(--mp-mobile-safe-top) + 64px) !important;
+  }
+
+  .mp-wf-fc-header,
+  .mp-follow-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mp-wf-fc-head-right,
+  .mp-follow-head-right {
+    flex-shrink: 0;
   }
 
   .mp-follow-train-strip {
@@ -7733,21 +7749,25 @@ button.mp-wf-pill:hover {
     pointer-events: none;
   }
 
-  /* LED Departure Board: horizontal scroll so text flows cleanly like a real board */
+  /* LED & TTS Modals (Station & Vehicle): fit phone cleanly with smooth scrolling */
   .mp-modal-backdrop {
-    padding: var(--mp-mobile-safe-top) 6px calc(var(--mp-mobile-safe-bottom) + 6px);
+    z-index: 60 !important;
+    padding: var(--mp-mobile-safe-top) 6px calc(var(--mp-mobile-safe-bottom) + 8px);
     align-items: flex-start;
   }
 
-  .mp-pid-board {
-    width: 100%;
-    max-width: 100%;
-    max-height: calc(100dvh - var(--mp-mobile-safe-top) - var(--mp-mobile-safe-bottom) - 12px);
+  .mp-pid-board,
+  .mp-vtts-board {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: calc(100dvh - var(--mp-mobile-safe-top) - var(--mp-mobile-safe-bottom) - 16px) !important;
+    max-height: calc(100dvh - var(--mp-mobile-safe-top) - var(--mp-mobile-safe-bottom) - 16px) !important;
     border-radius: 12px;
   }
 
   .mp-pid-table-wrap {
     overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
   }
 

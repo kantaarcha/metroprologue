@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.40.3';
-export const CURRENT_PATCH = 'PATCH 40D';
+export const APP_VERSION = 'v0.41.0';
+export const CURRENT_PATCH = 'PATCH 41A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 41A',
+    version: 'v0.41.0',
+    titleTh: 'แก้ Following Card และป้าย TTS ตกขอบบนมือถือ/iPad + เอาไอคอนตาออกจากแท็บบน',
+    titleEn: 'Fix mobile/iPad Following Card & TTS modal overflow, fullscreen overlap & remove TopBar eye icon',
+    notesTh: [
+      'แก้ต้นตอ Following Card ตกขอบซ้ายบนมือถือ (<= 640px): ลืมล้าง transform: translateX(-50%) ทำให้การ์ดถูกดันหลุดขอบจอครึ่งใบ — แก้ให้เต็มกรอบพอดี พร้อมเว้นระยะด้านบนชัดเจนทั้งโหมดปกติและ Fullscreen Map',
+      'แก้การ์ด Following รถไฟบน iPad ไม่ให้ยืดค้างจากขอบบนถึงล่าง (เอา bottom ที่เกินออก)',
+      'ปรับหน้าต่าง TTS รายคันรถและจอ LED/TTS บนมือถือให้กว้างพอดีจอ มี scroll แนวนอน/แนวตั้งลื่นไหล และยก z-index ของ modal เหนือการ์ดทุกใบ',
+      'เอาไอคอนตา (ซ่อน/แสดง waypoint) ออกจากแท็บบน เพื่อลดความแน่นบน iPad/มือถือ',
+    ],
+    notesEn: [
+      'Fixed VehicleFollowCard shifting off-screen on phones by resetting transform: none on mobile and clearing both normal and fullscreen top bars',
+      'Removed conflicting bottom rule on iPad train follow card so it no longer stretches vertically',
+      'Fixed mobile VehicleTtsModal/LED modal sizing with smooth horizontal/vertical scrolling and raised modal z-index above mobile cards',
+      'Removed the Eye (waypoints toggle) button from TopBar to keep the toolbar compact across desktop, iPad, and phone',
+    ],
+  },
   {
     patch: 'PATCH 40D',
     version: 'v0.40.3',

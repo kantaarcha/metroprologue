@@ -4,8 +4,6 @@ import {
   Clock,
   Cloud,
   Download,
-  Eye,
-  EyeOff,
   FolderDown,
   GitBranch,
   ImageDown,
@@ -51,7 +49,6 @@ export function TopBar({
   const language = useTransitStore((s) => s.language);
   const mapStyle = useTransitStore((s) => s.mapStyle);
   const toolMode = useTransitStore((s) => s.toolMode);
-  const showWaypoints = useTransitStore((s) => s.showWaypoints);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const isPlaying = useTransitStore((s) => s.isPlaying);
   const simSpeed = useTransitStore((s) => s.simSpeed);
@@ -62,7 +59,6 @@ export function TopBar({
 
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setToolMode = useTransitStore((s) => s.setToolMode);
-  const toggleShowWaypoints = useTransitStore((s) => s.toggleShowWaypoints);
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
@@ -392,15 +388,6 @@ export function TopBar({
           style={{ display: 'none' }}
           onChange={handleImportJson}
         />
-
-        <button
-          type="button"
-          className={`mp-icon-btn ${showWaypoints ? 'is-on' : ''}`}
-          onClick={toggleShowWaypoints}
-          title={showWaypoints ? t.tools.hideWaypoints : t.tools.showWaypoints}
-        >
-          {showWaypoints ? <Eye size={14} /> : <EyeOff size={14} />}
-        </button>
 
         <button
           type="button"
