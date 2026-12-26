@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.46.1';
-export const CURRENT_PATCH = 'PATCH 46B';
+export const APP_VERSION = 'v0.46.2';
+export const CURRENT_PATCH = 'PATCH 46C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 46C',
+    version: 'v0.46.2',
+    titleTh: 'ทำให้ความเร็วรถไฟนิ่งผ่านสถานีไม่จอด พร้อมออกตัว–ชะลอจอดสมจริง และปรับกริด FollowCard รถไฟ',
+    titleEn: 'Smooth stopping-leg train cruise/braking physics & refined train FollowCard grid',
+    notesTh: [
+      'แก้บัครถไฟเร็วช้าไม่สม่ำเสมอช่วงผ่านสถานีไม่จอด โดยเปลี่ยน resolveLiveTrainPosition ให้คำนวณการวิ่งรวดเดียวตามช่วงสถานีที่จอดจริง (ไม่ยึดเวลาสถานีผ่านที่ถูกปัดเศษเป็นนาทีเต็ม)',
+      'เพิ่ม smoothLegEase แบบ trapezoidal acceleration–cruise–deceleration เพื่อให้รถไฟค่อยๆ ออกตัวจากสถานีจอด วิ่งคงที่ผ่านสถานีผ่านไม่จอด และชะลอเบรกนุ่มนวลก่อนถึงสถานีจอดถัดไป',
+      'ปรับกริด FollowCard รถไฟ: บนซ้าย = สถานีก่อนหน้า, บนขวา = สถานีต่อไปที่จะจอด + ETA, ล่างซ้าย = สถานีที่จะผ่าน + ETA, ล่างขวา = ปลายทาง + ETA',
+    ],
+    notesEn: [
+      'Fixed uneven train speed through pass-through stations by computing resolveLiveTrainPosition across stopping-to-stopping legs instead of rounded integer pass-through minutes',
+      'Added symmetric trapezoidal acceleration–cruise–deceleration easing (smoothLegEase) so trains accelerate out of stops, cruise steadily past skipped stations, and brake smoothly into the next stop',
+      'Updated train FollowCard grid: top-left = Previous station, top-right = Next Stop + ETA, bottom-left = Next Passing + ETA, bottom-right = Terminus + ETA',
+    ],
+  },
   {
     patch: 'PATCH 46B',
     version: 'v0.46.1',

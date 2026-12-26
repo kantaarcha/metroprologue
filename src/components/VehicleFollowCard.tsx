@@ -136,6 +136,8 @@ export function VehicleFollowCard() {
     const origArrClock =
       arrMin !== null && delay > 0 ? formatClockHHMM((arrMin + 1440) % 1440) : null;
 
+    const prevIdx = Math.max(0, Math.min(passedCount, Math.max(0, stopCount - 1)));
+    const prevStationId = orderedIds[prevIdx];
     const nextPassIdx = Math.min(stopCount - 1, passedCount + (clampedU < 0.985 ? 1 : 0));
     let nextStopStopIdx = nextPassIdx;
     while (nextStopStopIdx < stopCount - 1 && isSkipped(orderedIds[nextStopStopIdx])) {
@@ -221,23 +223,21 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Wayfinding Transit Body: Next Passing ››› Next Stop (both with ETA) */}
+        {/* Wayfinding Transit Body: Previous Station ››› Next Stop (with ETA) */}
         <div className="mp-wf-fc-transit">
           <div className="mp-wf-fc-col is-from">
             <span className="mp-wf-fc-kicker is-muted">
-              {language === 'th' ? 'สถานีต่อไปที่จะผ่าน' : 'NEXT PASSING'}
+              {prevIdx === 0
+                ? language === 'th'
+                  ? 'ต้นทาง'
+                  : 'ORIGIN'
+                : language === 'th'
+                  ? 'สถานีก่อนหน้า'
+                  : 'PREVIOUS'}
             </span>
-            <span
-              className="mp-wf-fc-stop-name"
-              style={nextPassIsSkip ? { opacity: 0.9 } : undefined}
-            >
-              {isArrived ? '—' : renderWrappedName(getStName(nextPassId))}
+            <span className="mp-wf-fc-stop-name">
+              {renderWrappedName(getStName(prevStationId))}
             </span>
-            {!isArrived && (
-              <span className="mp-wf-fc-eta">
-                {passEtaClock} · {formatRemain(passRemainMin)}
-              </span>
-            )}
           </div>
 
           {/* High-contrast Signal-Amber Animated Wayfinding Track */}
@@ -287,33 +287,62 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Clean Terminus Footer Bar (no metro transfers for train) */}
+        {/* Clean Split Footer: Bottom-Left = Next Passing | Bottom-Right = Terminus (no metro transfers) */}
         <div
-          className="mp-wf-fc-next-preview"
           style={{
-            justifyContent: 'space-between',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+            gap: 10,
             padding: '7px 14px',
-            marginTop: 0,
             borderTop: '1px solid rgba(148,163,184,0.16)',
             backgroundColor: 'rgba(2,6,23,0.38)',
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <span className="mp-wf-fc-amber-arrow">›</span>
-            <span style={{ opacity: 0.72 }}>
-              {language === 'th' ? 'ปลายทาง' : 'Terminus'}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+            <span className="mp-wf-fc-kicker is-muted" style={{ fontSize: 10 }}>
+              {language === 'th' ? 'สถานีที่จะผ่าน' : 'NEXT PASSING'}
             </span>
-            <strong style={{ color: '#f8fafc' }}>
+            <strong
+              style={{
+                color: '#f8fafc',
+                fontSize: 12.5,
+                opacity: nextPassIsSkip ? 0.92 : 1,
+                lineHeight: 1.25,
+              }}
+            >
+              {isArrived ? '—' : renderWrappedName(getStName(nextPassId))}
+            </strong>
+            {!isArrived && (
+              <span className="mp-wf-fc-eta" style={{ fontSize: 10.5 }}>
+                {passEtaClock} · {formatRemain(passRemainMin)}
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              textAlign: 'right',
+              gap: 1,
+              minWidth: 0,
+            }}
+          >
+            <span className="mp-wf-fc-kicker is-muted" style={{ fontSize: 10 }}>
+              {language === 'th' ? 'ปลายทาง' : 'TERMINUS'}
+            </span>
+            <strong style={{ color: '#f8fafc', fontSize: 12.5, lineHeight: 1.25 }}>
               {renderWrappedName(getStName(destId))}
             </strong>
-          </span>
-          <span className="mp-wf-fc-eta" style={{ flexShrink: 0 }}>
-            {destEtaClock}
-            {origArrClock && (
-              <span style={{ opacity: 0.58, marginLeft: 4 }}>({origArrClock})</span>
-            )}
-            {!isArrived ? ` · ${formatRemain(destRemainMin)}` : ''}
-          </span>
+            <span className="mp-wf-fc-eta" style={{ fontSize: 10.5 }}>
+              {destEtaClock}
+              {origArrClock && (
+                <span style={{ opacity: 0.58, marginLeft: 4 }}>({origArrClock})</span>
+              )}
+              {!isArrived ? ` · ${formatRemain(destRemainMin)}` : ''}
+            </span>
+          </div>
         </div>
 
         {/* Bottom Hairline Route Progress */}

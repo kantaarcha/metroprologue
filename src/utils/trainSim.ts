@@ -262,15 +262,38 @@ export interface LiveTrainPositionResult {
 }
 
 /**
+ * Symmetric trapezoidal acceleration–cruise–deceleration easing for a stopping leg.
+ * Ensures smooth start from v=0, 100% constant cruise speed through pass-through stations,
+ * and realistic braking glide down to v=0 when entering a stopping station.
+ */
+function smoothLegEase(t: number, spanMin: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  const accelMin = Math.min(2.2, spanMin * 0.18);
+  const a = Math.max(0.04, Math.min(0.22, accelMin / Math.max(0.001, spanMin)));
+  const vMax = 1 / (1 - a);
+  if (clamped < a) {
+    return (0.5 * vMax * clamped * clamped) / a;
+  }
+  if (clamped <= 1 - a) {
+    return vMax * (clamped - 0.5 * a);
+  }
+  const rem = 1 - clamped;
+  return 1 - (0.5 * vMax * rem * rem) / a;
+}
+
+/**
  * Single-source-of-truth mapping from smoothClockMin -> live train position [0..1]
- * using the exact same resolvedSchedule & tripVariance shown in TTS tables (PATCH 45F).
+ * using the exact same resolvedSchedule & tripVariance shown in TTS tables (PATCH 45F/46C).
+ * Groups motion into stopping-to-stopping legs so trains glide past pass-through stations at
+ * constant cruise speed (no rounding jitter) and smoothly decelerate/accelerate at stops.
  */
 export function resolveLiveTrainPosition(
   smoothClockMin: number,
   stationFracs: number[],
   resolvedSchedule: ResolvedStopTime[],
   variance: TrainStationVariance[],
-  originSchedMin: number
+  originSchedMin: number,
+  skippedFlags?: boolean[]
 ): LiveTrainPositionResult | null {
   const n = resolvedSchedule.length;
   if (n < 2 || stationFracs.length !== n) return null;
@@ -290,6 +313,16 @@ export function resolveLiveTrainPosition(
     actArr.push(a);
     actDep.push(d);
     prev = d;
+  }
+
+  // Determine real stopping station indices (always includes origin & terminus)
+  const stopIndices: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const isEnd = i === 0 || i === n - 1;
+    const isSkipped = !isEnd && (skippedFlags ? skippedFlags[i] : actDep[i] <= actArr[i] + 0.001);
+    if (isEnd || !isSkipped) {
+      stopIndices.push(i);
+    }
   }
 
   // Unwrap smoothClockMin near the trip midpoint so overnight trains match seamlessly
@@ -315,8 +348,11 @@ export function resolveLiveTrainPosition(
     };
   }
 
-  for (let i = 0; i < n - 1; i++) {
-    // Dwelling at station i
+  for (let s = 0; s < stopIndices.length - 1; s++) {
+    const i = stopIndices[s];
+    const j = stopIndices[s + 1];
+
+    // Dwelling at stopping station i
     if (now >= actArr[i] && now <= actDep[i]) {
       return {
         dirU: stationFracs[i],
@@ -326,17 +362,31 @@ export function resolveLiveTrainPosition(
         isDwelling: true,
       };
     }
-    // Moving between station i (actDep[i]) and station i+1 (actArr[i+1])
-    if (now > actDep[i] && now < actArr[i + 1]) {
-      const span = Math.max(0.001, actArr[i + 1] - actDep[i]);
+
+    // Running smoothly across stopping leg i -> j (ignoring rounded pass-through times)
+    if (now > actDep[i] && now < actArr[j]) {
+      const span = Math.max(0.001, actArr[j] - actDep[i]);
       const localT = Math.max(0, Math.min(1, (now - actDep[i]) / span));
+      const easedT = smoothLegEase(localT, span);
       const f0 = stationFracs[i];
-      const f1 = stationFracs[i + 1];
+      const f1 = stationFracs[j];
+      const dirU = f0 + (f1 - f0) * easedT;
+
+      // Track the last station index physically passed for accurate status/delta reporting
+      let curIdx = i;
+      for (let k = i; k < j; k++) {
+        if (dirU >= stationFracs[k] - 0.002) {
+          curIdx = k;
+        } else {
+          break;
+        }
+      }
+
       return {
-        dirU: f0 + (f1 - f0) * localT,
+        dirU,
         phase: 'enroute',
-        currentIdx: i,
-        currentDeltaMin: variance[i]?.depDeltaMin ?? 0,
+        currentIdx: curIdx,
+        currentDeltaMin: variance[curIdx]?.depDeltaMin ?? 0,
         isDwelling: false,
       };
     }

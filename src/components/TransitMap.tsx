@@ -1591,12 +1591,16 @@ export function TransitMap() {
                     state.trainSimSeed,
                     state.trainSimEnabled
                   );
+                  const dirSkippedFlags = dirOrderedIds.map(
+                    (sid, i) => i > 0 && i < dirOrderedIds.length - 1 && skipSet.has(sid)
+                  );
                   const livePos = resolveLiveTrainPosition(
                     smoothClockMin,
                     dirFracs,
                     resSched,
                     vari,
-                    pDep
+                    pDep,
+                    dirSkippedFlags
                   );
                   if (livePos) {
                     trU = tr.goingForward ? livePos.dirU : 1 - livePos.dirU;
