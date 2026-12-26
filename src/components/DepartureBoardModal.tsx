@@ -144,6 +144,7 @@ export function DepartureBoardModal({
   const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
   const trainSimSeed = useTransitStore((s) => s.trainSimSeed);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const openTimetable = useTransitStore((s) => s.openTimetable);
   const updateStation = useTransitStore((s) => s.updateStation);
   const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
 
@@ -1262,6 +1263,9 @@ export function DepartureBoardModal({
                 <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
                 <span className="is-center">{boardLang === 'th' ? 'ชานชาลา' : 'PLAT.'}</span>
                 <span className="is-center">{boardLang === 'th' ? 'สถานะ' : 'STATUS'}</span>
+                <span className="is-center" aria-label={boardLang === 'th' ? 'ตารางเดินรถ' : 'Timetable'}>
+                  <Clock size={12} style={{ opacity: 0.7 }} />
+                </span>
               </div>
               {ttsRows.length === 0 ? (
                 <div className="mp-pid-empty">
@@ -1397,6 +1401,40 @@ export function DepartureBoardModal({
                           <MarqueeText text={r.statusText} />
                         </span>
                       )}
+                    </div>
+                    <div className="mp-tts-cell is-center">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveLineId(r.lineId);
+                          openTimetable(r.lineId);
+                        }}
+                        title={
+                          boardLang === 'th'
+                            ? 'ดูตารางการเดินรถของสายนี้'
+                            : 'Open line timetable'
+                        }
+                        aria-label={
+                          boardLang === 'th'
+                            ? 'ดูตารางการเดินรถของสายนี้'
+                            : 'Open line timetable'
+                        }
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 26,
+                          height: 26,
+                          borderRadius: 6,
+                          border: '1px solid rgba(148,163,184,0.28)',
+                          background: 'rgba(15,23,42,0.55)',
+                          color: '#cbd5e1',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Clock size={13} />
+                      </button>
                     </div>
                   </div>
                 ))

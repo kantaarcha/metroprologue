@@ -979,21 +979,6 @@ export function RouteInspector() {
                   0
                 );
               };
-              const saveLineDwell = (sid: string, raw: string) => {
-                const st = stations[sid];
-                if (!st) return;
-                const next = { ...(st.dwellMinutesByLine ?? {}) };
-                if (raw.trim() === '') {
-                  delete next[activeLine.id];
-                } else {
-                  const n = Number(raw);
-                  if (!Number.isFinite(n)) return;
-                  next[activeLine.id] = Math.max(0, Math.min(180, n));
-                }
-                updateStation(sid, {
-                  dwellMinutesByLine: Object.keys(next).length > 0 ? next : undefined,
-                });
-              };
               const inlineInputStyle: React.CSSProperties = {
                 width: 40,
                 height: 20,
@@ -1103,7 +1088,6 @@ export function RouteInspector() {
                           const stCode = getStationCodeForLine(st, activeLine.id);
                           const name =
                             (language === 'th' ? st.nameTh : st.nameEn) || stCode || sid;
-                          const lineDwell = st.dwellMinutesByLine?.[activeLine.id];
                           return (
                             <div
                               key={`${sid}_${idx}`}
@@ -1138,25 +1122,6 @@ export function RouteInspector() {
                                 title={language === 'th' ? 'แก้เลขชานชาลา' : 'Platform number'}
                                 aria-label={`${name} platform`}
                               />
-                              {activeLine.mode === 'train' && !skipped && (
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={180}
-                                  step={1}
-                                  style={{ ...inlineInputStyle, width: 38 }}
-                                  value={lineDwell ?? ''}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => saveLineDwell(sid, e.target.value)}
-                                  placeholder={String(Math.round(st.dwellMinutes ?? 2))}
-                                  title={
-                                    language === 'th'
-                                      ? 'เวลาจอดเฉพาะสายนี้ (นาที)'
-                                      : 'Line-specific dwell (min)'
-                                  }
-                                  aria-label={`${name} dwell minutes`}
-                                />
-                              )}
                               <span className={`mp-sp-badge ${skipped ? 'is-skip' : 'is-stop'}`}>
                                 {skipped
                                   ? language === 'th'

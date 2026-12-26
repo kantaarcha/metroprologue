@@ -774,7 +774,7 @@ textarea {
   font-weight: 800;
 }
 
-/* PATCH 37A/38C/38E: SRT TTS-style Timetable Comparison View (9 distinct columns) */
+/* PATCH 37A/38C/38E/47C: SRT TTS-style Timetable Comparison View (10 distinct columns) */
 .mp-tts-cols,
 .mp-tts-row {
   display: grid;
@@ -787,11 +787,12 @@ textarea {
     60px
     82px
     62px
-    112px;
+    112px
+    34px;
   gap: 8px;
   align-items: center;
   padding: 9px 14px;
-  min-width: 830px;
+  min-width: 872px;
 }
 
 .mp-vtts-cols,

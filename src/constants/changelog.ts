@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.47.1';
-export const CURRENT_PATCH = 'PATCH 47B';
+export const APP_VERSION = 'v0.47.2';
+export const CURRENT_PATCH = 'PATCH 47C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47C',
+    version: 'v0.47.2',
+    titleTh: 'ถอดช่องเวลาจอดออกจากแผงจุดจอด (เหลือเฉพาะชานชาลา) และเพิ่มปุ่มนาฬิกาเปิดตารางเดินรถใน TTS ใหญ่',
+    titleEn: 'Removed per-line dwell input from Stop Pattern & added per-row timetable clock button in station TTS',
+    notesTh: [
+      'ถอดช่องเวลาจอดเฉพาะสายออกจากแผง จุดจอด / วิ่งผ่านไม่จอด ใน RouteInspector เพื่อลดความสับสนและไม่ไม่ซิงค์กับ TTS คงไว้เฉพาะช่องแก้ชานชาลา (ชช.)',
+      'เพิ่มคอลัมน์ปุ่มรูปนาฬิกาด้านหลังสุดของแต่ละแถวใน TTS จอใหญ่ของสถานี กดแล้วเปิดตารางเดินรถของสายนั้นได้ทันที',
+    ],
+    notesEn: [
+      'Removed the inline per-line dwell input from the Stop Pattern panel in RouteInspector so dwell stays managed solely in TTS (keeping the inline platform input)',
+      'Added a compact trailing clock button column to each row in the station TTS board to open that line timetable directly',
+    ],
+  },
   {
     patch: 'PATCH 47B',
     version: 'v0.47.1',
