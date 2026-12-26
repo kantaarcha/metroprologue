@@ -391,7 +391,7 @@ export function TopBar({
 
         <button
           type="button"
-          className={`mp-icon-btn ${rightPanelOpen ? 'is-on' : ''}`}
+          className={`mp-icon-btn mp-panel-toggle-btn ${rightPanelOpen ? 'is-on' : ''}`}
           onClick={toggleRightPanel}
           title={t.tools.inspector}
         >

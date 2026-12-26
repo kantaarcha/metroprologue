@@ -8,7 +8,8 @@ import {
   isLineClosedLoop,
   useTransitStore,
 } from '../store/useTransitStore';
-import { useFollowStore } from '../store/useFollowStore';
+import { useFollowStore, type FollowedVehicleSnapshot } from '../store/useFollowStore';
+import { VehicleTtsModal } from './VehicleTtsModal';
 import {
   computeActiveLoopVehicles,
   computeStationFracs,
@@ -144,7 +145,6 @@ export function DepartureBoardModal({
   const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
   const trainSimSeed = useTransitStore((s) => s.trainSimSeed);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
-  const openTimetable = useTransitStore((s) => s.openTimetable);
   const updateStation = useTransitStore((s) => s.updateStation);
   const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
 
@@ -154,6 +154,12 @@ export function DepartureBoardModal({
   const [ttsDirFilter, setTtsDirFilter] = useState<TtsDirFilter>('all');
   const [filter, setFilter] = useState<BoardFilter>(initialModeFilter ?? 'all');
   const [linePickerOpen, setLinePickerOpen] = useState(false);
+  const [ttsPickerOpen, setTtsPickerOpen] = useState(false);
+  const [selectedVehicleTts, setSelectedVehicleTts] = useState<{
+    snapshot: FollowedVehicleSnapshot;
+    tripId?: string;
+    previewMode: boolean;
+  } | null>(null);
   const [activeNote, setActiveNote] = useState<{
     station: string;
     title: string;
@@ -983,6 +989,7 @@ export function DepartureBoardModal({
   ];
 
   return (
+    <>
     <div
       className="mp-modal-backdrop"
       onClick={onClose}
@@ -1072,16 +1079,180 @@ export function DepartureBoardModal({
               className={viewMode === 'led' ? 'is-active' : ''}
               onClick={() => setViewMode('led')}
             >
-              {boardLang === 'th' ? 'จอ LED' : 'LED Board'}
+              {boardLang === 'th' ? 'แสดงเวลา' : 'Board'}
             </button>
             <button
               type="button"
               className={viewMode === 'tts' ? 'is-active' : ''}
               onClick={() => setViewMode('tts')}
             >
-              {boardLang === 'th' ? 'ตาราง TTS' : 'TTS Table'}
+              {boardLang === 'th' ? 'เต็มระบบ' : 'Full System'}
             </button>
           </div>
+
+          {passingLines.length > 0 && (
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`mp-pid-lang-btn ${ttsPickerOpen ? 'is-active' : ''}`}
+                onClick={() => {
+                  setLinePickerOpen(false);
+                  setTtsPickerOpen((v) => !v);
+                }}
+                title={
+                  boardLang === 'th'
+                    ? 'เลือกดู TTS ของคันรถแยกตามสาย/ขบวน'
+                    : 'Open Vehicle TTS by line/train'
+                }
+                style={{ fontWeight: 800, letterSpacing: '0.03em' }}
+              >
+                TTS
+              </button>
+              {ttsPickerOpen && (
+                <div
+                  role="menu"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    zIndex: 80,
+                    minWidth: 220,
+                    maxHeight: 280,
+                    overflowY: 'auto',
+                    padding: 6,
+                    borderRadius: 10,
+                    border: '1px solid rgba(148,163,184,0.28)',
+                    background: '#0f172a',
+                    boxShadow: '0 14px 32px rgba(0,0,0,0.45)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#94a3b8',
+                      padding: '2px 6px',
+                      borderBottom: '1px solid rgba(148,163,184,0.16)',
+                      marginBottom: 2,
+                    }}
+                  >
+                    {boardLang === 'th' ? 'เลือกขบวน/สายเพื่อดู TTS' : 'Select line / train TTS'}
+                  </div>
+                  {passingLines.flatMap((ln) => {
+                    const orderedIds = getLineStationIds(ln);
+                    const lastIdx = Math.max(0, orderedIds.length - 1);
+                    const lnName =
+                      (boardLang === 'th' ? ln.nameTh : ln.nameEn) || ln.code || ln.id;
+                    const trips = ln.customTrips && ln.customTrips.length > 0 ? ln.customTrips : null;
+                    if (trips) {
+                      return trips.map((tr) => (
+                        <button
+                          key={`${ln.id}_${tr.id}`}
+                          type="button"
+                          onClick={() => {
+                            setTtsPickerOpen(false);
+                            setSelectedVehicleTts({
+                              snapshot: {
+                                key: `${ln.id}__trip_${tr.id}`,
+                                lineId: ln.id,
+                                mode: ln.mode,
+                                coord: station.coordinates,
+                                goingForward: tr.direction !== 'return',
+                                u: 0,
+                                startIdx: 0,
+                                endIdx: lastIdx,
+                                tripId: tr.id,
+                                tripLabel: tr.label || lnName,
+                                departTime: tr.departTime,
+                                arriveTime: tr.arriveTime,
+                                delayMinutes: tr.delayMinutes,
+                              },
+                              tripId: tr.id,
+                              previewMode: true,
+                            });
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            width: '100%',
+                            padding: '6px 8px',
+                            border: 'none',
+                            borderRadius: 6,
+                            background: 'rgba(255,255,255,0.04)',
+                            color: '#f8fafc',
+                            fontSize: 12,
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span
+                            className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                            style={getLineBadgeStyle(ln.color)}
+                          >
+                            {ln.routeNumber || ln.code || '•'}
+                          </span>
+                          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {tr.label || lnName} ({tr.departTime})
+                          </span>
+                        </button>
+                      ));
+                    }
+                    return [
+                      <button
+                        key={ln.id}
+                        type="button"
+                        onClick={() => {
+                          setTtsPickerOpen(false);
+                          setSelectedVehicleTts({
+                            snapshot: {
+                              key: `${ln.id}__preview`,
+                              lineId: ln.id,
+                              mode: ln.mode,
+                              coord: station.coordinates,
+                              goingForward: true,
+                              u: 0,
+                              startIdx: 0,
+                              endIdx: lastIdx,
+                              tripLabel: lnName,
+                            },
+                            previewMode: true,
+                          });
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          width: '100%',
+                          padding: '6px 8px',
+                          border: 'none',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.04)',
+                          color: '#f8fafc',
+                          fontSize: 12,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span
+                          className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                          style={getLineBadgeStyle(ln.color)}
+                        >
+                          {ln.routeNumber || ln.code || '•'}
+                        </span>
+                        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {lnName}
+                        </span>
+                      </button>,
+                    ];
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {viewMode === 'led' ? (
             <div className="mp-pid-dir-tabs">
@@ -1263,9 +1434,6 @@ export function DepartureBoardModal({
                 <span className="is-center">{boardLang === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
                 <span className="is-center">{boardLang === 'th' ? 'ชานชาลา' : 'PLAT.'}</span>
                 <span className="is-center">{boardLang === 'th' ? 'สถานะ' : 'STATUS'}</span>
-                <span className="is-center" aria-label={boardLang === 'th' ? 'ตารางเดินรถ' : 'Timetable'}>
-                  <Clock size={12} style={{ opacity: 0.7 }} />
-                </span>
               </div>
               {ttsRows.length === 0 ? (
                 <div className="mp-pid-empty">
@@ -1401,40 +1569,6 @@ export function DepartureBoardModal({
                           <MarqueeText text={r.statusText} />
                         </span>
                       )}
-                    </div>
-                    <div className="mp-tts-cell is-center">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveLineId(r.lineId);
-                          openTimetable(r.lineId);
-                        }}
-                        title={
-                          boardLang === 'th'
-                            ? 'ดูตารางการเดินรถของสายนี้'
-                            : 'Open line timetable'
-                        }
-                        aria-label={
-                          boardLang === 'th'
-                            ? 'ดูตารางการเดินรถของสายนี้'
-                            : 'Open line timetable'
-                        }
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: 26,
-                          height: 26,
-                          borderRadius: 6,
-                          border: '1px solid rgba(148,163,184,0.28)',
-                          background: 'rgba(15,23,42,0.55)',
-                          color: '#cbd5e1',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Clock size={13} />
-                      </button>
                     </div>
                   </div>
                 ))
@@ -1603,5 +1737,15 @@ export function DepartureBoardModal({
         )}
       </div>
     </div>
+    {selectedVehicleTts && (
+      <VehicleTtsModal
+        open={true}
+        snapshot={selectedVehicleTts.snapshot}
+        tripId={selectedVehicleTts.tripId}
+        previewMode={selectedVehicleTts.previewMode}
+        onClose={() => setSelectedVehicleTts(null)}
+      />
+    )}
+    </>
   );
 }

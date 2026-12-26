@@ -88,6 +88,14 @@ export function App() {
     if (window.innerWidth <= 640 && useTransitStore.getState().toolMode !== 'select') {
       useTransitStore.getState().setToolMode('select');
     }
+    try {
+      const ori = (screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
+      if (window.innerWidth <= 640 && ori?.lock) {
+        ori.lock('portrait').catch(() => {});
+      }
+    } catch {
+      // Orientation lock unsupported in this browser
+    }
   }, []);
 
   useEffect(() => {
@@ -287,12 +295,12 @@ export function App() {
               <line x1="12" y1="18" x2="12.01" y2="18" />
             </svg>
           </div>
-          <h2>กรุณาหมุนหน้าจอเป็นแนวนอน</h2>
+          <h2>กรุณาหมุนหน้าจอเป็นแนวตั้ง</h2>
           <p>
-            Metroprologue ออกแบบสำหรับการใช้งานในแนวนอนบนคอมพิวเตอร์และ iPad
-            เพื่อให้แผนที่และป้ายบอกทางแสดงผลได้ครบถ้วนโดยไม่ซ้อนทับ
+            Metroprologue บนโทรศัพท์มือถือออกแบบสำหรับการใช้งานในแนวตั้งเท่านั้น
+            เพื่อให้ปุ่มและแผนที่แสดงผลได้ครบถ้วนโดยไม่ซ้อนทับ
           </p>
-          <span className="mp-rotate-en">Please rotate your device to landscape mode</span>
+          <span className="mp-rotate-en">Please rotate your device to portrait mode</span>
         </div>
       </div>
     </div>

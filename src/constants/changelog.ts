@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.47.2';
-export const CURRENT_PATCH = 'PATCH 47C';
+export const APP_VERSION = 'v0.47.3';
+export const CURRENT_PATCH = 'PATCH 47D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47D',
+    version: 'v0.47.3',
+    titleTh: 'ปรับมุมมองมือถือแนวตั้ง + ปุ่มเลือก/แก้ไข/หมุดลอย + ปรับเวลาได้, เปลี่ยนชื่อแท็บเป็น แสดงเวลา/เต็มระบบ และเพิ่มปุ่มเลือก TTS คันรถแยกสาย',
+    titleEn: 'Portrait-locked mobile layout with floating tool pill & clock popover, renamed Board/Full System tabs & per-line Vehicle TTS picker',
+    notesTh: [
+      'ปรับมุมมองโทรศัพท์: ล็อกแนวตั้ง (แจ้งหมุนกลับเมื่ออยู่แนวนอนบนมือถือ), ซ่อนปุ่มแท็บขวาบนแถบบน, ทำให้ popover ปรับเวลาไม่โดนตัดขอบบนมือถือ และเพิ่มปุ่มลอย เลือก / แก้ไข / หมุด ตรงกลางเหนือแท็บล่าง',
+      'เปลี่ยนชื่อแท็บในหน้าจอบอร์ดสถานีจาก จอ LED / ตาราง TTS เป็น แสดงเวลา / เต็มระบบ เพื่อให้ชื่อ TTS เหลือแค่ TTS ของคันรถเท่านั้น',
+      'เพิ่มปุ่ม TTS ข้างปุ่มสลับ แสดงเวลา/เต็มระบบ สำหรับเลือกดู TTS คันรถแยกตามสาย/ขบวนได้ทันที',
+      'ถอดคอลัมน์ปุ่มนาฬิกาท้ายแถวออกจากตารางเต็มระบบ (กลับไป 9 คอลัมน์เรียบร้อยเหมือนเดิม)',
+    ],
+    notesEn: [
+      'Improved mobile view: portrait lock guard on phone landscape, hidden top-bar right-panel button, fixed floating clock popover so time can be adjusted cleanly, and added floating Select / Edit / Pin pill centered above bottom nav',
+      'Renamed station board tabs from LED Board / TTS Table to Board / Full System so "TTS" refers exclusively to Vehicle TTS',
+      'Added a per-line/trip Vehicle TTS picker button right next to the Board / Full System toggle',
+      'Removed the trailing clock button column from the Full System table (restoring the clean 9-column grid)',
+    ],
+  },
   {
     patch: 'PATCH 47C',
     version: 'v0.47.2',

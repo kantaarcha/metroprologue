@@ -774,7 +774,7 @@ textarea {
   font-weight: 800;
 }
 
-/* PATCH 37A/38C/38E/47C: SRT TTS-style Timetable Comparison View (10 distinct columns) */
+/* PATCH 37A/38C/38E/47D: SRT Full System Timetable View (9 distinct columns) */
 .mp-tts-cols,
 .mp-tts-row {
   display: grid;
@@ -787,12 +787,11 @@ textarea {
     60px
     82px
     62px
-    112px
-    34px;
+    112px;
   gap: 8px;
   align-items: center;
   padding: 9px 14px;
-  min-width: 872px;
+  min-width: 830px;
 }
 
 .mp-vtts-cols,
@@ -7149,12 +7148,12 @@ button.mp-wf-pill:hover {
   }
 }
 
-/* Landscape-only Wayfinding Guard for iPad / Touch Devices */
+/* Portrait-only guard for phones rotated into landscape (PATCH 47D) */
 .mp-rotate-guard {
   display: none;
 }
 
-@media (pointer: coarse) and (orientation: portrait) and (min-width: 641px) {
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   .mp-rotate-guard {
     position: fixed;
     inset: 0;
@@ -7532,7 +7531,8 @@ button.mp-wf-pill:hover {
    PATCH 32A — Mobile Companion View (Phones <= 640px)
    Safe-area blur clearance, non-overlapping Bottom Sheets, zero ellipsis
    ===================================================================== */
-.mp-mobile-nav {
+.mp-mobile-nav,
+.mp-mobile-tool-fab {
   display: none;
 }
 
@@ -7567,8 +7567,67 @@ button.mp-wf-pill:hover {
   .mp-brand,
   .mp-topbar-sync-label,
   .mp-tool-group,
+  .mp-topbar .mp-panel-toggle-btn,
   .mp-topbar-right .mp-panel-toggle-btn {
     display: none !important;
+  }
+
+  .mp-topbar .mp-topbar-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  /* Keep clock popover floating above the map instead of clipped by topbar scroll */
+  .mp-clock-popover {
+    position: fixed !important;
+    top: calc(var(--mp-mobile-safe-top) + 48px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: 360px !important;
+    margin: 0 auto !important;
+    z-index: 140 !important;
+  }
+
+  /* Floating Select / Edit / Pin pill centered directly above bottom nav */
+  .mp-mobile-tool-fab {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--mp-mobile-nav-h) + var(--mp-mobile-safe-bottom) + 10px);
+    z-index: 54;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--bg-surface-solid);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(12px);
+  }
+
+  .mp-mobile-fab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mp-mobile-fab-btn.is-active {
+    background: var(--accent, #2563eb);
+    color: #ffffff;
   }
 
   .mp-topbar-center,
