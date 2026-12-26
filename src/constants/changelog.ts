@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.47.3';
-export const CURRENT_PATCH = 'PATCH 47D';
+export const APP_VERSION = 'v0.47.4';
+export const CURRENT_PATCH = 'PATCH 47E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47E',
+    version: 'v0.47.4',
+    titleTh: 'แก้หน้าต่างปรับเวลาบนมือถือให้เด้งกลางจอด้วย Portal ไม่โดนแถบบนตัดขอบ',
+    titleEn: 'Fixed mobile clock adjustment by rendering the popover via document.body portal',
+    notesTh: [
+      'ย้ายหน้าต่างปรับเวลา (.mp-clock-popover) บนมือถือ (<= 640px) ออกมา render ผ่าน createPortal ที่ document.body พร้อมฉากหลังแตะปิดและปุ่ม X เพื่อไม่ให้โดน overflow / backdrop-filter ของแถบบนตัดทิ้ง',
+    ],
+    notesEn: [
+      'Rendered the mobile clock popover via createPortal into document.body with a tap-outside backdrop and close button so top-bar overflow and backdrop-filter never clip it',
+    ],
+  },
   {
     patch: 'PATCH 47D',
     version: 'v0.47.3',

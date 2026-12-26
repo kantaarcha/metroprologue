@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronDown,
   Clock,
@@ -19,6 +20,7 @@ import {
   Settings,
   Undo2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
@@ -214,70 +216,139 @@ export function TopBar({
               {DAY_LABELS_SHORT[language][dayOfWeek]} {formatClockHHMM(clockMinutes)}
             </span>
           </button>
-          {clockOpen && (
-            <div className="mp-dropdown-menu mp-clock-popover">
-              <div className="mp-clock-pop-head">
-                <span>
-                  {DAY_LABELS_SHORT[language][dayOfWeek]} ·{' '}
-                  {dayOfWeek === 0 || dayOfWeek === 6
-                    ? language === 'th'
-                      ? 'วันหยุด'
-                      : 'Weekend'
-                    : language === 'th'
-                      ? 'วันธรรมดา'
-                      : 'Weekday'}
-                </span>
-                <strong>{formatClockHHMM(clockMinutes)}</strong>
-              </div>
-              <div className="mp-clock-days" role="group" aria-label="Day of week">
-                {DAY_LABELS_SHORT[language].map((lbl, idx) => {
-                  const isWeekend = idx === 0 || idx === 6;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={`mp-clock-day-btn ${dayOfWeek === idx ? 'is-active' : ''} ${
-                        isWeekend ? 'is-weekend' : ''
-                      }`}
-                      onClick={() => setDayOfWeek(idx)}
-                    >
-                      {lbl}
-                    </button>
-                  );
-                })}
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={1439}
-                step={5}
-                value={Math.floor(clockMinutes)}
-                onChange={(e) => setClockMinutes(parseInt(e.target.value, 10))}
-                className="mp-clock-slider"
-              />
-              <div className="mp-clock-ticks">
-                <button type="button" onClick={() => setClockMinutes(0)}>00:00</button>
-                <button type="button" onClick={() => setClockMinutes(360)}>06:00</button>
-                <button type="button" onClick={() => setClockMinutes(480)}>08:00</button>
-                <button type="button" onClick={() => setClockMinutes(720)}>12:00</button>
-                <button type="button" onClick={() => setClockMinutes(1080)}>18:00</button>
-                <button type="button" onClick={() => setClockMinutes(1380)}>23:00</button>
-              </div>
-              <div className="mp-clock-speed-row">
-                <span>{t.tools.speed}</span>
+          {clockOpen && (() => {
+            const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
+            const popBody = (
+              <div
+                className="mp-dropdown-menu mp-clock-popover"
+                onClick={(e) => e.stopPropagation()}
+                style={
+                  isMobile
+                    ? {
+                        position: 'fixed',
+                        top: 'max(96px, calc(env(safe-area-inset-top, 0px) + 88px))',
+                        left: 16,
+                        right: 16,
+                        width: 'auto',
+                        maxWidth: 360,
+                        margin: '0 auto',
+                        zIndex: 9995,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        padding: '14px 16px',
+                        borderRadius: 16,
+                        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
+                      }
+                    : undefined
+                }
+              >
+                <div className="mp-clock-pop-head" style={{ alignItems: 'center' }}>
+                  <span>
+                    {DAY_LABELS_SHORT[language][dayOfWeek]} ·{' '}
+                    {dayOfWeek === 0 || dayOfWeek === 6
+                      ? language === 'th'
+                        ? 'วันหยุด'
+                        : 'Weekend'
+                      : language === 'th'
+                        ? 'วันธรรมดา'
+                        : 'Weekday'}
+                  </span>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <strong>{formatClockHHMM(clockMinutes)}</strong>
+                    {isMobile && (
+                      <button
+                        type="button"
+                        onClick={() => setClockOpen(false)}
+                        aria-label={language === 'th' ? 'ปิด' : 'Close'}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: 24,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1px solid var(--border)',
+                          background: 'transparent',
+                          color: 'var(--text-secondary)',
+                          padding: 0,
+                        }}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="mp-clock-days" role="group" aria-label="Day of week">
+                  {DAY_LABELS_SHORT[language].map((lbl, idx) => {
+                    const isWeekend = idx === 0 || idx === 6;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={`mp-clock-day-btn ${dayOfWeek === idx ? 'is-active' : ''} ${
+                          isWeekend ? 'is-weekend' : ''
+                        }`}
+                        onClick={() => setDayOfWeek(idx)}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
                 <input
                   type="range"
-                  className="mp-speed-slider"
-                  min={0.5}
-                  max={4}
-                  step={0.5}
-                  value={simSpeed}
-                  onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
+                  min={0}
+                  max={1439}
+                  step={5}
+                  value={Math.floor(clockMinutes)}
+                  onChange={(e) => setClockMinutes(parseInt(e.target.value, 10))}
+                  className="mp-clock-slider"
                 />
-                <strong>{simSpeed}x</strong>
+                <div className="mp-clock-ticks">
+                  <button type="button" onClick={() => setClockMinutes(0)}>00:00</button>
+                  <button type="button" onClick={() => setClockMinutes(360)}>06:00</button>
+                  <button type="button" onClick={() => setClockMinutes(480)}>08:00</button>
+                  <button type="button" onClick={() => setClockMinutes(720)}>12:00</button>
+                  <button type="button" onClick={() => setClockMinutes(1080)}>18:00</button>
+                  <button type="button" onClick={() => setClockMinutes(1380)}>23:00</button>
+                </div>
+                <div className="mp-clock-speed-row">
+                  <span>{t.tools.speed}</span>
+                  <input
+                    type="range"
+                    className="mp-speed-slider"
+                    min={0.5}
+                    max={4}
+                    step={0.5}
+                    value={simSpeed}
+                    onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
+                  />
+                  <strong>{simSpeed}x</strong>
+                </div>
               </div>
-            </div>
-          )}
+            );
+            if (isMobile) {
+              return createPortal(
+                <div
+                  role="dialog"
+                  aria-label={t.clock.title}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => setClockOpen(false)}
+                  style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 9990,
+                    background: 'rgba(2, 6, 23, 0.38)',
+                    backdropFilter: 'blur(2px)',
+                  }}
+                >
+                  {popBody}
+                </div>,
+                document.body
+              );
+            }
+            return popBody;
+          })()}
         </div>
 
         <div className="mp-tb-divider mp-hide-sm" />
