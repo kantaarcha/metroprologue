@@ -82,6 +82,7 @@ export function RouteInspector() {
   const updateStationsGrade = useTransitStore((s) => s.updateStationsGrade);
   const toggleLineSkippedStation = useTransitStore((s) => s.toggleLineSkippedStation);
   const updateStation = useTransitStore((s) => s.updateStation);
+  const upsertStationPlatform = useTransitStore((s) => s.upsertStationPlatform);
   const createBranchLine = useTransitStore((s) => s.createBranchLine);
 
   const [rangeFromId, setRangeFromId] = useState('');
@@ -961,6 +962,50 @@ export function RouteInspector() {
                 if (!st) return sid;
                 return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || sid;
               };
+              const getPlat = (sid: string) =>
+                stations[sid]?.platforms?.find(
+                  (p) => p.lineId === activeLine.id && (p.deckIndex ?? 0) === 0
+                )?.platform ?? '';
+              const savePlat = (sid: string, val: string) => {
+                const existing = stations[sid]?.platforms?.find(
+                  (p) => p.lineId === activeLine.id && (p.deckIndex ?? 0) === 0
+                );
+                upsertStationPlatform(
+                  sid,
+                  activeLine.id,
+                  val,
+                  existing?.doorSide ?? 'left',
+                  undefined,
+                  0
+                );
+              };
+              const saveLineDwell = (sid: string, raw: string) => {
+                const st = stations[sid];
+                if (!st) return;
+                const next = { ...(st.dwellMinutesByLine ?? {}) };
+                if (raw.trim() === '') {
+                  delete next[activeLine.id];
+                } else {
+                  const n = Number(raw);
+                  if (!Number.isFinite(n)) return;
+                  next[activeLine.id] = Math.max(0, Math.min(180, n));
+                }
+                updateStation(sid, {
+                  dwellMinutesByLine: Object.keys(next).length > 0 ? next : undefined,
+                });
+              };
+              const inlineInputStyle: React.CSSProperties = {
+                width: 40,
+                height: 20,
+                padding: '0 4px',
+                fontSize: 10.5,
+                textAlign: 'center',
+                borderRadius: 5,
+                border: '1px solid rgba(148,163,184,0.35)',
+                background: 'rgba(15,23,42,0.55)',
+                color: '#f8fafc',
+                fontVariantNumeric: 'tabular-nums',
+              };
               return (
                 <div className="mp-control-block">
                   <button
@@ -1037,6 +1082,15 @@ export function RouteInspector() {
                             <span className="mp-sp-dot is-terminus" />
                           </span>
                           <span className="mp-sp-name">{formatAnchor(originId)}</span>
+                          <input
+                            type="text"
+                            style={inlineInputStyle}
+                            value={getPlat(originId)}
+                            onChange={(e) => savePlat(originId, e.target.value)}
+                            placeholder={language === 'th' ? 'ชช.' : 'Plat'}
+                            title={language === 'th' ? 'แก้เลขชานชาลา' : 'Platform number'}
+                            aria-label={language === 'th' ? 'ชานชาลาต้นทาง' : 'Origin platform'}
+                          />
                           <span className="mp-sp-anchor-tag">
                             {language === 'th' ? 'ต้นทาง' : 'ORIGIN'}
                           </span>
@@ -1049,12 +1103,21 @@ export function RouteInspector() {
                           const stCode = getStationCodeForLine(st, activeLine.id);
                           const name =
                             (language === 'th' ? st.nameTh : st.nameEn) || stCode || sid;
+                          const lineDwell = st.dwellMinutesByLine?.[activeLine.id];
                           return (
-                            <button
+                            <div
                               key={`${sid}_${idx}`}
-                              type="button"
                               className={`mp-sp-row ${skipped ? 'is-skip' : 'is-stop'}`}
                               onClick={() => toggleLineSkippedStation(activeLine.id, sid)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  toggleLineSkippedStation(activeLine.id, sid);
+                                }
+                              }}
+                              style={{ cursor: 'pointer' }}
                             >
                               <span className="mp-sp-node-col">
                                 <span className={`mp-sp-dot ${skipped ? 'is-skip' : 'is-stop'}`} />
@@ -1065,6 +1128,35 @@ export function RouteInspector() {
                                 )}
                                 <span className="mp-sp-name">{name}</span>
                               </span>
+                              <input
+                                type="text"
+                                style={inlineInputStyle}
+                                value={getPlat(sid)}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => savePlat(sid, e.target.value)}
+                                placeholder={language === 'th' ? 'ชช.' : 'Plat'}
+                                title={language === 'th' ? 'แก้เลขชานชาลา' : 'Platform number'}
+                                aria-label={`${name} platform`}
+                              />
+                              {activeLine.mode === 'train' && !skipped && (
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={180}
+                                  step={1}
+                                  style={{ ...inlineInputStyle, width: 38 }}
+                                  value={lineDwell ?? ''}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => saveLineDwell(sid, e.target.value)}
+                                  placeholder={String(Math.round(st.dwellMinutes ?? 2))}
+                                  title={
+                                    language === 'th'
+                                      ? 'เวลาจอดเฉพาะสายนี้ (นาที)'
+                                      : 'Line-specific dwell (min)'
+                                  }
+                                  aria-label={`${name} dwell minutes`}
+                                />
+                              )}
                               <span className={`mp-sp-badge ${skipped ? 'is-skip' : 'is-stop'}`}>
                                 {skipped
                                   ? language === 'th'
@@ -1074,7 +1166,7 @@ export function RouteInspector() {
                                     ? 'จอด'
                                     : 'STOP'}
                               </span>
-                            </button>
+                            </div>
                           );
                         })}
 
@@ -1084,6 +1176,15 @@ export function RouteInspector() {
                             <span className="mp-sp-dot is-terminus" />
                           </span>
                           <span className="mp-sp-name">{formatAnchor(destId)}</span>
+                          <input
+                            type="text"
+                            style={inlineInputStyle}
+                            value={getPlat(destId)}
+                            onChange={(e) => savePlat(destId, e.target.value)}
+                            placeholder={language === 'th' ? 'ชช.' : 'Plat'}
+                            title={language === 'th' ? 'แก้เลขชานชาลา' : 'Platform number'}
+                            aria-label={language === 'th' ? 'ชานชาลาปลายทาง' : 'Terminus platform'}
+                          />
                           <span className="mp-sp-anchor-tag">
                             {language === 'th' ? 'ปลายทาง' : 'TERM.'}
                           </span>

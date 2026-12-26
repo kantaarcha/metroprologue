@@ -72,6 +72,8 @@ export interface Station {
   closeTime?: string; // "HH:MM"
   /** Optional custom dwell/stop duration in minutes (e.g. 5–15 min for major rail junctions) */
   dwellMinutes?: number;
+  /** Optional per-line dwell duration override in minutes (PATCH 47A) */
+  dwellMinutesByLine?: Record<string, number>;
   /** Optional station elevation/grade — drives connecting segment rendering automatically */
   grade?: TrackGrade;
   /** Optional line IDs hidden from this station's LED/TTS board (PATCH 42B) */

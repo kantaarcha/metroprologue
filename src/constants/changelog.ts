@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.46.2';
-export const CURRENT_PATCH = 'PATCH 46C';
+export const APP_VERSION = 'v0.47.0';
+export const CURRENT_PATCH = 'PATCH 47A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47A',
+    version: 'v0.47.0',
+    titleTh: 'รองรับสถานีรถไฟใหญ่ 100+ ขบวน, แยกป้ายต้นทาง/ปลายทาง, เวลาจอดแยกตามสาย และแก้ชานชาลาในจุดจอด',
+    titleEn: '100+ train hub scaling, Origin/Terminus dwell labels, per-line dwell overrides & inline platform editor',
+    notesTh: [
+      'ปรับ StationCard สำหรับสถานีรถไฟขนาดใหญ่ (> 6 ขบวน): ใช้หัวการ์ดสีเข้มเรียบแทนสายรุ้ง multiColorBand, ย่อรหัสสถานีรวม, จำกัดวงกลม 6 วง + ปุ่มจำนวน, เพิ่มแท็บกรอง จอดที่นี่ / ผ่านไม่จอด และกรอบเลื่อนความสูงคงที่',
+      'แก้ป้าย KPI เวลาจอดจาก “ต้น/ปลาย” เป็น “ต้นทาง” เมื่อเป็นสถานีแรก และ “ปลายทาง” เมื่อเป็นสถานีสุดท้าย',
+      'เพิ่ม dwellMinutesByLine ให้แต่ละสาย/ขบวนกำหนดเวลาจอดในสถานีเดียวกันต่างกันได้',
+      'เพิ่มช่องแก้ชานชาลา (และเวลาจอดแยกสายสำหรับรถไฟ) แบบแก้ได้ทันทีในแผง จุดจอด / วิ่งผ่านไม่จอด ของ RouteInspector',
+    ],
+    notesEn: [
+      'Scaled StationCard for large train hubs (> 6 lines): solid dark-rail banner instead of rainbow multiColorBand, compact station code, capped 6 hero badges + count pill, Stop/Pass filter tabs, and fixed-height scrollable list',
+      'Split the dwell KPI label from "Term." into "Origin" for the first station and "Terminus" for the last station',
+      'Added per-line dwellMinutesByLine overrides so different train lines can dwell for different durations at the same station',
+      'Added inline platform inputs (and per-line dwell inputs for trains) inside the Stop Pattern panel in RouteInspector',
+    ],
+  },
   {
     patch: 'PATCH 46C',
     version: 'v0.46.2',

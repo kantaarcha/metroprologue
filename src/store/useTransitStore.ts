@@ -231,6 +231,7 @@ interface TransitState {
         | 'openTime'
         | 'closeTime'
         | 'dwellMinutes'
+        | 'dwellMinutesByLine'
         | 'grade'
         | 'customPlatforms'
         | 'boardHiddenLineIds'

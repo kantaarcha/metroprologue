@@ -87,6 +87,7 @@ export function StationCard() {
   const [heroModeTab, setHeroModeTab] = useState<string>('');
   const [lineSearchQuery, setLineSearchQuery] = useState<string>('');
   const [showAllLinesExpanded, setShowAllLinesExpanded] = useState<boolean>(false);
+  const [trainStopFilter, setTrainStopFilter] = useState<'all' | 'stop' | 'pass'>('all');
 
   useEffect(() => {
     setShowDetails(false);
@@ -96,6 +97,7 @@ export function StationCard() {
     setHeroModeTab('');
     setLineSearchQuery('');
     setShowAllLinesExpanded(false);
+    setTrainStopFilter('all');
   }, [selectedStationId]);
 
   const t = TRANSLATIONS[language];
@@ -306,6 +308,7 @@ export function StationCard() {
       );
     });
     const hasDistinctHeroMulti = uniqueHeroLines.length >= 2;
+    const isLargeTrainHub = isTrainOnlyView && uniqueHeroLines.length > 6;
     const distinctLabels = Array.from(
       new Set(
         uniqueHeroLines.map((l) =>
@@ -322,26 +325,36 @@ export function StationCard() {
         role="dialog"
         aria-label={t.stationCard.title}
       >
-        {/* Multi-color dimensional gradient header band */}
+        {/* Multi-color dimensional gradient header band (solid dark-rail for 7+ train hubs) */}
         <div
           className="mp-st-sign-banner"
           style={{
-            background: hasDistinctHeroMulti
-              ? multiColorBand
-              : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
-            color: headerTextColor,
+            background: isLargeTrainHub
+              ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)'
+              : hasDistinctHeroMulti
+                ? multiColorBand
+                : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
+            color: isLargeTrainHub ? '#f8fafc' : headerTextColor,
           }}
         >
           <div className="mp-st-sign-banner-left">
             {hasDistinctHeroMulti ? (
               <span className="mp-st-banner-frosted">
                 <span className="mp-st-sign-banner-label">
-                  {distinctLabels.join(' · ')}
+                  {isLargeTrainHub
+                    ? language === 'th'
+                      ? 'สถานีชุมทางรถไฟ'
+                      : 'Rail Hub'
+                    : distinctLabels.join(' · ')}
                 </span>
                 <span className="mp-st-sign-pill-light">
-                  {language === 'th'
-                    ? `จุดเชื่อมต่อ · ${uniqueHeroLines.length} สาย`
-                    : `Interchange · ${uniqueHeroLines.length} lines`}
+                  {isLargeTrainHub
+                    ? language === 'th'
+                      ? `${uniqueHeroLines.length} ขบวน/สาย`
+                      : `${uniqueHeroLines.length} services`
+                    : language === 'th'
+                      ? `จุดเชื่อมต่อ · ${uniqueHeroLines.length} สาย`
+                      : `Interchange · ${uniqueHeroLines.length} lines`}
                 </span>
               </span>
             ) : (
@@ -356,7 +369,17 @@ export function StationCard() {
                 </span>
                 {singleInfo?.isTerminus && (
                   <span className="mp-st-sign-pill-light">
-                    {language === 'th' ? 'สถานีปลายทาง' : 'Terminus'}
+                    {!singleInfo.prevStId && singleInfo.nextStId
+                      ? language === 'th'
+                        ? 'ต้นทาง'
+                        : 'Origin'
+                      : singleInfo.prevStId && !singleInfo.nextStId
+                        ? language === 'th'
+                          ? 'ปลายทาง'
+                          : 'Terminus'
+                        : language === 'th'
+                          ? 'ต้น/ปลาย'
+                          : 'Terminus'}
                   </span>
                 )}
                 {isInterchange && (
@@ -371,7 +394,7 @@ export function StationCard() {
             type="button"
             className="mp-st-sign-close"
             style={{
-              color: headerTextColor,
+              color: isLargeTrainHub ? '#f8fafc' : headerTextColor,
               background: isMultiLine ? 'rgba(15, 23, 42, 0.54)' : undefined,
             }}
             onClick={() => setSelectedStationId(null)}
@@ -385,7 +408,10 @@ export function StationCard() {
         <div className="mp-st-sign-hero is-balanced">
           {hasDistinctHeroMulti ? (
             <div className="mp-st-hero-circles-row">
-              {(showAllLinesExpanded ? uniqueHeroLines : uniqueHeroLines.slice(0, 6)).map((line) => (
+              {(showAllLinesExpanded && !isLargeTrainHub
+                ? uniqueHeroLines
+                : uniqueHeroLines.slice(0, 6)
+              ).map((line) => (
                 <button
                   key={line.id}
                   type="button"
@@ -405,14 +431,14 @@ export function StationCard() {
                   title={
                     language === 'th'
                       ? showAllLinesExpanded
-                        ? 'ย่อเก็บสายที่แสดง'
+                        ? 'ย่อรายการ'
                         : `ดูทั้งหมด ${uniqueHeroLines.length} สาย/ขบวน`
                       : showAllLinesExpanded
-                        ? 'Collapse lines'
+                        ? 'Collapse list'
                         : `Show all ${uniqueHeroLines.length} lines`
                   }
                 >
-                  {showAllLinesExpanded
+                  {showAllLinesExpanded && !isLargeTrainHub
                     ? language === 'th'
                       ? 'ย่อ'
                       : 'Less'
@@ -444,6 +470,16 @@ export function StationCard() {
             </div>
           )}
           {(() => {
+            if (isLargeTrainHub) {
+              return station.code ? (
+                <div
+                  className="mp-st-sign-sub is-centered"
+                  style={{ fontWeight: 700, opacity: 0.9, letterSpacing: '0.03em' }}
+                >
+                  {station.code}
+                </div>
+              ) : null;
+            }
             const combined = getCombinedStationCodes(
               station,
               passingLines.map((l) => l.id)
@@ -508,10 +544,15 @@ export function StationCard() {
             new Map(modeFiltered.map((i) => [i.line.id, i.line])).values()
           );
           const q = lineSearchQuery.trim().toLowerCase();
-          const baseVisibleInfos =
+          const baseVisibleInfos = (
             lineFilterId === 'all'
               ? modeFiltered
-              : modeFiltered.filter((i) => i.line.id === lineFilterId);
+              : modeFiltered.filter((i) => i.line.id === lineFilterId)
+          ).filter((i) => {
+            if (!isLargeTrainHub || trainStopFilter === 'all') return true;
+            const isSk = Boolean(i.line.skippedStationIds?.includes(station.id));
+            return trainStopFilter === 'pass' ? isSk : !isSk;
+          });
           const filteredInfos = q
             ? baseVisibleInfos.filter((i) => {
                 const hay = [
@@ -576,6 +617,27 @@ export function StationCard() {
                       ))}
                     </select>
                   </div>
+                  {isLargeTrainHub && (
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {(
+                        [
+                          { id: 'all', th: 'ทั้งหมด', en: 'All' },
+                          { id: 'stop', th: 'จอดที่นี่', en: 'Stopping' },
+                          { id: 'pass', th: 'ผ่านไม่จอด', en: 'Pass-through' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          className={`mp-st-mode-tab ${trainStopFilter === tab.id ? 'is-active' : ''}`}
+                          style={{ padding: '3px 8px', fontSize: 11 }}
+                          onClick={() => setTrainStopFilter(tab.id)}
+                        >
+                          {language === 'th' ? tab.th : tab.en}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <input
                     type="search"
                     className="mp-input mp-st-line-search"
@@ -595,7 +657,14 @@ export function StationCard() {
                 </div>
               )}
 
-              <div className="mp-st-two-line-strips">
+              <div
+                className="mp-st-two-line-strips"
+                style={
+                  isLargeTrainHub || showAllLinesExpanded
+                    ? { maxHeight: 290, overflowY: 'auto', paddingRight: 2 }
+                    : undefined
+                }
+              >
                 {(() => {
                   const hasDistinctLineCodes =
                     new Set(
@@ -749,10 +818,25 @@ export function StationCard() {
                   </span>
                   <strong className="mp-st-kpi-value">
                     {singleInfo.isTerminus
-                      ? language === 'th'
-                        ? 'ต้น/ปลาย'
-                        : 'Term.'
-                      : `${Math.max(1, Math.round(station.dwellMinutes ?? 2))} ${language === 'th' ? 'นาที' : 'min'}`}
+                      ? !singleInfo.prevStId && singleInfo.nextStId
+                        ? language === 'th'
+                          ? 'ต้นทาง'
+                          : 'Origin'
+                        : singleInfo.prevStId && !singleInfo.nextStId
+                          ? language === 'th'
+                            ? 'ปลายทาง'
+                            : 'Terminus'
+                          : language === 'th'
+                            ? 'ต้น/ปลาย'
+                            : 'Term.'
+                      : `${Math.max(
+                          0,
+                          Math.round(
+                            station.dwellMinutesByLine?.[singleInfo.line.id] ??
+                              station.dwellMinutes ??
+                              2
+                          )
+                        )} ${language === 'th' ? 'นาที' : 'min'}`}
                   </strong>
                 </div>
               ) : (

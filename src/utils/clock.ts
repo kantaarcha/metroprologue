@@ -546,6 +546,10 @@ export function getEffectiveStationDwellMin(
   _profile?: TimetableProfile
 ): number {
   if (!station || isTerminus || isSkipped) return 0;
+  const perLine = station.dwellMinutesByLine?.[line.id];
+  if (perLine !== undefined && Number.isFinite(perLine)) {
+    return Math.max(0, perLine);
+  }
   if (station.dwellMinutes !== undefined && Number.isFinite(station.dwellMinutes)) {
     return Math.max(0, station.dwellMinutes);
   }
