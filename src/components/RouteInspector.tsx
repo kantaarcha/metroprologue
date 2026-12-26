@@ -607,6 +607,24 @@ export function RouteInspector() {
               )}
             </div>
 
+            <button
+              type="button"
+              className="mp-tt-hero-btn"
+              onClick={() => openTimetable(activeLine.id)}
+              style={{
+                ['--line-accent' as string]: activeLine.color,
+              }}
+            >
+              <CalendarClock size={15} />
+              <span>{t.stationCard.openTimetable}</span>
+              {activeLine.mode === 'train' && (activeLine.customTrips?.length ?? 0) > 0 && (
+                <span className="mp-tt-hero-count">
+                  {activeLine.customTrips?.length}{' '}
+                  {language === 'th' ? 'เที่ยว' : 'trips'}
+                </span>
+              )}
+            </button>
+
             {renderActiveLineAnalytics(activeLine)}
 
             {/* PATCH 41B: Line Branches, Extensions & Split Sections */}
@@ -774,15 +792,8 @@ export function RouteInspector() {
             <div className="mp-line-action-pair">
               <button
                 type="button"
-                className="mp-btn-ghost mp-tt-trigger"
-                onClick={() => openTimetable(activeLine.id)}
-              >
-                <CalendarClock size={14} />
-                <span>{t.stationCard.openTimetable}</span>
-              </button>
-              <button
-                type="button"
                 className="mp-btn-ghost"
+                style={{ width: '100%' }}
                 title={
                   language === 'th'
                     ? 'ส่งออกเฉพาะสายนี้เป็นไฟล์ JSON'
@@ -791,7 +802,7 @@ export function RouteInspector() {
                 onClick={() => exportSingleLineJson(activeLine, stations, transfers)}
               >
                 <Download size={14} />
-                <span>JSON</span>
+                <span>{language === 'th' ? 'ส่งออกสายนี้ (JSON)' : 'Export Line (JSON)'}</span>
               </button>
             </div>
 

@@ -284,12 +284,19 @@ export function DepartureBoardModal({
               ? (isReturn ? orderedIds.length - 1 - Math.max(0, stIdx) : Math.max(0, stIdx)) /
                 (orderedIds.length - 1)
               : 0;
-          const schedMinHere =
+          const autoSchedMinHere =
             (baseD +
               Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur))) +
               dirAdjust +
               1440) %
             1440;
+          const manualSt = tr.stationTimes?.[station.id];
+          const manualPick =
+            direction === 'arrivals'
+              ? manualSt?.arr ?? manualSt?.dep
+              : manualSt?.dep ?? manualSt?.arr;
+          const manualMin = manualPick ? parseHHMMToMinutes(manualPick) : null;
+          const schedMinHere = manualMin ?? autoSchedMinHere;
           const effMinHere = (schedMinHere + delay) % 1440;
 
           const rawDiff = effMinHere - normClock;
@@ -648,11 +655,15 @@ export function DepartureBoardModal({
                   : stIdx) /
                 (orderedIds.length - 1)
               : 0;
-          const schedArrMin =
+          const autoArrMin =
             (baseD +
               Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur)))) %
             1440;
-          const schedDepMin = (schedArrMin + dwellMin) % 1440;
+          const manualSt = tr.stationTimes?.[station.id];
+          const manualArr = manualSt?.arr ? parseHHMMToMinutes(manualSt.arr) : null;
+          const manualDep = manualSt?.dep ? parseHHMMToMinutes(manualSt.dep) : null;
+          const schedArrMin = manualArr ?? autoArrMin;
+          const schedDepMin = manualDep ?? (schedArrMin + dwellMin) % 1440;
           const actArrMin = (schedArrMin + delay) % 1440;
           const actDepMin = (schedDepMin + delay) % 1440;
           const diffFromNow = ((actDepMin - normClock + 720 + 1440) % 1440) - 720;

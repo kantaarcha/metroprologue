@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.42.1';
-export const CURRENT_PATCH = 'PATCH 42B';
+export const APP_VERSION = 'v0.42.2';
+export const CURRENT_PATCH = 'PATCH 42C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 42C',
+    version: 'v0.42.2',
+    titleTh: 'ปุ่มตารางเดินรถเด่นขึ้น เปิดดูและแก้เวลา TTS รายสถานีของเที่ยวรถไฟได้โดยตรง',
+    titleEn: 'Prominent Timetable button & editable per-station TTS times for scheduled trips',
+    notesTh: [
+      'ย้ายปุ่ม “ตารางการเดินรถ” ขึ้นมาวางเป็นปุ่มเด่นใต้หัวชื่อสายในแท็บรายละเอียดเส้นทาง (RouteInspector) พร้อมจำนวนเที่ยวสำหรับรถไฟ',
+      'เพิ่มปุ่ม TTS ในแต่ละแถวเที่ยวรถไฟ (customTrips) ของหน้าตารางการเดินรถ เพื่อเปิดดูตารางเทียบเวลารายสถานีได้ทันทีแม้ขบวนยังไม่ถึงเวลาออก',
+      'เพิ่มการแก้ไขเวลา ถึง/ออก รายสถานี (stationTimes) ในหน้า Vehicle TTS พร้อมปุ่ม “แก้เวลา / รีเซ็ต” และนำไปแสดงตรงกันทั้งในจอ LED และ TTS ของสถานี',
+    ],
+    notesEn: [
+      'Moved the Timetable button prominently right under the line header in RouteInspector',
+      'Added a TTS button to every customTrips row in TimetableModal to preview/edit the trip timetable anytime',
+      'Added inline per-station arrival/departure time overrides (ScheduledTrip.stationTimes) inside VehicleTtsModal with Edit/Reset toggles, reflected on station LED and TTS boards',
+    ],
+  },
   {
     patch: 'PATCH 42B',
     version: 'v0.42.1',

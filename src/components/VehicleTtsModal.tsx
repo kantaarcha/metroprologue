@@ -1,4 +1,5 @@
-import { Clock, X } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, Pencil, RotateCcw, X } from 'lucide-react';
 import {
   getLineStationIds,
   getStationCodeForLine,
@@ -21,18 +22,73 @@ import { MarqueeText } from './MarqueeText';
 interface VehicleTtsModalProps {
   open: boolean;
   snapshot: FollowedVehicleSnapshot;
+  tripId?: string;
+  previewMode?: boolean;
   onClose: () => void;
 }
 
-export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProps) {
+export function VehicleTtsModal({
+  open,
+  snapshot,
+  tripId,
+  previewMode = false,
+  onClose,
+}: VehicleTtsModalProps) {
   const language = useTransitStore((s) => s.language);
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const updateLine = useTransitStore((s) => s.updateLine);
+  const [editMode, setEditMode] = useState(previewMode);
 
   if (!open) return null;
   const line = lines[snapshot.lineId];
   if (!line) return null;
+
+  const matchedTrip = tripId
+    ? line.customTrips?.find((tr) => tr.id === tripId)
+    : undefined;
+  const canEdit = Boolean(matchedTrip);
+  const isEditing = canEdit && editMode;
+  const hasManualTimes = Boolean(
+    matchedTrip?.stationTimes && Object.keys(matchedTrip.stationTimes).length > 0
+  );
+
+  const handleUpdateStationTime = (
+    sid: string,
+    field: 'arr' | 'dep',
+    value: string
+  ) => {
+    if (!matchedTrip) return;
+    const prevTimes = matchedTrip.stationTimes ?? {};
+    const prevEntry = prevTimes[sid] ?? {};
+    const nextEntry = { ...prevEntry };
+    if (value) nextEntry[field] = value;
+    else delete nextEntry[field];
+    const nextTimes = { ...prevTimes };
+    if (nextEntry.arr || nextEntry.dep) nextTimes[sid] = nextEntry;
+    else delete nextTimes[sid];
+    updateLine(line.id, {
+      customTrips: (line.customTrips ?? []).map((tr) =>
+        tr.id === matchedTrip.id
+          ? {
+              ...tr,
+              stationTimes:
+                Object.keys(nextTimes).length > 0 ? nextTimes : undefined,
+            }
+          : tr
+      ),
+    });
+  };
+
+  const handleResetAllStationTimes = () => {
+    if (!matchedTrip) return;
+    updateLine(line.id, {
+      customTrips: (line.customTrips ?? []).map((tr) =>
+        tr.id === matchedTrip.id ? { ...tr, stationTimes: undefined } : tr
+      ),
+    });
+  };
 
   const fullIds = getLineStationIds(line);
   const activeIds = fullIds.slice(snapshot.startIdx, snapshot.endIdx + 1);
@@ -117,14 +173,42 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
       parsedDep !== null && parsedArr !== null
         ? Math.round(Math.min(schedDurMin, Math.max(rawOffset, frac * schedDurMin)))
         : rawOffset;
-    const schedArrMin = (originSchedMin + offsetMin) % 1440;
-    const schedDepMin = (schedArrMin + dwellMin) % 1440;
+    const autoArrMin = (originSchedMin + offsetMin) % 1440;
+    const autoDepMin = (autoArrMin + dwellMin) % 1440;
+
+    const manual = matchedTrip?.stationTimes?.[sid];
+    const manualArrMin = manual?.arr ? parseHHMMToMinutes(manual.arr) : null;
+    const manualDepMin = manual?.dep ? parseHHMMToMinutes(manual.dep) : null;
+
+    const schedArrMin = manualArrMin ?? autoArrMin;
+    const schedDepMin = manualDepMin ?? autoDepMin;
     const actArrMin = (schedArrMin + delay) % 1440;
     const actDepMin = (schedDepMin + delay) % 1440;
 
+    const effectiveDwellMin =
+      !isPass && !isTerminus && manualArrMin !== null && manualDepMin !== null
+        ? manualDepMin >= manualArrMin
+          ? manualDepMin - manualArrMin
+          : manualDepMin + 1440 - manualArrMin
+        : dwellMin;
+
     let statusText: string;
     let statusKind: 'pass' | 'departed' | 'boarding' | 'ontime' | 'delayed';
-    if (isPass) {
+    if (previewMode) {
+      if (isPass) {
+        statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
+        statusKind = 'pass';
+      } else if (manual?.arr || manual?.dep) {
+        statusText = language === 'th' ? 'กำหนดเอง' : 'Custom';
+        statusKind = 'boarding';
+      } else if (delay > 0) {
+        statusText = language === 'th' ? `ล่าช้า +${delay} นาที` : `+${delay} min`;
+        statusKind = 'delayed';
+      } else {
+        statusText = language === 'th' ? 'ตามตาราง' : 'Scheduled';
+        statusKind = 'ontime';
+      }
+    } else if (isPass) {
       statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
       statusKind = 'pass';
     } else if (atIdx === idx) {
@@ -153,14 +237,17 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
 
     return {
       key: `${sid}-${idx}`,
+      sid,
       order: idx + 1,
       code: st ? getStationCodeForLine(st, line.id) : '',
       name: getStName(sid),
       isPass,
       isOrigin: idx === 0,
       isDest: idx === orderedIds.length - 1,
-      isCurrent: atIdx === idx || idx === nextStopIdx,
-      dwellMin,
+      isCurrent: !previewMode && (atIdx === idx || idx === nextStopIdx),
+      dwellMin: effectiveDwellMin,
+      manualArr: manual?.arr ?? '',
+      manualDep: manual?.dep ?? '',
       schedArr: idx === 0 ? '—' : formatClockHHMM(schedArrMin),
       schedDep: idx === orderedIds.length - 1 || isPass ? '—' : formatClockHHMM(schedDepMin),
       actualArr: idx > 0 && delay > 0 ? formatClockHHMM(actArrMin) : undefined,
@@ -174,13 +261,17 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
           : 'PASS'
         : delay > 0
           ? `+${delay} ${language === 'th' ? 'นาที' : 'min'}`
-          : line.mode === 'train'
+          : manual?.arr || manual?.dep
             ? language === 'th'
-              ? 'ตรงเวลา'
-              : 'On time'
-            : language === 'th'
-              ? 'ตามตาราง'
-              : 'Scheduled',
+              ? 'แก้เอง'
+              : 'Edited'
+            : line.mode === 'train'
+              ? language === 'th'
+                ? 'ตรงเวลา'
+                : 'On time'
+              : language === 'th'
+                ? 'ตามตาราง'
+                : 'Scheduled',
       statusText,
       statusKind,
     };
@@ -213,6 +304,30 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
             </div>
           </div>
           <div className="mp-pid-header-right">
+            {canEdit && (
+              <button
+                type="button"
+                className={`mp-pid-lang-btn ${isEditing ? 'is-active' : ''}`}
+                onClick={() => setEditMode((v) => !v)}
+                title={language === 'th' ? 'แก้ไขเวลาถึง/ออกรายสถานี' : 'Edit per-station times'}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                <Pencil size={12} />
+                <span>{language === 'th' ? (isEditing ? 'เสร็จ' : 'แก้เวลา') : isEditing ? 'Done' : 'Edit'}</span>
+              </button>
+            )}
+            {canEdit && hasManualTimes && (
+              <button
+                type="button"
+                className="mp-pid-lang-btn"
+                onClick={handleResetAllStationTimes}
+                title={language === 'th' ? 'ล้างเวลาที่แก้เองทั้งหมด กลับไปคำนวณอัตโนมัติ' : 'Reset all custom times to auto'}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                <RotateCcw size={12} />
+                <span>{language === 'th' ? 'รีเซ็ต' : 'Reset'}</span>
+              </button>
+            )}
             <div className="mp-pid-clock">
               <Clock size={14} />
               <span>{formatClockHHMM(clockMinutes)}</span>
@@ -255,12 +370,34 @@ export function VehicleTtsModal({ open, snapshot, onClose }: VehicleTtsModalProp
                   </MarqueeText>
                 </div>
                 <div className="mp-tts-cell is-center">
-                  <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
-                  {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
+                  {isEditing && !r.isOrigin ? (
+                    <input
+                      type="time"
+                      className={`mp-vtts-time-input ${r.manualArr ? 'is-custom' : ''}`}
+                      value={r.manualArr || r.schedArr}
+                      onChange={(e) => handleUpdateStationTime(r.sid, 'arr', e.target.value)}
+                    />
+                  ) : (
+                    <>
+                      <span className="mp-tts-time">{r.actualArr ?? r.schedArr}</span>
+                      {r.actualArr && <span className="mp-tts-time-sub">{r.schedArr}</span>}
+                    </>
+                  )}
                 </div>
                 <div className="mp-tts-cell is-center">
-                  <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
-                  {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
+                  {isEditing && !r.isDest && !r.isPass ? (
+                    <input
+                      type="time"
+                      className={`mp-vtts-time-input ${r.manualDep ? 'is-custom' : ''}`}
+                      value={r.manualDep || r.schedDep}
+                      onChange={(e) => handleUpdateStationTime(r.sid, 'dep', e.target.value)}
+                    />
+                  ) : (
+                    <>
+                      <span className="mp-tts-time">{r.actualDep ?? r.schedDep}</span>
+                      {r.actualDep && <span className="mp-tts-time-sub">{r.schedDep}</span>}
+                    </>
+                  )}
                 </div>
                 <div className="mp-tts-cell is-center">
                   <span

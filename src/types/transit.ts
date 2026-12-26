@@ -114,6 +114,8 @@ export interface ScheduledTrip {
   departTime: string;
   /** Destination arrival time in HH:MM */
   arriveTime: string;
+  /** Optional per-station manual arrival/departure HH:MM overrides edited in TTS (PATCH 42C) */
+  stationTimes?: Record<string, { arr?: string; dep?: string }>;
 }
 
 export interface TransitTrack {

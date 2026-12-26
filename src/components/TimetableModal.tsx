@@ -22,6 +22,7 @@ import {
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
+import { VehicleTtsModal } from './VehicleTtsModal';
 
 function computeTripDurationLabel(departTime: string, arriveTime: string, lang: 'th' | 'en'): string | null {
   const d = parseHHMMToMinutes(departTime);
@@ -59,6 +60,7 @@ export function TimetableModal() {
   const [tripDepart, setTripDepart] = useState('06:30');
   const [tripArrive, setTripArrive] = useState('08:15');
   const [showCustomForOther, setShowCustomForOther] = useState(false);
+  const [ttsTrip, setTtsTrip] = useState<ScheduledTrip | null>(null);
 
   const t = TRANSLATIONS[language];
   const lineList = Object.values(lines);
@@ -220,6 +222,7 @@ export function TimetableModal() {
   };
 
   return (
+    <>
     <div
       className="mp-modal-backdrop"
       role="dialog"
@@ -622,6 +625,22 @@ export function TimetableModal() {
                           <div className="mp-tt-trip-actions">
                             <button
                               type="button"
+                              className={`mp-mini-btn mp-tt-tts-btn ${
+                                tr.stationTimes && Object.keys(tr.stationTimes).length > 0
+                                  ? 'is-custom'
+                                  : ''
+                              }`}
+                              onClick={() => setTtsTrip(tr)}
+                              title={
+                                language === 'th'
+                                  ? 'เปิดดู/แก้ไขตาราง TTS รายสถานีของขบวนนี้'
+                                  : 'View / edit per-station TTS timetable for this trip'
+                              }
+                            >
+                              TTS
+                            </button>
+                            <button
+                              type="button"
                               className="mp-mini-btn"
                               onClick={() => handleDuplicateTrip(tr)}
                               title={
@@ -720,5 +739,35 @@ export function TimetableModal() {
         )}
       </div>
     </div>
+    {ttsTrip && activeLine && (() => {
+      const fullIds = getLineStationIds(activeLine);
+      const isReturn = ttsTrip.direction === 'return';
+      const liveTrip =
+        activeLine.customTrips?.find((tr) => tr.id === ttsTrip.id) ?? ttsTrip;
+      return (
+        <VehicleTtsModal
+          open
+          tripId={liveTrip.id}
+          previewMode
+          snapshot={{
+            key: `preview-${liveTrip.id}`,
+            lineId: activeLine.id,
+            mode: activeLine.mode,
+            goingForward: !isReturn,
+            u: isReturn ? 1 : 0,
+            startIdx: 0,
+            endIdx: Math.max(0, fullIds.length - 1),
+            tripLabel: liveTrip.label,
+            serviceTier: liveTrip.serviceTier,
+            delayMinutes: liveTrip.delayMinutes,
+            departTime: liveTrip.departTime,
+            arriveTime: liveTrip.arriveTime,
+            coord: [0, 0],
+          }}
+          onClose={() => setTtsTrip(null)}
+        />
+      );
+    })()}
+    </>
   );
 }
