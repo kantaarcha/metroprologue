@@ -8759,3 +8759,30 @@ button.mp-wf-pill:hover {
   border-color: rgba(16, 185, 129, 0.45);
   color: #059669;
 }
+
+/* ── PATCH 44B: 2-step lock confirmation bar in Vehicle TTS ── */
+.mp-vtts-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(14, 116, 144, 0.22);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mp-vtts-confirm-bar.is-warn {
+  background: rgba(180, 83, 9, 0.24);
+  border-bottom-color: rgba(245, 158, 11, 0.4);
+  color: #fef3c7;
+}
+
+.mp-vtts-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

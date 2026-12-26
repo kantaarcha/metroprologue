@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.44.0';
-export const CURRENT_PATCH = 'PATCH 44A';
+export const APP_VERSION = 'v0.44.1';
+export const CURRENT_PATCH = 'PATCH 44B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 44B',
+    version: 'v0.44.1',
+    titleTh: 'คำนวณเวลาสถานีที่ผ่านตามจุดจอดที่แก้ ล็อค 2 ชั้นกันเผลอแก้ และแสดง “ตามตาราง” ตามจริง',
+    titleEn: 'Anchor-interpolated pass-through times, 2-step edit lock & clean On schedule labels',
+    notesTh: [
+      'เพิ่ม computeResolvedTripSchedule ใน src/utils/trainSim.ts เมื่อแก้เวลาสถานีที่จอด เวลาของสถานีที่ผ่านไม่จอดระหว่างกลางจะถูกคำนวณล้อตามอัตโนมัติทั้งใน Vehicle TTS และ TTS สถานี',
+      'เปลี่ยนหน้า Vehicle TTS เป็นโหมดล็อคเป็นค่าเริ่มต้น พร้อมปุ่ม “ปลดล็อค” 2 ชั้น (ถามยืนยันก่อนแก้ไขเวลา และถามยืนยันก่อนรีเซ็ต)',
+      'ลบคำว่า “แก้เอง / กำหนดเอง” ออกจากช่องสถานะและเทียบเวลา ให้แสดงเป็น “ตามตาราง” เหมือนจริงเมื่อไม่มีความคลาดเคลื่อน',
+    ],
+    notesEn: [
+      'Added computeResolvedTripSchedule so pass-through station times automatically interpolate between edited stopping anchors in both Vehicle TTS and station TTS',
+      'Defaulted Vehicle TTS to locked mode with a 2-step Unlock confirmation bar (plus reset confirmation) to prevent accidental edits',
+      'Removed Custom/Edited labels so edited timetable times cleanly display as On schedule / Scheduled when variance is 0',
+    ],
+  },
   {
     patch: 'PATCH 44A',
     version: 'v0.44.0',

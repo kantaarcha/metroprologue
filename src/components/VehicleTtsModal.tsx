@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Pencil, RotateCcw, X } from 'lucide-react';
+import { Clock, Lock, RotateCcw, Unlock, X } from 'lucide-react';
 import {
   getLineStationIds,
   getStationCodeForLine,
@@ -17,7 +17,11 @@ import {
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { stripPipeBreaks } from '../utils/textBreak';
-import { computeTrainTripVariance, formatDeltaLabel } from '../utils/trainSim';
+import {
+  computeResolvedTripSchedule,
+  computeTrainTripVariance,
+  formatDeltaLabel,
+} from '../utils/trainSim';
 import { MarqueeText } from './MarqueeText';
 
 interface VehicleTtsModalProps {
@@ -43,7 +47,9 @@ export function VehicleTtsModal({
   const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
   const trainSimSeed = useTransitStore((s) => s.trainSimSeed);
   const updateLine = useTransitStore((s) => s.updateLine);
-  const [editMode, setEditMode] = useState(previewMode);
+  const [editMode, setEditMode] = useState(false);
+  const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   if (!open) return null;
   const line = lines[snapshot.lineId];
@@ -218,28 +224,39 @@ export function VehicleTtsModal({
         )
       : null;
 
+  const rawOffsets = orderedIds.map((sid, idx) => {
+    const rawOffset = computeStationOffsetMin(line, stations, orderedIds, sid, profile, idx);
+    const frac = idx / Math.max(1, orderedIds.length - 1);
+    return parsedDep !== null && parsedArr !== null
+      ? Math.round(Math.min(schedDurMin, Math.max(rawOffset, frac * schedDurMin)))
+      : rawOffset;
+  });
+  const baseDwells = orderedIds.map((sid, idx) => {
+    const st = stations[sid];
+    const isTerminus = idx === 0 || idx === orderedIds.length - 1;
+    const isPass = skippedSet.has(sid);
+    return Math.round(getEffectiveStationDwellMin(st, line, isTerminus, isPass, profile));
+  });
+  const resolvedSchedule = computeResolvedTripSchedule(
+    orderedIds,
+    rawOffsets,
+    baseDwells,
+    originSchedMin,
+    matchedTrip?.stationTimes,
+    skippedSet
+  );
+
   const rows = orderedIds.map((sid, idx) => {
     const st = stations[sid];
     const isTerminus = idx === 0 || idx === orderedIds.length - 1;
     const isPass = skippedSet.has(sid);
-    const dwellMin = Math.round(
-      getEffectiveStationDwellMin(st, line, isTerminus, isPass, profile)
-    );
-    const rawOffset = computeStationOffsetMin(line, stations, orderedIds, sid, profile, idx);
-    const frac = idx / Math.max(1, orderedIds.length - 1);
-    const offsetMin =
-      parsedDep !== null && parsedArr !== null
-        ? Math.round(Math.min(schedDurMin, Math.max(rawOffset, frac * schedDurMin)))
-        : rawOffset;
-    const autoArrMin = (originSchedMin + offsetMin) % 1440;
-    const autoDepMin = (autoArrMin + dwellMin) % 1440;
-
+    const dwellMin = baseDwells[idx];
     const manual = matchedTrip?.stationTimes?.[sid];
     const manualArrMin = manual?.arr ? parseHHMMToMinutes(manual.arr) : null;
     const manualDepMin = manual?.dep ? parseHHMMToMinutes(manual.dep) : null;
 
-    const schedArrMin = manualArrMin ?? autoArrMin;
-    const schedDepMin = manualDepMin ?? autoDepMin;
+    const schedArrMin = resolvedSchedule[idx].schedArrMin;
+    const schedDepMin = resolvedSchedule[idx].schedDepMin;
 
     const sv = tripVariance?.[idx];
     const arrDelta = sv ? sv.arrDeltaMin : delay;
@@ -281,11 +298,8 @@ export function VehicleTtsModal({
       } else if (displayDelta > 0) {
         statusText = language === 'th' ? `ล่าช้า +${displayDelta} นาที` : `+${displayDelta} min`;
         statusKind = 'delayed';
-      } else if (manual?.arr || manual?.dep) {
-        statusText = language === 'th' ? 'กำหนดเอง' : 'Custom';
-        statusKind = 'boarding';
       } else {
-        statusText = language === 'th' ? 'ตรงเวลา' : 'On time';
+        statusText = language === 'th' ? 'ตามตาราง' : 'On schedule';
         statusKind = 'ontime';
       }
     } else if (isPass) {
@@ -328,7 +342,7 @@ export function VehicleTtsModal({
       statusText = language === 'th' ? `ก่อนเวลา ${displayDelta} นาที` : `${displayDelta} min`;
       statusKind = 'early';
     } else {
-      statusText = language === 'th' ? 'ตรงเวลา' : 'On time';
+      statusText = language === 'th' ? 'ตามตาราง' : 'On schedule';
       statusKind = 'ontime';
     }
 
@@ -365,13 +379,9 @@ export function VehicleTtsModal({
           : 'PASS'
         : line.mode === 'train'
           ? formatDeltaLabel(displayDelta, language)
-          : manual?.arr || manual?.dep
-            ? language === 'th'
-              ? 'แก้เอง'
-              : 'Edited'
-            : language === 'th'
-              ? 'ตามตาราง'
-              : 'Scheduled',
+          : language === 'th'
+            ? 'ตามตาราง'
+            : 'Scheduled',
       statusText,
       statusKind,
     };
@@ -408,20 +418,47 @@ export function VehicleTtsModal({
               <button
                 type="button"
                 className={`mp-pid-lang-btn ${isEditing ? 'is-active' : ''}`}
-                onClick={() => setEditMode((v) => !v)}
-                title={language === 'th' ? 'แก้ไขเวลาถึง/ออกรายสถานี' : 'Edit per-station times'}
+                onClick={() => {
+                  if (isEditing) {
+                    setEditMode(false);
+                    setUnlockConfirmOpen(false);
+                  } else {
+                    setResetConfirmOpen(false);
+                    setUnlockConfirmOpen((v) => !v);
+                  }
+                }}
+                title={
+                  isEditing
+                    ? language === 'th'
+                      ? 'ล็อคตารางเวลา'
+                      : 'Lock timetable'
+                    : language === 'th'
+                      ? 'ปลดล็อคเพื่อแก้ไขเวลาถึง/ออกรายสถานี'
+                      : 'Unlock to edit per-station times'
+                }
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >
-                <Pencil size={12} />
-                <span>{language === 'th' ? (isEditing ? 'เสร็จ' : 'แก้เวลา') : isEditing ? 'Done' : 'Edit'}</span>
+                {isEditing ? <Unlock size={12} /> : <Lock size={12} />}
+                <span>
+                  {language === 'th'
+                    ? isEditing
+                      ? 'ล็อค'
+                      : 'ปลดล็อค'
+                    : isEditing
+                      ? 'Lock'
+                      : 'Unlock'}
+                </span>
               </button>
             )}
-            {canEdit && hasManualTimes && (
+            {canEdit && hasManualTimes && isEditing && (
               <button
                 type="button"
                 className="mp-pid-lang-btn"
-                onClick={handleResetAllStationTimes}
-                title={language === 'th' ? 'ล้างเวลาที่แก้เองทั้งหมด กลับไปคำนวณอัตโนมัติ' : 'Reset all custom times to auto'}
+                onClick={() => {
+                  setUnlockConfirmOpen(false);
+                  setResetConfirmOpen((v) => !v);
+                }}
+                title={language === 'th' ? 'ล้างเวลาที่ตั้งไว้ทั้งหมด กลับไปคำนวณอัตโนมัติ' : 'Reset all times to auto'}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >
                 <RotateCcw size={12} />
@@ -437,6 +474,64 @@ export function VehicleTtsModal({
             </button>
           </div>
         </div>
+
+        {canEdit && unlockConfirmOpen && !isEditing && (
+          <div className="mp-vtts-confirm-bar" role="alert">
+            <span>
+              {language === 'th'
+                ? 'แน่ใจว่าต้องการปลดล็อคเพื่อแก้ไขเวลาสถานีหรือไม่?'
+                : 'Are you sure you want to unlock and edit station times?'}
+            </span>
+            <div className="mp-vtts-confirm-actions">
+              <button
+                type="button"
+                className="mp-pid-lang-btn is-active"
+                onClick={() => {
+                  setEditMode(true);
+                  setUnlockConfirmOpen(false);
+                }}
+              >
+                {language === 'th' ? 'ยืนยันปลดล็อค' : 'Confirm unlock'}
+              </button>
+              <button
+                type="button"
+                className="mp-pid-lang-btn"
+                onClick={() => setUnlockConfirmOpen(false)}
+              >
+                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {canEdit && resetConfirmOpen && isEditing && (
+          <div className="mp-vtts-confirm-bar is-warn" role="alert">
+            <span>
+              {language === 'th'
+                ? 'ยืนยันล้างเวลาที่ปรับไว้ทั้งหมดและกลับไปคำนวณอัตโนมัติ?'
+                : 'Reset all edited times back to automatic calculation?'}
+            </span>
+            <div className="mp-vtts-confirm-actions">
+              <button
+                type="button"
+                className="mp-pid-lang-btn is-active"
+                onClick={() => {
+                  handleResetAllStationTimes();
+                  setResetConfirmOpen(false);
+                }}
+              >
+                {language === 'th' ? 'ยืนยันรีเซ็ต' : 'Confirm reset'}
+              </button>
+              <button
+                type="button"
+                className="mp-pid-lang-btn"
+                onClick={() => setResetConfirmOpen(false)}
+              >
+                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mp-pid-table-wrap">
           <div className="mp-pid-rows">

@@ -33,7 +33,11 @@ import { ModeIcon } from './ModeIcon';
 import { panToKeepingZoom } from '../utils/mapBridge';
 import { sfx } from '../utils/sound';
 import { MarqueeText } from './MarqueeText';
-import { computeTrainTripVariance, formatDeltaLabel } from '../utils/trainSim';
+import {
+  computeResolvedTripSchedule,
+  computeTrainTripVariance,
+  formatDeltaLabel,
+} from '../utils/trainSim';
 
 interface DepartureBoardModalProps {
   open: boolean;
@@ -667,24 +671,30 @@ export function DepartureBoardModal({
           const dirKey: 'outbound' | 'return' =
             tr.direction === 'return' ? 'return' : 'outbound';
           const offsetHere = dirKey === 'return' ? retOffset : outOffset;
-          const frac =
-            orderedIds.length > 1
-              ? (dirKey === 'return'
-                  ? orderedIds.length - 1 - stIdx
-                  : stIdx) /
-                (orderedIds.length - 1)
-              : 0;
-          const autoArrMin =
-            (baseD +
-              Math.round(Math.min(totalDur, Math.max(offsetHere, frac * totalDur)))) %
-            1440;
-          const manualSt = tr.stationTimes?.[station.id];
-          const manualArr = manualSt?.arr ? parseHHMMToMinutes(manualSt.arr) : null;
-          const manualDep = manualSt?.dep ? parseHHMMToMinutes(manualSt.dep) : null;
-          const schedArrMin = manualArr ?? autoArrMin;
-          const schedDepMin = manualDep ?? (schedArrMin + dwellMin) % 1440;
           const dirOrderedIds = dirKey === 'return' ? [...orderedIds].reverse() : orderedIds;
           const dirStIdx = dirKey === 'return' ? orderedIds.length - 1 - stIdx : stIdx;
+          const skippedSet = new Set(line.skippedStationIds ?? []);
+          const dirRawOffsets = dirOrderedIds.map((sid, i) => {
+            const rawOff = computeStationOffsetMin(line, stations, dirOrderedIds, sid, profile, i);
+            const f = dirOrderedIds.length > 1 ? i / (dirOrderedIds.length - 1) : 0;
+            return Math.round(Math.min(totalDur, Math.max(rawOff, f * totalDur)));
+          });
+          const dirDwells = dirOrderedIds.map((sid, i) => {
+            const stObj = stations[sid];
+            const isTerm = i === 0 || i === dirOrderedIds.length - 1;
+            const isSkip = skippedSet.has(sid);
+            return Math.round(getEffectiveStationDwellMin(stObj, line, isTerm, isSkip, profile));
+          });
+          const resolvedHere = computeResolvedTripSchedule(
+            dirOrderedIds,
+            dirRawOffsets,
+            dirDwells,
+            baseD,
+            tr.stationTimes,
+            skippedSet
+          )[dirStIdx];
+          const schedArrMin = resolvedHere ? resolvedHere.schedArrMin : (baseD + Math.round(Math.min(totalDur, Math.max(offsetHere, 0)))) % 1440;
+          const schedDepMin = resolvedHere ? resolvedHere.schedDepMin : (schedArrMin + dwellMin) % 1440;
           const sv =
             line.mode === 'train'
               ? computeTrainTripVariance(
