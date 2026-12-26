@@ -93,7 +93,50 @@ export function VehicleTtsModal({
   const fullIds = getLineStationIds(line);
   const activeIds = fullIds.slice(snapshot.startIdx, snapshot.endIdx + 1);
   const orderedIds = snapshot.goingForward ? activeIds : [...activeIds].reverse();
-  if (orderedIds.length < 2) return null;
+  if (orderedIds.length < 2) {
+    return (
+      <div
+        className="mp-modal-backdrop"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Vehicle TTS Timetable"
+      >
+        <div
+          className="mp-pid-board mp-vtts-board"
+          style={{ maxWidth: 440, minHeight: 'auto' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mp-pid-header">
+            <div className="mp-pid-title-wrap">
+              <span
+                className={line.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                style={getLineBadgeStyle(line.color)}
+              >
+                {line.routeNumber || line.code || '•'}
+              </span>
+              <div>
+                <div className="mp-pid-station-name">
+                  {(language === 'th' ? line.nameTh : line.nameEn) || line.code}
+                </div>
+                <div className="mp-pid-station-sub">
+                  {language === 'th' ? 'ตารางเทียบเวลา TTS' : 'TTS Timetable'}
+                </div>
+              </div>
+            </div>
+            <button type="button" className="mp-pid-close" onClick={onClose}>
+              <X size={17} />
+            </button>
+          </div>
+          <div className="mp-pid-empty" style={{ padding: '28px 20px' }}>
+            {language === 'th'
+              ? 'สายนี้ต้องมีอย่างน้อย 2 สถานี (เชื่อมต้นทาง–ปลายทาง) จึงจะเปิดดูและแก้ไขตาราง TTS ได้'
+              : 'This line needs at least 2 stations (origin–terminus) to view or edit the TTS timetable.'}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const profile = resolveTimetableProfile(line);
   const skippedSet = new Set(line.skippedStationIds ?? []);

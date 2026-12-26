@@ -683,7 +683,9 @@ export function TimetableModal() {
               </div>
             )}
 
-            {/* Hour-by-hour Departure Grid */}
+            {/* Hour-by-hour Departure Grid (metro/headway lines only — hidden for train/customTrips) */}
+            {activeLine.mode !== 'train' && customTrips.length === 0 && (
+            <>
             <div className="mp-tt-table-wrap">
               {timetableData.tt.groups.length === 0 ? (
                 <div className="mp-tt-empty">{t.timetable.noServiceDay}</div>
@@ -735,6 +737,8 @@ export function TimetableModal() {
                 <i className="is-next" /> {t.timetable.nextHighlight}
               </span>
             </div>
+            </>
+            )}
           </div>
         )}
       </div>

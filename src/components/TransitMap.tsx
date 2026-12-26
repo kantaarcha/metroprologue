@@ -338,7 +338,7 @@ function buildTransfersGeoJSON(
     const bShown = getLinesPassingStation(lines, tr.stationBId).some((l) =>
       isLineShown(l, modeFilters)
     );
-    if (!aShown && !bShown) return;
+    if (!aShown || !bShown) return;
     features.push({
       type: 'Feature',
       properties: { id: tr.id, linkType: tr.linkType },
@@ -1011,7 +1011,7 @@ export function TransitMap() {
     const showLabelIds = new Set<string>();
     const showFullNames = zoom >= 11.4;
 
-    candidates.forEach(({ station, isSelected, isInterchange, isTerminus, isUnassigned }) => {
+    candidates.forEach(({ station, passingLines, isSelected, isInterchange, isTerminus, isUnassigned }) => {
       // Zoom LOD: when zoomed far out, show labels ONLY for selected / interchange hubs
       if (zoom < 11.0 && !isSelected && !isInterchange && !isUnassigned) return;
       if (zoom < 11.8 && !isSelected && !isInterchange && !isTerminus && !isUnassigned) return;
@@ -1022,7 +1022,10 @@ export function TransitMap() {
       const longestTh = Math.max(0, ...thLines.map((l) => l.length));
       const longestEn = Math.max(0, ...enLines.map((l) => l.length));
       const totalNameLines = thLines.length + (station.nameEn ? enLines.length : 0);
-      const displayCodes = getCombinedStationCodes(station);
+      const displayCodes = getCombinedStationCodes(
+        station,
+        passingLines.map((l) => l.id)
+      );
       const estW = showFullNames
         ? Math.min(200, Math.max(66, Math.max(longestTh * 6.8, longestEn * 6.0, displayCodes.length * 6.6) + 22))
         : Math.max(40, displayCodes.length * 7.2 + (isInterchange ? 26 : 14));

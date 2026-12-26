@@ -37,6 +37,7 @@ import { MarqueeText } from './MarqueeText';
 interface DepartureBoardModalProps {
   open: boolean;
   stationId: string;
+  initialModeFilter?: BoardFilter;
   onClose: () => void;
 }
 
@@ -117,6 +118,7 @@ function getFilterGroup(mode: TransitMode): Exclude<BoardFilter, 'all'> {
 export function DepartureBoardModal({
   open,
   stationId,
+  initialModeFilter,
   onClose,
 }: DepartureBoardModalProps) {
   const language = useTransitStore((s) => s.language);
@@ -124,6 +126,7 @@ export function DepartureBoardModal({
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
+  const modeFilters = useTransitStore((s) => s.modeFilters);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const updateStation = useTransitStore((s) => s.updateStation);
   const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
@@ -132,16 +135,17 @@ export function DepartureBoardModal({
   const [viewMode, setViewMode] = useState<BoardViewMode>('led');
   const [direction, setDirection] = useState<BoardDirection>('departures');
   const [ttsDirFilter, setTtsDirFilter] = useState<TtsDirFilter>('all');
-  const [filter, setFilter] = useState<BoardFilter>('all');
+  const [filter, setFilter] = useState<BoardFilter>(initialModeFilter ?? 'all');
   const [linePickerOpen, setLinePickerOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
       sfx.boardOpen();
+      if (initialModeFilter) setFilter(initialModeFilter);
     } else {
       setLinePickerOpen(false);
     }
-  }, [open, stationId]);
+  }, [open, stationId, initialModeFilter]);
 
   const station = stations[stationId];
   const hiddenLineIds = useMemo(
@@ -149,12 +153,22 @@ export function DepartureBoardModal({
     [station?.boardHiddenLineIds]
   );
   const rawPassingLines = useMemo(
-    () => (station ? getLinesStoppingStation(lines, station.id) : []),
-    [lines, station]
+    () =>
+      station
+        ? getLinesStoppingStation(lines, station.id).filter(
+            (l) => modeFilters[l.mode] !== false
+          )
+        : [],
+    [lines, station, modeFilters]
   );
   const rawAllLinesAtStation = useMemo(
-    () => (station ? getLinesPassingStation(lines, station.id) : []),
-    [lines, station]
+    () =>
+      station
+        ? getLinesPassingStation(lines, station.id).filter(
+            (l) => modeFilters[l.mode] !== false
+          )
+        : [],
+    [lines, station, modeFilters]
   );
   const passingLines = useMemo(
     () => rawPassingLines.filter((l) => !hiddenLineIds.has(l.id)),
@@ -175,9 +189,11 @@ export function DepartureBoardModal({
     if (availableGroups.size <= 1) {
       return availableGroups.size === 1 ? Array.from(availableGroups)[0] : 'all';
     }
+    if (filter === 'all' && viewMode === 'tts') return 'all';
     if (filter !== 'all' && availableGroups.has(filter)) return filter;
+    if (viewMode === 'tts') return 'all';
     return availableGroups.has('train') ? 'train' : Array.from(availableGroups)[0];
-  }, [availableGroups, filter]);
+  }, [availableGroups, filter, viewMode]);
 
   const toggleBoardLine = (lineId: string) => {
     if (!station) return;
@@ -842,6 +858,9 @@ export function DepartureBoardModal({
         : '';
 
   const filterTabs: Array<{ id: BoardFilter; th: string; en: string }> = [
+    ...(viewMode === 'tts' && availableGroups.size >= 2
+      ? [{ id: 'all' as const, th: 'ทั้งหมด', en: 'ALL' }]
+      : []),
     ...(availableGroups.has('train') ? [{ id: 'train' as const, th: 'รถไฟ', en: 'TRAIN' }] : []),
     ...(availableGroups.has('rail') ? [{ id: 'rail' as const, th: 'รถไฟฟ้า', en: 'METRO' }] : []),
     ...(availableGroups.has('ferry') ? [{ id: 'ferry' as const, th: 'เรือ', en: 'FERRY' }] : []),
@@ -1114,9 +1133,26 @@ export function DepartureBoardModal({
               </div>
               {ttsRows.length === 0 ? (
                 <div className="mp-pid-empty">
-                  {boardLang === 'th'
-                    ? 'ยังไม่มีตารางเดินรถสำหรับสถานีนี้'
-                    : 'No timetable entries for this station'}
+                  {hiddenLineIds.size > 0 && passingLines.length === 0 && rawPassingLines.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                      <span>
+                        {boardLang === 'th'
+                          ? 'ซ่อนสายทั้งหมดไว้ในการตั้งค่าจอ LED ของสถานีนี้'
+                          : 'All lines are hidden in this station board settings'}
+                      </span>
+                      <button
+                        type="button"
+                        className="mp-pid-lang-btn"
+                        onClick={() => setOnlyModeOnBoard('all')}
+                      >
+                        {boardLang === 'th' ? 'แสดงทุกสาย' : 'Show all lines'}
+                      </button>
+                    </div>
+                  ) : boardLang === 'th' ? (
+                    'ยังไม่มีตารางเดินรถสำหรับสถานีนี้'
+                  ) : (
+                    'No timetable entries for this station'
+                  )}
                 </div>
               ) : (
                 ttsRows.map((r) => (
@@ -1233,9 +1269,26 @@ export function DepartureBoardModal({
           <div className="mp-pid-rows">
             {rows.length === 0 ? (
               <div className="mp-pid-empty">
-                {boardLang === 'th'
-                  ? 'ยังไม่มีขบวนรถหรือสายที่ผ่านสถานีนี้'
-                  : 'No active departures for this station'}
+                {hiddenLineIds.size > 0 && passingLines.length === 0 && rawPassingLines.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                    <span>
+                      {boardLang === 'th'
+                        ? 'ซ่อนสายทั้งหมดไว้ในการตั้งค่าจอ LED ของสถานีนี้'
+                        : 'All lines are hidden in this station board settings'}
+                    </span>
+                    <button
+                      type="button"
+                      className="mp-pid-lang-btn"
+                      onClick={() => setOnlyModeOnBoard('all')}
+                    >
+                      {boardLang === 'th' ? 'แสดงทุกสาย' : 'Show all lines'}
+                    </button>
+                  </div>
+                ) : boardLang === 'th' ? (
+                  'ยังไม่มีขบวนรถหรือสายที่ผ่านสถานีนี้'
+                ) : (
+                  'No active departures for this station'
+                )}
               </div>
             ) : (() => {
               const handleRowClick = (r: BoardRow) => {

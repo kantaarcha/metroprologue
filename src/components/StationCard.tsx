@@ -115,14 +115,26 @@ export function StationCard() {
       ? modeFilteredLines.filter((l) => l.mode === effectiveHeroMode)
       : modeFilteredLines;
 
-  // Keep detail view using all stopping lines so editing always sees full data
-  const passingLines = showDetails ? allPassingLines : heroPassingLines;
+  // PATCH 43A: Keep both hero and details views strictly aligned with modeFilters and selected tab
+  const passingLines = heroPassingLines;
+  const isTrainOnlyView = effectiveHeroMode === 'train';
+
+  const initialBoardFilter: 'train' | 'rail' | 'ferry' | 'road' | undefined =
+    effectiveHeroMode === 'train'
+      ? 'train'
+      : effectiveHeroMode === 'metro' || effectiveHeroMode === 'tram'
+        ? 'rail'
+        : effectiveHeroMode === 'ferry'
+          ? 'ferry'
+          : effectiveHeroMode
+            ? 'road'
+            : undefined;
 
   const allStationTransfers = transfers.filter(
     (tr) => tr.stationAId === station.id || tr.stationBId === station.id
   );
-  const stationTransfers = showDetails
-    ? allStationTransfers
+  const stationTransfers = isTrainOnlyView
+    ? []
     : allStationTransfers.filter((tr) => {
         const otherId = tr.stationAId === station.id ? tr.stationBId : tr.stationAId;
         const otherLines = getLinesStoppingStation(lines, otherId);
@@ -134,7 +146,8 @@ export function StationCard() {
         }
         return true;
       });
-  const isInterchange = passingLines.length >= 2 || stationTransfers.length > 0;
+  const isInterchange =
+    !isTrainOnlyView && (passingLines.length >= 2 || stationTransfers.length > 0);
   const isMultiLine = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
   const stationOpen = isStationOpenAt(station, clockMinutes);
@@ -828,6 +841,7 @@ export function StationCard() {
       <DepartureBoardModal
         open={boardOpen}
         stationId={station.id}
+        initialModeFilter={initialBoardFilter}
         onClose={() => setBoardOpen(false)}
       />
       </>
@@ -1824,6 +1838,7 @@ export function StationCard() {
     <DepartureBoardModal
       open={boardOpen}
       stationId={station.id}
+      initialModeFilter={initialBoardFilter}
       onClose={() => setBoardOpen(false)}
     />
     </>

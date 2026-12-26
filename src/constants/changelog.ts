@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.42.2';
-export const CURRENT_PATCH = 'PATCH 42C';
+export const APP_VERSION = 'v0.43.0';
+export const CURRENT_PATCH = 'PATCH 43A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,28 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 43A',
+    version: 'v0.43.0',
+    titleTh: 'แยกโหมด “รถไฟ / รถไฟฟ้า” ครบทุกหน้า กรองทางเชื่อม/ตัวย่อบนแผนที่ และเก็บงาน TTS/ตารางเดินรถ (12 ข้อ)',
+    titleEn: 'Strict train/metro separation across StationCard, LED/TTS & map transfers + Timetable/TTS polish (12 fixes)',
+    notesTh: [
+      'คืนปุ่ม “ทั้งหมด” ในหน้าตาราง TTS เพื่อให้ดูเทียบเวลาทุกสายในตารางเดียวได้ (จอ LED ยังคงแยก รถไฟ / รถไฟฟ้า ชัดเจน)',
+      'กรองสายใน DepartureBoardModal ตาม modeFilters ของแผนที่ตั้งแต่ต้นทาง และเปิดจอ LED ตรงกับแท็บที่กดมาจากป้ายสถานี',
+      'เพิ่มข้อความและปุ่ม “แสดงทุกสาย” เมื่อผู้ใช้ติ๊กซ่อนสายในการตั้งค่าจอ LED จนหมด',
+      'แยกสายตาม modeFilters และแท็บที่เลือกในทั้งหน้าหลักและหน้าเช็ครายละเอียดของป้ายสถานี (StationCard) พร้อมซ่อนตัวย่อ/ป้ายเชื่อมรถไฟฟ้าในโหมดรถไฟ',
+      'แก้ตัวกรองเส้นประทางเชื่อมบนแผนที่ (TransitMap) เป็นต้องเห็นทั้งสองปลายทาง และส่งเฉพาะ lineIds ที่เปิดกรองอยู่ให้ getCombinedStationCodes',
+      'แสดงข้อความแจ้งเตือนชัดเจนใน VehicleTtsModal เมื่อสายมีไม่ถึง 2 สถานี และซ่อนตารางรายชั่วโมง/legend Peak ของรถไฟฟ้าใน TimetableModal สำหรับสายรถไฟหรือสายที่มี customTrips',
+    ],
+    notesEn: [
+      'Restored the All tab in station TTS mode while keeping LED mode cleanly separated',
+      'Filtered DepartureBoardModal lines by active map modeFilters and synced initial tab from StationCard',
+      'Added a Show all lines recovery button when all lines are hidden via per-station LED settings',
+      'Enforced strict mode separation across both StationCard hero and details views, suppressing metro transfer badges on pure train views',
+      'Fixed map transfer line visibility (both endpoints must match modeFilters) and passed filtered line IDs to getCombinedStationCodes',
+      'Added clear <2 station message in VehicleTtsModal and hid metro headway grid/legend for train or customTrips lines in TimetableModal',
+    ],
+  },
   {
     patch: 'PATCH 42C',
     version: 'v0.42.2',
