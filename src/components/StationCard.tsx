@@ -54,6 +54,7 @@ export function StationCard() {
   const lines = useTransitStore((s) => s.lines);
   const transfers = useTransitStore((s) => s.transfers);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const modeFilters = useTransitStore((s) => s.modeFilters);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const jumpToStation = (targetId: string) => {
@@ -82,22 +83,57 @@ export function StationCard() {
   const [boardOpen, setBoardOpen] = useState(false);
   const [lineFilterMode, setLineFilterMode] = useState<string>('all');
   const [lineFilterId, setLineFilterId] = useState<string>('all');
+  const [heroModeTab, setHeroModeTab] = useState<string>('');
 
   useEffect(() => {
     setShowDetails(false);
     setBoardOpen(false);
     setLineFilterMode('all');
     setLineFilterId('all');
+    setHeroModeTab('');
   }, [selectedStationId]);
 
   const t = TRANSLATIONS[language];
   const station = selectedStationId ? stations[selectedStationId] : undefined;
   if (!station) return null;
 
-  const passingLines = getLinesStoppingStation(lines, station.id);
-  const stationTransfers = transfers.filter(
+  const allPassingLines = getLinesStoppingStation(lines, station.id);
+  const modeFilteredLines = allPassingLines.filter(
+    (l) => modeFilters[l.mode] !== false
+  );
+  const availableHeroModes = Array.from(
+    new Set(modeFilteredLines.map((l) => l.mode))
+  );
+  const effectiveHeroMode =
+    availableHeroModes.length > 0
+      ? availableHeroModes.includes(heroModeTab as typeof availableHeroModes[number])
+        ? heroModeTab
+        : availableHeroModes[0]
+      : '';
+  const heroPassingLines =
+    availableHeroModes.length >= 2
+      ? modeFilteredLines.filter((l) => l.mode === effectiveHeroMode)
+      : modeFilteredLines;
+
+  // Keep detail view using all stopping lines so editing always sees full data
+  const passingLines = showDetails ? allPassingLines : heroPassingLines;
+
+  const allStationTransfers = transfers.filter(
     (tr) => tr.stationAId === station.id || tr.stationBId === station.id
   );
+  const stationTransfers = showDetails
+    ? allStationTransfers
+    : allStationTransfers.filter((tr) => {
+        const otherId = tr.stationAId === station.id ? tr.stationBId : tr.stationAId;
+        const otherLines = getLinesStoppingStation(lines, otherId);
+        if (otherLines.length === 0) return modeFilteredLines.length > 0;
+        const allowedLines = otherLines.filter((ol) => modeFilters[ol.mode] !== false);
+        if (allowedLines.length === 0) return false;
+        if (availableHeroModes.length >= 2 && effectiveHeroMode) {
+          return allowedLines.some((ol) => ol.mode === effectiveHeroMode);
+        }
+        return true;
+      });
   const isInterchange = passingLines.length >= 2 || stationTransfers.length > 0;
   const isMultiLine = passingLines.length >= 2;
   const primaryColor = passingLines[0]?.color || '#2563eb';
@@ -392,6 +428,30 @@ export function StationCard() {
                   : 'Closed'}
             </span>
           </div>
+          {availableHeroModes.length >= 2 && (
+            <div className="mp-st-mode-tabs" role="tablist" aria-label={language === 'th' ? 'แยกประเภทรถ' : 'Transit mode'}>
+              {availableHeroModes.map((mode) => {
+                const isActive = mode === effectiveHeroMode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`mp-st-mode-tab ${isActive ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setHeroModeTab(mode);
+                      setLineFilterMode('all');
+                      setLineFilterId('all');
+                    }}
+                  >
+                    <ModeIcon mode={mode} size={13} />
+                    <span>{t.modes[mode]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Single-line & ALL multi-line / multi-deck stations use spacious full-width left/right signboard strips */}
@@ -671,7 +731,13 @@ export function StationCard() {
                 if (!otherSt) return [];
                 const otherName =
                   (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code;
-                const otherLines = getLinesStoppingStation(lines, otherId);
+                const otherLines = getLinesStoppingStation(lines, otherId).filter(
+                  (ol) =>
+                    modeFilters[ol.mode] !== false &&
+                    (availableHeroModes.length < 2 ||
+                      !effectiveHeroMode ||
+                      ol.mode === effectiveHeroMode)
+                );
                 if (otherLines.length === 0) {
                   return [
                     <button

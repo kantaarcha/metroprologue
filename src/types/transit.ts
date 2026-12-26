@@ -74,6 +74,8 @@ export interface Station {
   dwellMinutes?: number;
   /** Optional station elevation/grade — drives connecting segment rendering automatically */
   grade?: TrackGrade;
+  /** Optional line IDs hidden from this station's LED/TTS board (PATCH 42B) */
+  boardHiddenLineIds?: string[];
 }
 
 export const MAX_VEHICLES_PER_LINE = 60;

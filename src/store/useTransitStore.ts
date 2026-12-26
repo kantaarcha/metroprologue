@@ -227,6 +227,7 @@ interface TransitState {
         | 'dwellMinutes'
         | 'grade'
         | 'customPlatforms'
+        | 'boardHiddenLineIds'
       >
     >
   ) => void;

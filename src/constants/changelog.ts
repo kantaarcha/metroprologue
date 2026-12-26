@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.42.0';
-export const CURRENT_PATCH = 'PATCH 42A';
+export const APP_VERSION = 'v0.42.1';
+export const CURRENT_PATCH = 'PATCH 42B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 42B',
+    version: 'v0.42.1',
+    titleTh: 'แยกแท็บสลับ “รถไฟ / รถไฟฟ้า” บนป้ายสถานี และปุ่มเลือกสายแสดงผลบนจอ LED รายสถานี',
+    titleEn: 'Separate train/metro switcher tabs on StationCard & per-station LED line picker',
+    notesTh: [
+      'ป้ายสถานี (StationCard) อิงตัวกรองประเภทบนแผนที่ (modeFilters) อัตโนมัติ พร้อมซ่อนทางเชื่อมที่เป็นของประเภทที่ถูกปิดไว้',
+      'เมื่อสถานีมีทั้งรถไฟและรถไฟฟ้า แสดงปุ่มสลับแท็บแยกประเภท (เช่น รถไฟฟ้า / รถไฟ) ให้ดูทีละประเภทสะอาดตาไม่ปะปนกัน',
+      'เพิ่มปุ่ม “เลือกสาย” ในหน้าจอ LED / TTS ของแต่ละสถานี (เก็บใน boardHiddenLineIds ซิงก์ลง JSON/Cloud ได้) เพื่อเลือกเปิด-ปิดรายสาย เช่น กรุงเทพอภิวัฒน์เปิดเฉพาะรถไฟ + สายสีแดง + แอร์พอร์ตลิงก์',
+      'แยกแท็บ “รถไฟ / รถไฟฟ้า” ในหน้า LED และ TTS ชัดเจนโดยไม่ปนรวมกันในมุมมองเดียว',
+    ],
+    notesEn: [
+      'StationCard now respects active map modeFilters and hides transfer links belonging only to hidden modes',
+      'Added mode switcher pill tabs on StationCard when a station serves multiple visible transit modes',
+      'Added per-station LED/TTS line visibility picker popover (persisted in Station.boardHiddenLineIds) with quick All / Train / Metro presets',
+      'Kept Train and Metro cleanly separated in LED and TTS mode tabs',
+    ],
+  },
   {
     patch: 'PATCH 42A',
     version: 'v0.42.0',
