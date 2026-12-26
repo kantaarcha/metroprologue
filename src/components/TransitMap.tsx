@@ -1577,6 +1577,23 @@ export function TransitMap() {
                 };
               }
 
+              const holdStationId =
+                tr.phase === 'origin-hold'
+                  ? geom.orderedIds[0]
+                  : tr.phase === 'terminus-hold'
+                    ? geom.orderedIds[geom.orderedIds.length - 1]
+                    : undefined;
+              const phaseTag =
+                tr.phase === 'origin-hold'
+                  ? state.language === 'th'
+                    ? ' · รอออก'
+                    : ' · Staging'
+                  : tr.phase === 'terminus-hold'
+                    ? state.language === 'th'
+                      ? ' · ถึงปลายทาง'
+                      : ' · Arrived'
+                    : '';
+
               features.push({
                 type: 'Feature',
                 properties: {
@@ -1585,7 +1602,10 @@ export function TransitMap() {
                   spriteId,
                   bearing: heading,
                   draining: false,
-                  label: tripTitle,
+                  label: `${tripTitle}${phaseTag}`,
+                  holdStationId: holdStationId ?? '',
+                  holdPhase: tr.phase ?? 'enroute',
+                  holdOrderMin: tr.holdOrderMin ?? 0,
                 },
                 geometry: {
                   type: 'Point',
@@ -1793,6 +1813,40 @@ export function TransitMap() {
               type: 'Point',
               coordinates: coord,
             },
+          });
+        });
+
+        // PATCH 45B: Line up multiple trains parked at the same origin/terminus station
+        const holdQueues = new Map<string, GeoJSON.Feature<GeoJSON.Point>[]>();
+        features.forEach((f) => {
+          const stId = f.properties?.holdStationId as string | undefined;
+          const phase = f.properties?.holdPhase as string | undefined;
+          if (!stId || (phase !== 'origin-hold' && phase !== 'terminus-hold')) return;
+          const qKey = `${phase}|${stId}`;
+          const arr = holdQueues.get(qKey);
+          if (arr) arr.push(f);
+          else holdQueues.set(qKey, [f]);
+        });
+        holdQueues.forEach((queue) => {
+          if (queue.length < 2) return;
+          queue.sort(
+            (a, b) =>
+              Number(a.properties?.holdOrderMin ?? 0) -
+              Number(b.properties?.holdOrderMin ?? 0)
+          );
+          queue.forEach((f, idx) => {
+            if (idx === 0) return;
+            const c = f.geometry.coordinates as LngLat;
+            const bearing = Number(f.properties?.bearing ?? 0);
+            // Offset trailing train backward along its heading so front train sits at platform head
+            const backRad = ((bearing + 180) * Math.PI) / 180;
+            const latRad = (c[1] * Math.PI) / 180;
+            const metersPerPx =
+              (156543.03392 * Math.max(0.2, Math.cos(latRad))) / Math.pow(2, zoom);
+            const distM = idx * 24 * metersPerPx;
+            const dLng = (Math.sin(backRad) * distM) / (111320 * Math.max(0.2, Math.cos(latRad)));
+            const dLat = (Math.cos(backRad) * distM) / 110540;
+            f.geometry.coordinates = [c[0] + dLng, c[1] + dLat];
           });
         });
 

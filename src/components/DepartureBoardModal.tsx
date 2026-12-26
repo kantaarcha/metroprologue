@@ -23,10 +23,7 @@ import {
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
-import {
-  TRAIN_SERVICE_TIER_LABELS,
-  type TransitMode,
-} from '../types/transit';
+import { type TransitMode } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 
@@ -242,7 +239,7 @@ export function DepartureBoardModal({
         orderedIds.filter((sid) => sid === station.id).length
       );
       const linePlatBase = platCursor;
-      platCursor += lineDeckCount * 2;
+      platCursor += line.mode === 'train' ? lineDeckCount : lineDeckCount * 2;
       const stIdx = orderedIds.indexOf(station.id);
       const firstSt = orderedIds[0] ? stations[orderedIds[0]] : undefined;
       const lastSt =
@@ -254,6 +251,13 @@ export function DepartureBoardModal({
 
       // Custom platforms (e.g., A1, B2, C) always win; fallback numbers avoid colliding across lines & decks
       const getPlatform = (dir: 'outbound' | 'return', deckIdx = 0) => {
+        if (line.mode === 'train') {
+          const found = station.platforms?.find(
+            (p) => p.lineId === line.id && (p.deckIndex ?? 0) === deckIdx && p.platform
+          );
+          if (found?.platform) return found.platform;
+          return String(linePlatBase + deckIdx + 1);
+        }
         const found = station.platforms?.find(
           (p) =>
             p.lineId === line.id &&
@@ -337,11 +341,7 @@ export function DepartureBoardModal({
             (boardLang === 'th' ? targetSt?.nameTh : targetSt?.nameEn) ||
             targetSt?.code ||
             lineName;
-          const tierText =
-            line.mode === 'train' && tr.serviceTier
-              ? TRAIN_SERVICE_TIER_LABELS[tr.serviceTier][boardLang]
-              : '';
-          const trainLabel = [tierText, tr.label || lineName].filter(Boolean).join(' ');
+          const trainLabel = tr.label || lineName;
 
           let statusKind: BoardRow['statusKind'] = 'ontime';
           let statusText = boardLang === 'th' ? 'ตรงเวลา' : 'ON TIME';
@@ -611,12 +611,19 @@ export function DepartureBoardModal({
         orderedIds.filter((sid) => sid === station.id).length
       );
       const linePlatBase = platCursor;
-      platCursor += lineDeckCount * 2;
+      platCursor += line.mode === 'train' ? lineDeckCount : lineDeckCount * 2;
       const firstSt = stations[orderedIds[0]];
       const lastSt = stations[orderedIds[orderedIds.length - 1]];
       const lineName =
         (boardLang === 'th' ? line.nameTh : line.nameEn) || line.code || line.id;
       const getPlatform = (dir: 'outbound' | 'return', deckIdx = 0) => {
+        if (line.mode === 'train') {
+          const found = station.platforms?.find(
+            (p) => p.lineId === line.id && (p.deckIndex ?? 0) === deckIdx && p.platform
+          );
+          if (found?.platform) return found.platform;
+          return String(linePlatBase + deckIdx + 1);
+        }
         const found = station.platforms?.find(
           (p) =>
             p.lineId === line.id &&

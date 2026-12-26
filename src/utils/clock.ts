@@ -88,6 +88,8 @@ export function getActiveScheduledTrips(
   effectiveArriveTime: string;
   goingForward: boolean;
   u: number;
+  phase?: 'origin-hold' | 'enroute' | 'terminus-hold';
+  holdOrderMin?: number;
 }> {
   const trips = line.customTrips;
   if (!trips || trips.length === 0) return [];
@@ -103,23 +105,59 @@ export function getActiveScheduledTrips(
     effectiveArriveTime: string;
     goingForward: boolean;
     u: number;
+    phase?: 'origin-hold' | 'enroute' | 'terminus-hold';
+    holdOrderMin?: number;
   }> = [];
+
+  const isTrain = line.mode === 'train';
+  const preWindowMin = isTrain ? 20 : 0;
+  const postWindowMin = isTrain ? 20 : 0;
+
+  // Built destination ID for partial-route TTS test drive (PATCH 45B)
+  const { destinationId: lastBuiltId } = getLineTerminusIds(line);
 
   for (const tr of trips) {
     const baseD = parseHHMMToMinutes(tr.departTime);
-    const baseA = parseHHMMToMinutes(tr.arriveTime);
+    let baseA = parseHHMMToMinutes(tr.arriveTime);
     if (baseD === null || baseA === null) continue;
+
+    // Test drive: if the last built station has a TTS time earlier/different than arriveTime, follow TTS!
+    if (isTrain && lastBuiltId && tr.stationTimes?.[lastBuiltId]) {
+      const m = tr.stationTimes[lastBuiltId];
+      const ttsEnd = parseHHMMToMinutes(m.arr ?? m.dep ?? '');
+      if (ttsEnd !== null) {
+        baseA = ttsEnd;
+      }
+    }
+
     const duration = baseA >= baseD ? baseA - baseD : baseA + 1440 - baseD;
     if (duration <= 0) continue;
 
     const delay = Math.max(0, Math.round(tr.delayMinutes ?? 0));
     const dMin = (baseD + delay) % 1440;
     const aMin = (dMin + duration) % 1440;
-    const elapsed = norm >= dMin ? norm - dMin : norm + 1440 - dMin;
+    // Signed elapsed minutes relative to effective departure in [-720, +720]
+    let elapsed = norm - dMin;
+    while (elapsed < -720) elapsed += 1440;
+    while (elapsed > 720) elapsed -= 1440;
 
-    if (elapsed >= 0 && elapsed <= duration) {
+    if (elapsed >= -preWindowMin && elapsed <= duration + postWindowMin) {
       const goingForward = (tr.direction ?? 'outbound') !== 'return';
-      const frac = Math.max(0, Math.min(1, elapsed / duration));
+      let frac = 0;
+      let phase: 'origin-hold' | 'enroute' | 'terminus-hold' = 'enroute';
+      let holdOrderMin = 0;
+      if (elapsed < 0) {
+        frac = 0;
+        phase = 'origin-hold';
+        holdOrderMin = Math.abs(elapsed); // smaller = departing sooner (front of queue)
+      } else if (elapsed > duration) {
+        frac = 1;
+        phase = 'terminus-hold';
+        holdOrderMin = postWindowMin - (elapsed - duration); // smaller = despawning sooner (front of queue)
+      } else {
+        frac = Math.max(0, Math.min(1, elapsed / duration));
+        phase = 'enroute';
+      }
       active.push({
         tripId: tr.id,
         label: tr.label || '',
@@ -131,6 +169,8 @@ export function getActiveScheduledTrips(
         effectiveArriveTime: formatClockHHMM(aMin),
         goingForward,
         u: goingForward ? frac : 1 - frac,
+        phase,
+        holdOrderMin,
       });
     }
   }

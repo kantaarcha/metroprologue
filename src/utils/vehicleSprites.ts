@@ -37,9 +37,9 @@ function renderSpriteImageData(
   color: string,
   flagColor?: string
 ): ImageData {
-  // 48x64 canvas rendered at pixelRatio: 2 -> 24x32 logical px, pointing NORTH (0 deg)
+  // 48x64 canvas (or taller 48x108 for multi-coach bogie trains), pixelRatio: 2, pointing NORTH (0 deg)
   const w = 48;
-  const h = 64;
+  const h = mode === 'train' ? 108 : 64;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -89,38 +89,105 @@ function renderSpriteImageData(
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
   } else if (mode === 'train') {
-    // Long pointed intercity/commuter train
+    // Multi-coach articulated train: Locomotive + 2 coupled bogie coaches (PATCH 45B)
+    // Gangway / coupler connectors (drawn underneath car bodies)
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#0f172a';
+    drawRoundedRect(ctx, cx - 5, 36, 10, 7, 2);
+    ctx.fill();
+    drawRoundedRect(ctx, cx - 5, 68, 10, 7, 2);
+    ctx.fill();
+
+    // Re-enable soft shadow for car bodies
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
+
+    // 1. Lead Locomotive
     ctx.beginPath();
     ctx.moveTo(cx, 4);
-    ctx.quadraticCurveTo(cx + 11, 10, cx + 11, 22);
-    ctx.lineTo(cx + 11, 56);
-    ctx.quadraticCurveTo(cx + 11, 60, cx + 6, 60);
-    ctx.lineTo(cx - 6, 60);
-    ctx.quadraticCurveTo(cx - 11, 60, cx - 11, 56);
-    ctx.lineTo(cx - 11, 22);
-    ctx.quadraticCurveTo(cx - 11, 10, cx, 4);
+    ctx.quadraticCurveTo(cx + 10.5, 9, cx + 10.5, 20);
+    ctx.lineTo(cx + 10.5, 35);
+    ctx.quadraticCurveTo(cx + 10.5, 38, cx + 7.5, 38);
+    ctx.lineTo(cx - 7.5, 38);
+    ctx.quadraticCurveTo(cx - 10.5, 38, cx - 10.5, 35);
+    ctx.lineTo(cx - 10.5, 20);
+    ctx.quadraticCurveTo(cx - 10.5, 9, cx, 4);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
     ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.2;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
 
-    // Front windshield
-    drawRoundedRect(ctx, cx - 7, 13, 14, 7, 3);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    // Twin warm headlights
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(cx - 4.5, 9, 1.8, 0, Math.PI * 2);
+    ctx.arc(cx + 4.5, 9, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Car divider line
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillRect(cx - 9, 34, 18, 2.5);
-
-    // Subtle roof rail stripe
-    drawRoundedRect(ctx, cx - 4, 24, 8, 7, 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    // Front cab windshield
+    drawRoundedRect(ctx, cx - 6.5, 13, 13, 6.5, 2.5);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
     ctx.fill();
-    drawRoundedRect(ctx, cx - 4, 41, 8, 12, 2);
+
+    // Roof vents / detail on locomotive
+    drawRoundedRect(ctx, cx - 4, 23, 8, 10, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fill();
+
+    // 2. Middle Passenger Bogie Coach
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
+    drawRoundedRect(ctx, cx - 10, 41, 20, 29, 3.5);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Side windows strip (middle coach)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.fillRect(cx - 8, 45, 2.2, 21);
+    ctx.fillRect(cx + 5.8, 45, 2.2, 21);
+    // Roof AC pods (middle coach)
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    drawRoundedRect(ctx, cx - 3.5, 45, 7, 6, 1.5);
+    ctx.fill();
+    drawRoundedRect(ctx, cx - 3.5, 59, 7, 6, 1.5);
+    ctx.fill();
+
+    // 3. Rear Passenger Bogie Coach
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
+    drawRoundedRect(ctx, cx - 10, 73, 20, 29, 4.5);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Side windows strip (rear coach)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.fillRect(cx - 8, 77, 2.2, 20);
+    ctx.fillRect(cx + 5.8, 77, 2.2, 20);
+    // Roof AC pods (rear coach)
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    drawRoundedRect(ctx, cx - 3.5, 77, 7, 6, 1.5);
+    ctx.fill();
+    drawRoundedRect(ctx, cx - 3.5, 90, 7, 6, 1.5);
+    ctx.fill();
+    // Rear tail lamps
+    ctx.fillStyle = '#f87171';
+    ctx.beginPath();
+    ctx.arc(cx - 5, 99.5, 1.4, 0, Math.PI * 2);
+    ctx.arc(cx + 5, 99.5, 1.4, 0, Math.PI * 2);
     ctx.fill();
   } else if (mode === 'metro') {
     // Sleek rounded EMU metro car

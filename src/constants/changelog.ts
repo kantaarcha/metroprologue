@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.0';
-export const CURRENT_PATCH = 'PATCH 45A';
+export const APP_VERSION = 'v0.45.1';
+export const CURRENT_PATCH = 'PATCH 45B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45B',
+    version: 'v0.45.1',
+    titleTh: 'ชานชาลาเดี่ยวสำหรับรถไฟ ตู้โบกี้สมจริง จอดต้นทาง/ปลายทาง 20 นาที และ test drive ตาม TTS',
+    titleEn: 'Single platform per train, multi-coach bogie sprite, 20m origin/terminus staging & TTS test-drive',
+    notesTh: [
+      'ลบคำนำหน้าชนิดขบวน (ธรรมดา/เร็ว/ด่วน/ด่วนพิเศษ) ออกจาก DepartureBoardModal ให้แสดงเฉพาะชื่อขบวน',
+      'ปรับระบบชานชาลาสำหรับรถไฟ (1 สาย = 1 ขบวน = 1 ชานชาลา) ทั้งใน StationCard และจอ LED/TTS โดยไม่แยกขาไป/ขากลับ',
+      'รองรับ test drive เมื่อสร้างสายยังไม่ครบ: หากสถานีปลายทางที่สร้างไว้มีเวลาใน TTS ระบบจะใช้วิ่งตามเวลาใน TTS ของช่วงนั้นทันที',
+      'ปั้นรูปรถไฟใหม่ใน vehicleSprites.ts เป็นหัวรถจักร + ตู้โดยสารโบกี้ 2 ตู้ พร้อมไฟหน้า-ท้าย หน้าต่าง แอร์หลังคา และข้อต่อ',
+      'ให้รถไฟจอดโชว์บนแผนที่ก่อนเวลาออก 20 นาที (ต้นทาง) และหลังถึงปลายทาง 20 นาที (ปลายทาง) พร้อมเรียงลำดับคิวต่อท้ายเมื่อมีหลายขบวนจอดร่วมกัน',
+    ],
+    notesEn: [
+      'Removed remaining train service tier prefixes from DepartureBoardModal',
+      'Simplified train lines to 1 single platform (no outbound/return split) across StationCard and LED/TTS boards',
+      'Added partial-route TTS test-drive support in getActiveScheduledTrips using the last built station TTS time',
+      'Upgraded train map sprite to a multi-coach articulated train (locomotive + 2 bogie coaches with gangways, lights, windows & AC pods)',
+      'Staged trains on map for 20 min before departure and 20 min after arrival, queueing multiple parked trains neatly by departure/despawn order',
+    ],
+  },
   {
     patch: 'PATCH 45A',
     version: 'v0.45.0',

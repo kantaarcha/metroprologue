@@ -1481,11 +1481,14 @@ export function StationCard() {
                         <div className="mp-transfer-meta">{noPlatformLabel}</div>
                       ) : (
                         <>
-                          {/* Outbound direction (→ Destination) */}
+                          {/* Outbound direction (or single platform for 1-line-1-train) */}
                           <div className="mp-pf-dir-block">
                             <span className="mp-pf-dir-label">
-                              {language === 'th' ? 'ขาไป' : 'Outbound'}
-                              {destName ? ` → ${destName}` : ''}
+                              {line.mode === 'train'
+                                ? language === 'th'
+                                  ? 'ชานชาลา'
+                                  : 'Platform'
+                                : `${language === 'th' ? 'ขาไป' : 'Outbound'}${destName ? ` · ${destName}` : ''}`}
                             </span>
                             <div className="mp-platform-row">
                               <input
@@ -1528,12 +1531,12 @@ export function StationCard() {
                             </div>
                           </div>
 
-                          {/* Return direction (→ Origin) */}
-                          {dirIds.length >= 2 && (
+                          {/* Return direction (non-train lines only; 1 train line = 1 train = 1 platform) */}
+                          {line.mode !== 'train' && dirIds.length >= 2 && (
                             <div className="mp-pf-dir-block">
                               <span className="mp-pf-dir-label">
                                 {language === 'th' ? 'ขากลับ' : 'Return'}
-                                {origName ? ` → ${origName}` : ''}
+                                {origName ? ` · ${origName}` : ''}
                               </span>
                               <div className="mp-platform-row">
                                 <input
