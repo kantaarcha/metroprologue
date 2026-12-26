@@ -20,6 +20,7 @@ import {
   computeResolvedTripSchedule,
   computeTrainTripVariance,
   formatDeltaLabel,
+  getVarianceTone,
 } from '../utils/trainSim';
 import { MarqueeText } from './MarqueeText';
 
@@ -38,7 +39,9 @@ export function VehicleTtsModal({
   previewMode = false,
   onClose,
 }: VehicleTtsModalProps) {
-  const language = useTransitStore((s) => s.language);
+  const globalLanguage = useTransitStore((s) => s.language);
+  const [ttsLang, setTtsLang] = useState<'th' | 'en'>(globalLanguage);
+  const language = ttsLang;
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
@@ -363,11 +366,9 @@ export function VehicleTtsModal({
           : undefined,
       diffKind: isPass
         ? ('pass' as const)
-        : displayDelta < 0
-          ? ('early' as const)
-          : displayDelta > 0
-            ? ('delayed' as const)
-            : ('ontime' as const),
+        : line.mode === 'train'
+          ? getVarianceTone(displayDelta)
+          : ('ontime' as const),
       diffText: isPass
         ? language === 'th'
           ? 'ผ่าน'
@@ -464,6 +465,13 @@ export function VehicleTtsModal({
               <Clock size={14} />
               <span>{formatClockHHMM(clockMinutes)}</span>
             </div>
+            <button
+              type="button"
+              className="mp-pid-lang-btn"
+              onClick={() => setTtsLang((l) => (l === 'th' ? 'en' : 'th'))}
+            >
+              {ttsLang === 'th' ? 'EN' : 'TH'}
+            </button>
             <button type="button" className="mp-pid-close" onClick={onClose}>
               <X size={17} />
             </button>
@@ -528,54 +536,6 @@ export function VehicleTtsModal({
           </div>
         )}
 
-        {line.mode === 'train' && !previewMode && (() => {
-          const passingRow =
-            rows.find((r) => r.order - 1 === atIdx) ??
-            rows.find((r) => r.order - 1 === passedIdx && r.statusKind !== 'departed');
-          const nextRow = rows.find((r) => r.order - 1 === nextStopIdx);
-          const destRow = rows[rows.length - 1];
-          return (
-            <div className="mp-cabin-hero">
-              <div className="mp-cabin-card">
-                <span className="mp-cabin-label">
-                  {language === 'th' ? 'กำลังผ่าน' : 'CURRENT / PASSING'}
-                </span>
-                <strong className="mp-cabin-value">
-                  {passingRow ? passingRow.name : language === 'th' ? 'ระหว่างทาง' : 'En route'}
-                </strong>
-                <span className="mp-cabin-meta">
-                  {passingRow?.isPass
-                    ? language === 'th' ? 'ผ่านไม่จอด' : 'Pass through'
-                    : passingRow?.actualArr ?? passingRow?.schedArr ?? '—'}
-                </span>
-              </div>
-              <div className="mp-cabin-card is-accent">
-                <span className="mp-cabin-label">
-                  {language === 'th' ? 'สถานีถัดไป' : 'NEXT STOP'}
-                </span>
-                <strong className="mp-cabin-value">
-                  {nextRow ? nextRow.name : destName}
-                </strong>
-                <span className="mp-cabin-meta">
-                  {nextRow?.actualArr ?? nextRow?.schedArr ?? '—'}
-                  {nextRow && nextRow.diffKind !== 'ontime' && nextRow.diffKind !== 'pass'
-                    ? ` · ${nextRow.diffText}`
-                    : ''}
-                </span>
-              </div>
-              <div className="mp-cabin-card">
-                <span className="mp-cabin-label">
-                  {language === 'th' ? 'ปลายทาง' : 'DESTINATION'}
-                </span>
-                <strong className="mp-cabin-value">{destName}</strong>
-                <span className="mp-cabin-meta">
-                  {destRow?.actualArr ?? destRow?.schedArr ?? '—'}
-                </span>
-              </div>
-            </div>
-          );
-        })()}
-
         <div className="mp-pid-table-wrap">
           <div className="mp-pid-rows">
             <div className="mp-vtts-cols">
@@ -587,10 +547,7 @@ export function VehicleTtsModal({
               <span className="is-center">{language === 'th' ? 'เทียบเวลา' : 'VARIANCE'}</span>
               <span className="is-center">{language === 'th' ? 'สถานะ' : 'STATUS'}</span>
             </div>
-            {(line.mode === 'train' && !previewMode && !isEditing
-              ? rows.filter((r) => r.statusKind !== 'departed')
-              : rows
-            ).map((r) => (
+            {rows.map((r) => (
               <div
                 key={r.key}
                 className={`mp-vtts-row ${r.isPass ? 'is-pass' : ''} ${

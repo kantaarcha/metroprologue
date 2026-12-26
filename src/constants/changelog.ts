@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.2';
-export const CURRENT_PATCH = 'PATCH 45C';
+export const APP_VERSION = 'v0.45.3';
+export const CURRENT_PATCH = 'PATCH 45D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 45D',
+    version: 'v0.45.3',
+    titleTh: 'ย้ายจอตู้โดยสาร LCD ไปที่การ์ดติดตามรถไฟ สีเทียบเวลา 3 ระดับ และปุ่ม EN/TH ทุก TTS',
+    titleEn: 'Cabin LCD on train FollowCard, 3-tier TTS variance colors, trainSim audit & EN/TH on all TTS',
+    notesTh: [
+      'คืนค่าหน้า VehicleTtsModal กลับเป็นตารางเต็มแบบเดิม (แสดงครบทุกสถานี) และย้ายจอตู้โดยสาร LCD 3 การ์ด (กำลังผ่าน / สถานีถัดไป / ปลายทาง — ไม่มีรายการผ่านแล้ว) ไปที่ VehicleFollowCard ของรถไฟ',
+      'เพิ่มสีเทียบเวลา 3 ระดับทั้งใน Vehicle TTS และ TTS สถานี: ≤ 0 นาที (ก่อนเวลา/ตรงเวลา) สีเขียว, +1 ถึง +10 นาที สีเหลือง, เกิน +10 นาที สีแดง',
+      'ตรวจสอบและอุดช่องโหว่ใน trainSim.ts: ไม่ให้เกิดเหตุการณ์ “จอดนาน” ที่สถานีปลายทาง และรักษา baseDelay ที่ผู้ใช้ตั้งไว้เองไม่ให้ถูกล้างตอนคืนเวลา',
+      'เพิ่มปุ่มสลับภาษา EN / TH ในหน้า VehicleTtsModal ให้สลับภาษาได้ครบทุกหน้าจอ TTS',
+    ],
+    notesEn: [
+      'Reverted VehicleTtsModal to full table view and moved the 3-card passenger cabin LCD strip (Current / Next / Destination, no Passed list) to train VehicleFollowCard',
+      'Added 3-tier variance coloring across both Vehicle TTS and station TTS: <= 0m green, +1..+10m amber, > +10m red',
+      'Audited and hardened trainSim.ts to prevent boarding holds at terminus and preserve explicit user baseDelay during recovery',
+      'Added EN / TH language toggle button to VehicleTtsModal header so every TTS view supports switching languages',
+    ],
+  },
   {
     patch: 'PATCH 45C',
     version: 'v0.45.2',

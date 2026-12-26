@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   getLineStationIds,
   getLinesStoppingStation,
@@ -104,8 +104,6 @@ export function VehicleFollowCard() {
   if (line.mode === 'train') {
     const title = snapshot.tripLabel || lineName;
     const delay = Math.max(0, Math.round(snapshot.delayMinutes ?? 0));
-    const recentPassed = passedIds.slice(-3);
-    const hiddenPassed = Math.max(0, passedIds.length - recentPassed.length);
 
     const formatRemain = (mins: number) => {
       const m = Math.max(0, Math.round(mins));
@@ -191,92 +189,93 @@ export function VehicleFollowCard() {
           </div>
         </div>
 
-        {/* Route progress strip: Passed | Next | Terminus */}
-        <div className="mp-follow-train-strip">
-          <div className="mp-follow-passed">
-            <span className="mp-follow-kicker">
-              {language === 'th' ? 'ผ่านแล้ว' : 'PASSED'}
-            </span>
-            <div className="mp-follow-passed-list">
-              {passedIds.length === 0 ? (
-                <span className="mp-follow-muted">
-                  {language === 'th' ? 'กำลังออกต้นทาง' : 'Departing origin'}
+        {/* Sleek Passenger Cabin LCD Strip: Current / Passing | Next Stop | Destination (no Passed list) */}
+        {(() => {
+          const currentId = passedIds[passedIds.length - 1];
+          const currentIsPass = currentId ? isSkipped(currentId) : false;
+          const currentName = currentId
+            ? getStName(currentId)
+            : language === 'th'
+              ? 'กำลังออกต้นทาง'
+              : 'Departing origin';
+          const delayTone = delay <= 0 ? 'is-early' : delay <= 10 ? 'is-warn' : 'is-late';
+          return (
+            <div className="mp-cabin-fc-strip">
+              <div className="mp-cabin-card">
+                <span className="mp-cabin-label">
+                  {currentIsPass
+                    ? language === 'th'
+                      ? 'กำลังผ่าน (ไม่จอด)'
+                      : 'PASSING (NO STOP)'
+                    : language === 'th'
+                      ? 'กำลังผ่าน'
+                      : 'CURRENT'}
                 </span>
-              ) : (
-                <>
-                  {hiddenPassed > 0 && (
-                    <span className="mp-follow-chip is-passed">+{hiddenPassed}</span>
-                  )}
-                  {recentPassed.map((id, i) => (
-                    <span
-                      key={`${id}-${i}`}
-                      className="mp-follow-chip is-passed"
-                      style={isSkipped(id) ? { opacity: 0.58, borderStyle: 'dashed' } : undefined}
-                      title={
-                        isSkipped(id)
-                          ? language === 'th'
-                            ? 'วิ่งผ่านไม่จอด'
-                            : 'Pass-through (no stop)'
-                          : undefined
-                      }
-                    >
-                      <Check size={10} />
-                      <span>
-                        {renderWrappedName(getStName(id))}
-                        {isSkipped(id) ? (language === 'th' ? ' (ผ่าน)' : ' (PASS)') : ''}
-                      </span>
+                <strong className="mp-cabin-value">
+                  {renderWrappedName(currentName)}
+                </strong>
+                <span className={`mp-cabin-meta ${delayTone}`}>
+                  {delay > 0
+                    ? language === 'th'
+                      ? `ล่าช้า +${delay} นาที`
+                      : `+${delay} min`
+                    : language === 'th'
+                      ? 'ตรงเวลา'
+                      : 'On time'}
+                </span>
+              </div>
+
+              <div className="mp-cabin-card is-accent">
+                <span className="mp-cabin-label">
+                  {clampedU >= 0.98
+                    ? language === 'th'
+                      ? 'ถึงปลายทาง'
+                      : 'ARRIVED'
+                    : nextIsPass
+                      ? language === 'th'
+                        ? 'กำลังผ่าน (ไม่จอด)'
+                        : 'PASSING'
+                      : language === 'th'
+                        ? 'สถานีถัดไป'
+                        : 'NEXT STOP'}
+                </span>
+                <strong
+                  className="mp-cabin-value"
+                  style={nextIsPass ? { opacity: 0.82 } : undefined}
+                >
+                  {renderWrappedName(nextIdLabel)}
+                </strong>
+                {clampedU < 0.98 ? (
+                  <span className="mp-cabin-meta">
+                    {nextEtaClock} · {formatRemain(nextRemainMin)}
+                  </span>
+                ) : (
+                  <span className="mp-cabin-meta is-early">
+                    {language === 'th' ? 'สิ้นสุดขบวน' : 'Terminus'}
+                  </span>
+                )}
+              </div>
+
+              <div className="mp-cabin-card">
+                <span className="mp-cabin-label">
+                  {language === 'th' ? 'ปลายทาง' : 'DESTINATION'}
+                </span>
+                <strong className="mp-cabin-value">
+                  {renderWrappedName(getStName(destId))}
+                </strong>
+                <span className="mp-cabin-meta">
+                  {destEtaClock}
+                  {origArrClock && (
+                    <span style={{ opacity: 0.6, marginLeft: 5, fontSize: 10 }}>
+                      ({origArrClock})
                     </span>
-                  ))}
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="mp-follow-next">
-            <span className="mp-follow-kicker is-amber">
-              {clampedU >= 0.98
-                ? language === 'th'
-                  ? 'ถึงปลายทาง'
-                  : 'ARRIVED'
-                : nextIsPass
-                  ? language === 'th'
-                    ? 'กำลังผ่าน (ไม่จอด)'
-                    : 'PASSING (NO STOP)'
-                  : language === 'th'
-                    ? 'สถานีถัดไป'
-                    : 'NEXT STOP'}
-            </span>
-            <strong
-              className="mp-follow-next-name"
-              style={nextIsPass ? { opacity: 0.78 } : undefined}
-            >
-              {renderWrappedName(nextIdLabel)}
-            </strong>
-            {clampedU < 0.98 && (
-              <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
-                {nextEtaClock} · {formatRemain(nextRemainMin)}
-              </span>
-            )}
-          </div>
-
-          <div className="mp-follow-dest">
-            <span className="mp-follow-kicker">
-              {language === 'th' ? 'ปลายทาง' : 'TERMINUS'}
-            </span>
-            <strong className="mp-follow-dest-name">
-              {renderWrappedName(getStName(destId))}
-            </strong>
-            <span className="mp-wf-fc-eta" style={{ marginTop: 2, display: 'inline-block' }}>
-              {destEtaClock}
-              {origArrClock && (
-                <span style={{ textDecoration: 'line-through', opacity: 0.6, marginLeft: 4 }}>
-                  {origArrClock}
+                  )}
+                  {clampedU < 0.98 ? ` · ${formatRemain(destRemainMin)}` : ''}
                 </span>
-              )}
-              {clampedU < 0.98 ? ` · ${formatRemain(destRemainMin)}` : ''}
-            </span>
-          </div>
-        </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="mp-follow-progress-track">
           <div

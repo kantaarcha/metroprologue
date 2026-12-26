@@ -8916,3 +8916,41 @@ button.mp-wf-pill:hover {
     padding: 10px 12px;
   }
 }
+
+/* ── PATCH 45D: Passenger cabin LCD strip on VehicleFollowCard & 3-tier TTS variance colors ── */
+.mp-cabin-fc-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.mp-tts-diff.is-warn {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.mp-tts-diff.is-late {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.mp-cabin-meta.is-early {
+  color: #34d399;
+}
+
+.mp-cabin-meta.is-warn {
+  color: #fbbf24;
+}
+
+.mp-cabin-meta.is-late {
+  color: #f87171;
+}
+
+@media (max-width: 640px) {
+  .mp-cabin-fc-strip {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+}

@@ -119,16 +119,16 @@ export function computeTrainTripVariance(
       eventLabelTh = 'รอสัญญาณ';
       eventLabelEn = 'Signal';
       eventKind = 'signal';
-    } else if (r < 0.062) {
+    } else if (!isDest && r < 0.062) {
       const add = seededInt(`${stKey}|bd`, 1, 3);
       arrDelta += add;
       eventLabelTh = 'จอดนาน';
       eventLabelEn = 'Hold';
       eventKind = 'boarding';
-    } else if (runningDelta > 0 && r > 0.35) {
-      // Prioritize resolving active delays quickly (realistic operations recovery)
-      const rec = seededInt(`${stKey}|rc`, 2, Math.max(2, Math.min(5, runningDelta)));
-      const nextDelta = Math.max(0, runningDelta - rec);
+    } else if (runningDelta > baseDelay && r > 0.35) {
+      // Prioritize resolving simulated delays quickly without erasing explicit user baseDelay
+      const rec = seededInt(`${stKey}|rc`, 2, Math.max(2, Math.min(5, runningDelta - baseDelay)));
+      const nextDelta = Math.max(baseDelay, runningDelta - rec);
       if (nextDelta < runningDelta) {
         eventLabelTh = 'คืนเวลา';
         eventLabelEn = 'Recovered';
@@ -144,7 +144,7 @@ export function computeTrainTripVariance(
     const depDelta = isDest ? arrDelta : Math.max(0, arrDelta);
 
     // Extra fast recovery when carrying delay past stops
-    if (!isDest && depDelta >= 3) {
+    if (!isDest && depDelta >= baseDelay + 3) {
       runningDelta = Math.max(baseDelay, depDelta - 1);
     } else {
       runningDelta = depDelta;
@@ -160,6 +160,13 @@ export function computeTrainTripVariance(
   }
 
   return out;
+}
+
+/** 3-tier TTS variance tone: <=0 green (early/on-time), 1..10 amber (minor delay), >10 red (major delay) */
+export function getVarianceTone(deltaMin: number): 'early' | 'warn' | 'late' {
+  if (deltaMin <= 0) return 'early';
+  if (deltaMin <= 10) return 'warn';
+  return 'late';
 }
 
 export function formatDeltaLabel(deltaMin: number, lang: 'th' | 'en'): string {

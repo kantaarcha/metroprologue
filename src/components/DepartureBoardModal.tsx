@@ -34,6 +34,7 @@ import {
   computeResolvedTripSchedule,
   computeTrainTripVariance,
   formatDeltaLabel,
+  getVarianceTone,
 } from '../utils/trainSim';
 
 interface DepartureBoardModalProps {
@@ -70,6 +71,7 @@ interface TtsRow {
   actualArr?: string;
   actualDep?: string;
   diffText: string;
+  diffKind?: 'pass' | 'early' | 'warn' | 'late' | 'ontime';
   isDelayed: boolean;
   isPassThrough: boolean;
   platform: string;
@@ -794,6 +796,13 @@ export function DepartureBoardModal({
                   : boardLang === 'th'
                     ? 'ตรงเวลา'
                     : 'On time',
+            diffKind: isPassThrough
+              ? 'pass'
+              : line.mode === 'train'
+                ? getVarianceTone(displayDelta)
+                : displayDelta > 0
+                  ? 'warn'
+                  : 'early',
             isDelayed: displayDelta > 0,
             isPassThrough,
             platform: isPassThrough ? '—' : getPlatform(dirKey),
@@ -1281,7 +1290,13 @@ export function DepartureBoardModal({
                     <div className="mp-tts-cell is-center">
                       <span
                         className={`mp-tts-diff ${
-                          r.isPassThrough ? 'is-pass' : r.isDelayed ? 'is-delayed' : ''
+                          r.diffKind
+                            ? `is-${r.diffKind}`
+                            : r.isPassThrough
+                              ? 'is-pass'
+                              : r.isDelayed
+                                ? 'is-warn'
+                                : 'is-early'
                         }`}
                       >
                         {r.diffText}
