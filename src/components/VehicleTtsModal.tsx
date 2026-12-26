@@ -17,6 +17,7 @@ import {
 import { TRAIN_SERVICE_TIER_LABELS } from '../types/transit';
 import { getLineBadgeStyle } from '../utils/color';
 import { stripPipeBreaks } from '../utils/textBreak';
+import { computeTrainTripVariance, formatDeltaLabel } from '../utils/trainSim';
 import { MarqueeText } from './MarqueeText';
 
 interface VehicleTtsModalProps {
@@ -38,6 +39,9 @@ export function VehicleTtsModal({
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
+  const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
+  const trainSimSeed = useTransitStore((s) => s.trainSimSeed);
   const updateLine = useTransitStore((s) => s.updateLine);
   const [editMode, setEditMode] = useState(previewMode);
 
@@ -203,6 +207,17 @@ export function VehicleTtsModal({
   const originName = getStName(orderedIds[0]);
   const destName = getStName(orderedIds[orderedIds.length - 1]);
 
+  const tripVariance =
+    line.mode === 'train'
+      ? computeTrainTripVariance(
+          matchedTrip ?? { id: snapshot.tripLabel || line.id, delayMinutes: delay },
+          orderedIds,
+          dayOfWeek,
+          trainSimSeed,
+          trainSimEnabled
+        )
+      : null;
+
   const rows = orderedIds.map((sid, idx) => {
     const st = stations[sid];
     const isTerminus = idx === 0 || idx === orderedIds.length - 1;
@@ -225,8 +240,19 @@ export function VehicleTtsModal({
 
     const schedArrMin = manualArrMin ?? autoArrMin;
     const schedDepMin = manualDepMin ?? autoDepMin;
-    const actArrMin = (schedArrMin + delay) % 1440;
-    const actDepMin = (schedDepMin + delay) % 1440;
+
+    const sv = tripVariance?.[idx];
+    const arrDelta = sv ? sv.arrDeltaMin : delay;
+    const depDelta = sv ? sv.depDeltaMin : delay;
+    const eventText = sv
+      ? language === 'th'
+        ? sv.eventLabelTh
+        : sv.eventLabelEn
+      : undefined;
+
+    const actArrMin = (schedArrMin + arrDelta + 1440) % 1440;
+    const actDepMin = (schedDepMin + depDelta + 1440) % 1440;
+    const displayDelta = idx === 0 ? depDelta : arrDelta;
 
     const effectiveDwellMin =
       !isPass && !isTerminus && manualArrMin !== null && manualDepMin !== null
@@ -236,43 +262,71 @@ export function VehicleTtsModal({
         : dwellMin;
 
     let statusText: string;
-    let statusKind: 'pass' | 'departed' | 'boarding' | 'ontime' | 'delayed';
+    let statusKind: 'pass' | 'departed' | 'boarding' | 'ontime' | 'delayed' | 'early';
     if (previewMode) {
       if (isPass) {
         statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
         statusKind = 'pass';
+      } else if (eventText) {
+        statusText = eventText;
+        statusKind =
+          sv?.eventKind === 'recovery'
+            ? 'early'
+            : arrDelta > 0 || depDelta > 0
+              ? 'delayed'
+              : 'ontime';
+      } else if (displayDelta < 0) {
+        statusText = language === 'th' ? 'ก่อนเวลา (รอออก)' : 'Early (wait)';
+        statusKind = 'early';
+      } else if (displayDelta > 0) {
+        statusText = language === 'th' ? `ล่าช้า +${displayDelta} นาที` : `+${displayDelta} min`;
+        statusKind = 'delayed';
       } else if (manual?.arr || manual?.dep) {
         statusText = language === 'th' ? 'กำหนดเอง' : 'Custom';
         statusKind = 'boarding';
-      } else if (delay > 0) {
-        statusText = language === 'th' ? `ล่าช้า +${delay} นาที` : `+${delay} min`;
-        statusKind = 'delayed';
       } else {
-        statusText = language === 'th' ? 'ตามตาราง' : 'Scheduled';
+        statusText = language === 'th' ? 'ตรงเวลา' : 'On time';
         statusKind = 'ontime';
       }
     } else if (isPass) {
       statusText = language === 'th' ? 'ผ่านไม่จอด' : 'PASS';
       statusKind = 'pass';
     } else if (atIdx === idx) {
-      statusText = language === 'th' ? 'กำลังจอด' : 'Boarding';
-      statusKind = 'boarding';
+      statusText =
+        arrDelta < 0
+          ? language === 'th'
+            ? 'เข้าก่อนเวลา (รอออก)'
+            : 'Early · holding'
+          : language === 'th'
+            ? 'กำลังจอด'
+            : 'Boarding';
+      statusKind = arrDelta < 0 ? 'early' : 'boarding';
     } else if (idx < passedIdx || (idx === passedIdx && atIdx !== idx && clampedU > dirFracs[idx] + 0.012)) {
       statusText = language === 'th' ? 'ผ่านแล้ว' : 'Passed';
       statusKind = 'departed';
+    } else if (eventText) {
+      statusText = eventText;
+      statusKind = sv?.eventKind === 'recovery' ? 'early' : 'delayed';
     } else if (idx === nextStopIdx) {
       statusText =
-        delay > 0
+        displayDelta > 0
           ? language === 'th'
-            ? `ถัดไป (+${delay} นาที)`
-            : `Next (+${delay}m)`
-          : language === 'th'
-            ? 'สถานีถัดไป'
-            : 'Next stop';
-      statusKind = delay > 0 ? 'delayed' : 'boarding';
-    } else if (delay > 0) {
-      statusText = language === 'th' ? `ล่าช้า +${delay} นาที` : `+${delay} min`;
+            ? `ถัดไป (+${displayDelta} นาที)`
+            : `Next (+${displayDelta}m)`
+          : displayDelta < 0
+            ? language === 'th'
+              ? `ถัดไป (${displayDelta} นาที)`
+              : `Next (${displayDelta}m)`
+            : language === 'th'
+              ? 'สถานีถัดไป'
+              : 'Next stop';
+      statusKind = displayDelta > 0 ? 'delayed' : displayDelta < 0 ? 'early' : 'boarding';
+    } else if (displayDelta > 0) {
+      statusText = language === 'th' ? `ล่าช้า +${displayDelta} นาที` : `+${displayDelta} min`;
       statusKind = 'delayed';
+    } else if (displayDelta < 0) {
+      statusText = language === 'th' ? `ก่อนเวลา ${displayDelta} นาที` : `${displayDelta} min`;
+      statusKind = 'early';
     } else {
       statusText = language === 'th' ? 'ตรงเวลา' : 'On time';
       statusKind = 'ontime';
@@ -293,28 +347,31 @@ export function VehicleTtsModal({
       manualDep: manual?.dep ?? '',
       schedArr: idx === 0 ? '—' : formatClockHHMM(schedArrMin),
       schedDep: idx === orderedIds.length - 1 || isPass ? '—' : formatClockHHMM(schedDepMin),
-      actualArr: idx > 0 && delay > 0 ? formatClockHHMM(actArrMin) : undefined,
+      actualArr: idx > 0 && arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
       actualDep:
-        idx < orderedIds.length - 1 && !isPass && delay > 0
+        idx < orderedIds.length - 1 && !isPass && depDelta !== 0
           ? formatClockHHMM(actDepMin)
           : undefined,
+      diffKind: isPass
+        ? ('pass' as const)
+        : displayDelta < 0
+          ? ('early' as const)
+          : displayDelta > 0
+            ? ('delayed' as const)
+            : ('ontime' as const),
       diffText: isPass
         ? language === 'th'
           ? 'ผ่าน'
           : 'PASS'
-        : delay > 0
-          ? `+${delay} ${language === 'th' ? 'นาที' : 'min'}`
+        : line.mode === 'train'
+          ? formatDeltaLabel(displayDelta, language)
           : manual?.arr || manual?.dep
             ? language === 'th'
               ? 'แก้เอง'
               : 'Edited'
-            : line.mode === 'train'
-              ? language === 'th'
-                ? 'ตรงเวลา'
-                : 'On time'
-              : language === 'th'
-                ? 'ตามตาราง'
-                : 'Scheduled',
+            : language === 'th'
+              ? 'ตามตาราง'
+              : 'Scheduled',
       statusText,
       statusKind,
     };
@@ -459,9 +516,7 @@ export function VehicleTtsModal({
                 </div>
                 <div className="mp-tts-cell is-center">
                   <span
-                    className={`mp-tts-diff ${
-                      r.isPass ? 'is-pass' : delay > 0 ? 'is-delayed' : ''
-                    }`}
+                    className={`mp-tts-diff is-${r.diffKind}`}
                   >
                     {r.diffText}
                   </span>

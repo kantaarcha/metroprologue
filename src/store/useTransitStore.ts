@@ -100,6 +100,10 @@ interface TransitState {
   simSpeed: number;
   clockMinutes: number;
   dayOfWeek: number; // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  /** Deterministic early/delay/event simulation toggle for scheduled train lines (PATCH 44A) */
+  trainSimEnabled: boolean;
+  /** Seed counter for rerolling the simulated railway day (PATCH 44A) */
+  trainSimSeed: number;
   timetableOpen: boolean;
   timetableLineId: string | null;
   changelogOpen: boolean;
@@ -154,6 +158,8 @@ interface TransitState {
   setSimSpeed: (speed: number) => void;
   setClockMinutes: (minutes: number) => void;
   setDayOfWeek: (day: number) => void;
+  toggleTrainSim: () => void;
+  rerollTrainSim: () => void;
   advanceClock: (deltaMinutes: number) => void;
   openTimetable: (lineId?: string) => void;
   closeTimetable: () => void;
@@ -682,6 +688,8 @@ export const useTransitStore = create<TransitState>()(
       simSpeed: 1,
       clockMinutes: 480,
       dayOfWeek: 1,
+      trainSimEnabled: true,
+      trainSimSeed: 1,
       timetableOpen: false,
       timetableLineId: null,
       changelogOpen: false,
@@ -809,6 +817,10 @@ export const useTransitStore = create<TransitState>()(
         set({ clockMinutes: ((minutes % 1440) + 1440) % 1440 }),
       setDayOfWeek: (day) =>
         set({ dayOfWeek: ((Math.floor(day) % 7) + 7) % 7 }),
+      toggleTrainSim: () =>
+        set((s) => ({ trainSimEnabled: !s.trainSimEnabled })),
+      rerollTrainSim: () =>
+        set((s) => ({ trainSimSeed: s.trainSimSeed + 1 })),
       advanceClock: (deltaMinutes) =>
         set((s) => {
           const raw = s.clockMinutes + deltaMinutes;

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.43.1';
-export const CURRENT_PATCH = 'PATCH 43B';
+export const APP_VERSION = 'v0.44.0';
+export const CURRENT_PATCH = 'PATCH 44A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 44A',
+    version: 'v0.44.0',
+    titleTh: 'ระบบจำลองรถไฟก่อนเวลา / ล่าช้า / เหตุการณ์แบบนิ่ง (Deterministic TTS Simulation)',
+    titleEn: 'Deterministic train early/delay/event simulation across TTS & station boards',
+    notesTh: [
+      'เพิ่มตัวคำนวณ src/utils/trainSim.ts แบบผูกกับรหัสขบวน + วัน + seed ทำให้เวลาที่รถไฟเข้าก่อนเวลา/ล่าช้าและเหตุการณ์ตรงกันทุกหน้าต่างโดยไม่สุ่มกระพริบทุกเฟรม',
+      'รองรับกฎเหมือน รฟท. จริง: เข้าก่อนเวลา (-นาที) ได้ แต่จะรอจนถึงเวลาออกตามตาราง (depDelta ≥ 0), ดีเลย์สะสมส่งต่อไปสถานีถัดไป และทำเวลาคืนได้ในช่วงทางโล่ง',
+      'เพิ่มเหตุการณ์สมจริง เช่น รอหลีกขบวนสวนทาง, รอสัญญาณเข้าสถานี, จำกัดความเร็วชั่วคราว, รับ-ส่งผู้โดยสารนาน, ขัดข้องระบบอาณัติสัญญาณ และทำเวลาคืนได้',
+      'เพิ่มปุ่มเปิด/ปิด “จำลองเหตุการณ์” และปุ่ม “สุ่มวันใหม่” ในหน้าตารางเดินรถ (TimetableModal) พร้อมแสดงสีเขียว (ก่อนเวลา) / เทา (ตรงเวลา) / ส้มแดง (ล่าช้า) ใน Vehicle TTS และ TTS สถานี',
+    ],
+    notesEn: [
+      'Added deterministic src/utils/trainSim.ts keyed by trip ID, dayOfWeek, and seed so variance & events stay consistent across all views with zero flicker',
+      'Modeled realistic SRT rules: early arrivals hold until scheduled departure (depDelta >= 0), delays carry over, and clear stretches can recover time',
+      'Added railway events: passing hold, signal hold, temporary speed restriction, extended boarding, rare signal fault, and time recovered',
+      'Added Sim ON/OFF toggle and New day reroll button in TimetableModal, with green/slate/amber variance badges in Vehicle TTS and station TTS',
+    ],
+  },
   {
     patch: 'PATCH 43B',
     version: 'v0.43.1',

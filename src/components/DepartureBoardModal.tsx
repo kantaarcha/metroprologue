@@ -33,6 +33,7 @@ import { ModeIcon } from './ModeIcon';
 import { panToKeepingZoom } from '../utils/mapBridge';
 import { sfx } from '../utils/sound';
 import { MarqueeText } from './MarqueeText';
+import { computeTrainTripVariance, formatDeltaLabel } from '../utils/trainSim';
 
 interface DepartureBoardModalProps {
   open: boolean;
@@ -127,6 +128,8 @@ export function DepartureBoardModal({
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const modeFilters = useTransitStore((s) => s.modeFilters);
+  const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
+  const trainSimSeed = useTransitStore((s) => s.trainSimSeed);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const updateStation = useTransitStore((s) => s.updateStation);
   const activeDayType = getDayTypeFromDayOfWeek(dayOfWeek);
@@ -680,8 +683,29 @@ export function DepartureBoardModal({
           const manualDep = manualSt?.dep ? parseHHMMToMinutes(manualSt.dep) : null;
           const schedArrMin = manualArr ?? autoArrMin;
           const schedDepMin = manualDep ?? (schedArrMin + dwellMin) % 1440;
-          const actArrMin = (schedArrMin + delay) % 1440;
-          const actDepMin = (schedDepMin + delay) % 1440;
+          const dirOrderedIds = dirKey === 'return' ? [...orderedIds].reverse() : orderedIds;
+          const dirStIdx = dirKey === 'return' ? orderedIds.length - 1 - stIdx : stIdx;
+          const sv =
+            line.mode === 'train'
+              ? computeTrainTripVariance(
+                  tr,
+                  dirOrderedIds,
+                  dayOfWeek,
+                  trainSimSeed,
+                  trainSimEnabled
+                )[dirStIdx]
+              : undefined;
+          const arrDelta = sv ? sv.arrDeltaMin : delay;
+          const depDelta = sv ? sv.depDeltaMin : delay;
+          const displayDelta = dirStIdx === 0 ? depDelta : arrDelta;
+          const eventText = sv
+            ? boardLang === 'th'
+              ? sv.eventLabelTh
+              : sv.eventLabelEn
+            : undefined;
+
+          const actArrMin = (schedArrMin + arrDelta + 1440) % 1440;
+          const actDepMin = (schedDepMin + depDelta + 1440) % 1440;
           const diffFromNow = ((actDepMin - normClock + 720 + 1440) % 1440) - 720;
           const isLive = liveTripIds.has(tr.id);
           const tierLabel =
@@ -699,12 +723,27 @@ export function DepartureBoardModal({
             statusText = boardLang === 'th' ? 'ออกแล้ว' : 'Departed';
             statusKind = 'departed';
           } else if (diffFromNow <= dwellMin && diffFromNow >= -1) {
-            statusText = boardLang === 'th' ? 'กำลังเทียบ' : 'Boarding';
-            statusKind = 'boarding';
-          } else if (delay > 0) {
             statusText =
-              boardLang === 'th' ? `ล่าช้า +${delay} นาที` : `Delayed +${delay}m`;
+              arrDelta < 0
+                ? boardLang === 'th'
+                  ? 'เข้าก่อนเวลา (รอออก)'
+                  : 'Early · holding'
+                : boardLang === 'th'
+                  ? 'กำลังเทียบ'
+                  : 'Boarding';
+            statusKind = 'boarding';
+          } else if (eventText) {
+            statusText = eventText;
+            statusKind =
+              sv?.eventKind === 'recovery' ? 'ontime' : 'delayed';
+          } else if (displayDelta > 0) {
+            statusText =
+              boardLang === 'th' ? `ล่าช้า +${displayDelta} นาที` : `Delayed +${displayDelta}m`;
             statusKind = 'delayed';
+          } else if (displayDelta < 0) {
+            statusText =
+              boardLang === 'th' ? `ก่อนเวลา ${displayDelta} นาที` : `Early ${displayDelta}m`;
+            statusKind = 'ontime';
           } else {
             statusText = boardLang === 'th' ? 'ตรงเวลา' : 'On time';
             statusKind = 'ontime';
@@ -729,18 +768,20 @@ export function DepartureBoardModal({
             schedArr: formatClockHHMM(schedArrMin),
             schedDep: isPassThrough ? '—' : formatClockHHMM(schedDepMin),
             dwellMin,
-            actualArr: delay > 0 ? formatClockHHMM(actArrMin) : undefined,
-            actualDep: !isPassThrough && delay > 0 ? formatClockHHMM(actDepMin) : undefined,
+            actualArr: arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
+            actualDep: !isPassThrough && depDelta !== 0 ? formatClockHHMM(actDepMin) : undefined,
             diffText: isPassThrough
               ? boardLang === 'th'
                 ? 'ผ่าน'
                 : 'PASS'
-              : delay > 0
-                ? `+${delay} ${boardLang === 'th' ? 'นาที' : 'min'}`
-                : boardLang === 'th'
-                  ? 'ตรงเวลา'
-                  : 'On time',
-            isDelayed: delay > 0,
+              : line.mode === 'train'
+                ? formatDeltaLabel(displayDelta, boardLang)
+                : displayDelta > 0
+                  ? `+${displayDelta} ${boardLang === 'th' ? 'นาที' : 'min'}`
+                  : boardLang === 'th'
+                    ? 'ตรงเวลา'
+                    : 'On time',
+            isDelayed: displayDelta > 0,
             isPassThrough,
             platform: isPassThrough ? '—' : getPlatform(dirKey),
             statusText,
@@ -834,7 +875,7 @@ export function DepartureBoardModal({
       .filter((r) => effectiveFilter === 'all' || r.filterGroup === effectiveFilter)
       .filter((r) => ttsDirFilter === 'all' || r.dirKey === ttsDirFilter)
       .sort((a, b) => a.sortMin - b.sortMin);
-  }, [station, allLinesAtStation, stations, clockMinutes, boardLang, effectiveFilter, ttsDirFilter]);
+  }, [station, allLinesAtStation, stations, clockMinutes, boardLang, effectiveFilter, ttsDirFilter, dayOfWeek, trainSimEnabled, trainSimSeed]);
 
   if (!open || !station) return null;
 
