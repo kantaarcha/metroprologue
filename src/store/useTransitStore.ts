@@ -939,7 +939,7 @@ export const useTransitStore = create<TransitState>()(
           system: input.system?.trim() || undefined,
           color: input.color,
           flagColor: input.mode === 'ferry' ? input.flagColor || input.color : undefined,
-          vehicleCount: 2,
+          vehicleCount: input.mode === 'train' ? 1 : 2,
           lineStyle: 'polyline',
           segments: [],
           visible: true,
@@ -1124,10 +1124,13 @@ export const useTransitStore = create<TransitState>()(
             0
           );
           const allowedForLine = Math.max(0, MAX_TOTAL_VEHICLES - otherTotal);
-          const clamped = Math.max(
-            0,
-            Math.min(MAX_VEHICLES_PER_LINE, allowedForLine, Math.round(count))
-          );
+          const clamped =
+            line.mode === 'train'
+              ? 1
+              : Math.max(
+                  0,
+                  Math.min(MAX_VEHICLES_PER_LINE, allowedForLine, Math.round(count))
+                );
           if ((line.vehicleCount ?? 2) === clamped) return s;
           return {
             past: pushPast(s.past, s.stations, s.lines, s.transfers),

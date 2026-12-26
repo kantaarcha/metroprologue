@@ -1197,27 +1197,35 @@ export function RouteInspector() {
               <div className="mp-control-row">
                 <span className="mp-label">{t.inspector.vehiclesLabel}</span>
                 <strong>
-                  {activeLine.vehicleCount ?? 2}{' '}
-                  <small style={{ fontWeight: 400, opacity: 0.7 }}>
-                    (
-                    {Object.values(lines).reduce(
-                      (sum, l) => sum + (l.vehicleCount ?? 2),
-                      0
-                    )}
-                    /{MAX_TOTAL_VEHICLES})
-                  </small>
+                  {activeLine.mode === 'train' ? (
+                    language === 'th' ? '1 ขบวน (1 สาย = 1 ขบวน)' : '1 train (fixed per line)'
+                  ) : (
+                    <>
+                      {activeLine.vehicleCount ?? 2}{' '}
+                      <small style={{ fontWeight: 400, opacity: 0.7 }}>
+                        (
+                        {Object.values(lines).reduce(
+                          (sum, l) => sum + (l.mode === 'train' ? 1 : (l.vehicleCount ?? 2)),
+                          0
+                        )}
+                        /{MAX_TOTAL_VEHICLES})
+                      </small>
+                    </>
+                  )}
                 </strong>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={MAX_VEHICLES_PER_LINE}
-                step={1}
-                value={activeLine.vehicleCount ?? 2}
-                onChange={(e) =>
-                  updateLineVehicleCount(activeLine.id, parseInt(e.target.value, 10))
-                }
-              />
+              {activeLine.mode !== 'train' && (
+                <input
+                  type="range"
+                  min={0}
+                  max={MAX_VEHICLES_PER_LINE}
+                  step={1}
+                  value={activeLine.vehicleCount ?? 2}
+                  onChange={(e) =>
+                    updateLineVehicleCount(activeLine.id, parseInt(e.target.value, 10))
+                  }
+                />
+              )}
             </div>
 
             <div className="mp-control-block">

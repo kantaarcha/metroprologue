@@ -573,7 +573,7 @@ export function StationCard() {
                               {info.trackGradeLabel}
                             </span>
                           )}
-                          <strong>{info.nextDepText}</strong>
+                          {info.line.mode !== 'train' && <strong>{info.nextDepText}</strong>}
                         </span>
                       </div>
                       {(info.prevStName || info.nextStName) && (
@@ -665,14 +665,16 @@ export function StationCard() {
             )}
 
             <div className="mp-st-kpi-strip">
-              <div className="mp-st-kpi-tile">
-                <span className="mp-st-kpi-label">
-                  {language === 'th' ? 'ออกถัดไป' : 'Next'}
-                </span>
-                <strong className="mp-st-kpi-value">
-                  {singleInfo?.nextDepText || (stationOpen ? '—' : language === 'th' ? 'ปิด' : 'Closed')}
-                </strong>
-              </div>
+              {singleInfo?.line.mode !== 'train' && (
+                <div className="mp-st-kpi-tile">
+                  <span className="mp-st-kpi-label">
+                    {language === 'th' ? 'ออกถัดไป' : 'Next'}
+                  </span>
+                  <strong className="mp-st-kpi-value">
+                    {singleInfo?.nextDepText || (stationOpen ? '—' : language === 'th' ? 'ปิด' : 'Closed')}
+                  </strong>
+                </div>
+              )}
               <div className="mp-st-kpi-tile">
                 <span className="mp-st-kpi-label">
                   {language === 'th' ? 'ระดับทาง' : 'Grade'}

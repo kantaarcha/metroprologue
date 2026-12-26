@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.44.1';
-export const CURRENT_PATCH = 'PATCH 44B';
+export const APP_VERSION = 'v0.44.2';
+export const CURRENT_PATCH = 'PATCH 44C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 44C',
+    version: 'v0.44.2',
+    titleTh: 'บังคับสายรถไฟ 1 สาย = 1 ขบวน และซ่อนคำว่า “ออกถัดไป” บนป้ายสถานีรถไฟ',
+    titleEn: 'Lock train lines to 1 vehicle per line & hide Next departure on train StationCard',
+    notesTh: [
+      'ซ่อนป้าย “ออกถัดไป” และเวลาออกถัดไปบนป้ายสถานี (StationCard) สำหรับสายรถไฟทั้งแบบสายเดี่ยวและหลายสาย',
+      'บังคับจำนวนขบวนของสายรถไฟ (mode === train) เป็น 1 ขบวนเสมอใน store (createLine, updateLineVehicleCount) และซ่อนสไลเดอร์ปรับจำนวนขบวนใน RouteInspector',
+    ],
+    notesEn: [
+      'Hidden the Next departure KPI tile and text on StationCard for train lines (both single-line and multi-line views)',
+      'Locked train lines (mode === train) to vehicleCount = 1 in useTransitStore and replaced the slider in RouteInspector with a fixed 1 train label',
+    ],
+  },
   {
     patch: 'PATCH 44B',
     version: 'v0.44.1',
