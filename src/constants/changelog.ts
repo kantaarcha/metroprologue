@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.45.5';
-export const CURRENT_PATCH = 'PATCH 45F';
+export const APP_VERSION = 'v0.46.0';
+export const CURRENT_PATCH = 'PATCH 46A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 46A',
+    version: 'v0.46.0',
+    titleTh: 'ถอดเหตุการณ์สุ่ม เปลี่ยนเป็นระบบรอหลังขบวนหน้าไม่แซงทะลุ เวลา TTS เรียงไม่วาร์ป และเชื่อมเฉพาะรถไฟฟ้าบน FollowCard',
+    titleEn: 'Removed random events, added anti-overtake pacing, monotonic TTS ETAs & metro-only FollowCard transfers',
+    notesTh: [
+      'ถอดเหตุการณ์สุ่มและปุ่มจำลองเหตุการณ์/สุ่มวันใหม่ออกจาก trainSim.ts และ TimetableModal เพื่อให้รถไฟวิ่งตรงตามตารางจริงแบบนิ่งไม่วาร์ป',
+      'เพิ่มตัวกันแซงบนช่วงทางเดียวกันใน TransitMap: หากมีขบวนหน้าวิ่งอยู่ใกล้กว่า safe gap ขบวนหลังจะชะลอ/จอดรอข้างหลังแทนการวิ่งทะลุ พร้อมป้ายสถานะ “วิ่งปกติ / ชะลอตามขบวนหน้า” บน FollowCard',
+      'บังคับเวลาใน computeResolvedTripSchedule ให้เรียงลำดับ monotonic เสมอ เพื่อไม่ให้ ETA ของสถานีที่ผ่านเกินเวลาสถานีที่จอดถัดไป',
+      'ปรับแถวสถานีที่ผ่านสีขาว (.is-pass.is-departed) ใน TTS ให้ drop มืดลงเมื่อรถไฟผ่านแล้ว',
+      'แสดงการเชื่อมต่อเฉพาะสายรถไฟฟ้า (metro / tram) บน FollowCard ของรถไฟ โดยไม่แสดงสายรถไฟด้วยกัน',
+    ],
+    notesEn: [
+      'Removed random railway events and simulation reroll buttons so trains run smoothly on schedule without warping',
+      'Added corridor anti-overtake safe-spacing in TransitMap so trailing trains wait behind leading trains instead of passing through, with a live Normal / Holding behind pill on FollowCard',
+      'Enforced strict monotonic clamping in computeResolvedTripSchedule so pass-through ETAs never exceed the next stopping station time',
+      'Dimmed white pass-through TTS rows (.is-pass.is-departed) once passed',
+      'Displayed metro/tram-only transfers (excluding other train lines) on train VehicleFollowCard',
+    ],
+  },
   {
     patch: 'PATCH 45F',
     version: 'v0.45.5',

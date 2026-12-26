@@ -20,146 +20,22 @@ export interface TrainStationVariance {
   eventKind?: TrainEventKind;
 }
 
-/** Deterministic 32-bit FNV-1a hash returning [0, 1) */
-function seededRand(seedStr: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    h ^= seedStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 100000) / 100000;
-}
-
-function seededInt(seedStr: string, min: number, max: number): number {
-  return min + Math.floor(seededRand(seedStr) * (max - min + 1));
-}
-
 /**
- * Computes deterministic, consistent per-station arrival/departure variance
- * (early / on-time / delayed + realistic railway events) for a scheduled train trip.
- *
- * Rules:
- * - Zero flickering: keyed purely by trip ID, dayOfWeek, simSeed, and station index.
- * - Early arrival rule: train can arrive early (< 0 min), then waits until scheduled departure (depDelta >= 0).
- * - Delay carry-over: delays propagate forward, with occasional recovery on clear stretches or long dwells.
+ * Returns constant baseDelay variance per station (random events removed in PATCH 46A).
  */
 export function computeTrainTripVariance(
   trip: Pick<ScheduledTrip, 'id' | 'delayMinutes'>,
   orderedIds: string[],
-  dayOfWeek: number,
-  simSeed: number,
-  enabled: boolean
+  _dayOfWeek: number,
+  _simSeed: number,
+  _enabled: boolean
 ): TrainStationVariance[] {
+  // PATCH 46A: Random events removed in favor of smooth schedule-accurate pacing & anti-overtake waiting
   const baseDelay = Math.max(0, Math.round(trip.delayMinutes ?? 0));
-  if (!enabled || orderedIds.length === 0) {
-    return orderedIds.map((_, idx) => ({
-      arrDeltaMin: idx === 0 ? 0 : baseDelay,
-      depDeltaMin: idx === orderedIds.length - 1 ? 0 : baseDelay,
-    }));
-  }
-
-  const keyBase = `${trip.id}|d${dayOfWeek}|s${simSeed}`;
-  const out: TrainStationVariance[] = [];
-
-  // Origin departure variance: almost always on time (94%+), rarely 1-3 min late
-  const origRoll = seededRand(`${keyBase}|orig`);
-  let runningDelta = baseDelay;
-  if (origRoll > 0.94) {
-    runningDelta += seededInt(`${keyBase}|origM`, 1, 3);
-  }
-
-  for (let idx = 0; idx < orderedIds.length; idx++) {
-    const isOrigin = idx === 0;
-    const isDest = idx === orderedIds.length - 1;
-    const stKey = `${keyBase}|i${idx}|${orderedIds[idx]}`;
-
-    if (isOrigin) {
-      out.push({
-        arrDeltaMin: 0,
-        depDeltaMin: runningDelta,
-        ...(runningDelta > baseDelay
-          ? {
-              eventLabelTh: 'รอสัญญาณ',
-              eventLabelEn: 'Signal',
-              eventKind: 'signal' as const,
-            }
-          : {}),
-      });
-      continue;
-    }
-
-    const r = seededRand(`${stKey}|ev`);
-    let arrDelta = runningDelta;
-    let eventLabelTh: string | undefined;
-    let eventLabelEn: string | undefined;
-    let eventKind: TrainEventKind | undefined;
-
-    // PATCH 45A: Keep railway events genuinely rare (~6% total) with fast recovery & short labels
-    if (r < 0.005) {
-      const add = seededInt(`${stKey}|f`, 6, 12);
-      arrDelta += add;
-      eventLabelTh = 'ขัดข้อง';
-      eventLabelEn = 'Fault';
-      eventKind = 'fault';
-    } else if (r < 0.022) {
-      const add = seededInt(`${stKey}|c`, 3, 7);
-      arrDelta += add;
-      eventLabelTh = 'รอหลีก';
-      eventLabelEn = 'Crossing';
-      eventKind = 'crossing';
-    } else if (r < 0.036) {
-      const add = seededInt(`${stKey}|sp`, 2, 5);
-      arrDelta += add;
-      eventLabelTh = 'ลดความเร็ว';
-      eventLabelEn = 'Slow zone';
-      eventKind = 'speed';
-    } else if (r < 0.052) {
-      const add = seededInt(`${stKey}|sg`, 1, 4);
-      arrDelta += add;
-      eventLabelTh = 'รอสัญญาณ';
-      eventLabelEn = 'Signal';
-      eventKind = 'signal';
-    } else if (!isDest && r < 0.062) {
-      const add = seededInt(`${stKey}|bd`, 1, 3);
-      arrDelta += add;
-      eventLabelTh = 'จอดนาน';
-      eventLabelEn = 'Hold';
-      eventKind = 'boarding';
-    } else if (runningDelta > baseDelay && r > 0.35) {
-      // Prioritize resolving simulated delays quickly without erasing explicit user baseDelay
-      const rec = seededInt(`${stKey}|rc`, 2, Math.max(2, Math.min(5, runningDelta - baseDelay)));
-      const nextDelta = Math.max(baseDelay, runningDelta - rec);
-      if (nextDelta < runningDelta) {
-        eventLabelTh = 'คืนเวลา';
-        eventLabelEn = 'Recovered';
-        eventKind = 'recovery';
-      }
-      arrDelta = nextDelta;
-    } else if (runningDelta === 0 && r > 0.94) {
-      // Occasional slight early arrival (-1 to -2 min)
-      arrDelta = -seededInt(`${stKey}|er`, 1, 2);
-    }
-
-    // Early arrival waits until scheduled departure (never leaves early!)
-    const depDelta = isDest ? arrDelta : Math.max(0, arrDelta);
-
-    // Extra fast recovery when carrying delay past stops
-    if (!isDest && depDelta >= baseDelay + 3) {
-      runningDelta = Math.max(baseDelay, depDelta - 1);
-    } else {
-      runningDelta = depDelta;
-    }
-
-    out.push({
-      arrDeltaMin: arrDelta,
-      depDeltaMin: depDelta,
-      eventLabelTh,
-      eventLabelEn,
-      eventKind,
-    });
-  }
-
-  return out;
+  return orderedIds.map((_, idx) => ({
+    arrDeltaMin: idx === 0 ? 0 : baseDelay,
+    depDeltaMin: idx === orderedIds.length - 1 ? baseDelay : baseDelay,
+  }));
 }
 
 /** 3-tier TTS variance tone: <=0 green (early/on-time), 1..10 amber (minor delay), >10 red (major delay) */
@@ -287,23 +163,32 @@ export function computeResolvedTripSchedule(
     const offSpan = rightOff - leftOff;
     const idxSpan = rightIdx - leftIdx;
 
+    let prevDep = leftDep;
     for (let i = leftIdx + 1; i < rightIdx; i++) {
       const offI = rawOffsets[i] ?? i;
       const frac =
         offSpan > 0.001
           ? Math.max(0, Math.min(1, (offI - leftOff) / offSpan))
           : (i - leftIdx) / idxSpan;
-      const interpArr = leftDep + (rightArr - leftDep) * frac;
+      const rawArr = leftDep + (rightArr - leftDep) * frac;
+      const interpArr = Math.max(prevDep, Math.min(rightArr, rawArr));
       const isPass = skippedSet.has(orderedIds[i]);
+      const interpDep = isPass
+        ? interpArr
+        : Math.max(interpArr, Math.min(rightArr, interpArr + (dwellMins[i] ?? 0)));
       arrCont[i] = interpArr;
-      depCont[i] = isPass ? interpArr : interpArr + (dwellMins[i] ?? 0);
+      depCont[i] = interpDep;
+      prevDep = interpDep;
     }
   }
 
+  // Final monotonic guarantee so no ETA ever moves backward or exceeds next anchor
+  let lastMin = arrCont[0] ?? originSchedMin;
   return orderedIds.map((sid, i) => {
     const manual = manualTimes?.[sid];
-    const arrVal = arrCont[i] ?? originSchedMin + (rawOffsets[i] ?? 0);
-    const depVal = depCont[i] ?? arrVal;
+    const arrVal = Math.max(lastMin, arrCont[i] ?? originSchedMin + (rawOffsets[i] ?? 0));
+    const depVal = Math.max(arrVal, depCont[i] ?? arrVal);
+    lastMin = depVal;
     return {
       schedArrMin: ((Math.round(arrVal) % 1440) + 1440) % 1440,
       schedDepMin: ((Math.round(depVal) % 1440) + 1440) % 1440,

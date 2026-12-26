@@ -17,6 +17,7 @@ export interface FollowedVehicleSnapshot {
   delayMinutes?: number;
   departTime?: string;
   arriveTime?: string;
+  isWaitingBehind?: boolean;
   coord: [number, number];
 }
 

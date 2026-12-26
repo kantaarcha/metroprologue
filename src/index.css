@@ -9078,3 +9078,41 @@ button.mp-wf-pill:hover {
   opacity: 0.9;
   font-size: 11.5px;
 }
+
+/* ── PATCH 46A: Dim passed white pass-through TTS rows & train pace pill ── */
+.mp-vtts-row.is-pass.is-departed,
+.mp-tts-row.is-pass.is-departed {
+  opacity: 0.44 !important;
+  border-left-color: rgba(148, 163, 184, 0.35) !important;
+  background: rgba(15, 23, 42, 0.25) !important;
+}
+
+.mp-follow-pace-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #34d399;
+  white-space: nowrap;
+}
+
+.mp-follow-pace-pill.is-waiting {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fbbf24;
+}
+
+.mp-follow-metro-xfer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 12px 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 10.5px;
+  color: #94a3b8;
+}

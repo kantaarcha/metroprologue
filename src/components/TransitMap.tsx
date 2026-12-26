@@ -1657,12 +1657,33 @@ export function TransitMap() {
                   : livePhase === 'terminus-hold'
                     ? geom.orderedIds[geom.orderedIds.length - 1]
                     : undefined;
+              let segPairKey = '';
+              let segProgress = trU;
+              if (line.mode === 'train' && geom.orderedIds.length >= 2) {
+                const dirOrderedIds = tr.goingForward
+                  ? geom.orderedIds
+                  : [...geom.orderedIds].reverse();
+                const dirFracs = tr.goingForward
+                  ? stationFracs
+                  : [...stationFracs].reverse().map((f) => 1 - f);
+                const dirU = tr.goingForward ? trU : 1 - trU;
+                let sIdx = 0;
+                for (let k = 0; k < dirFracs.length - 1; k++) {
+                  if (dirU >= dirFracs[k]) sIdx = k;
+                }
+                const aId = dirOrderedIds[sIdx];
+                const bId = dirOrderedIds[Math.min(sIdx + 1, dirOrderedIds.length - 1)];
+                segPairKey = `${aId}>${bId}`;
+                const f0 = dirFracs[sIdx] ?? 0;
+                const f1 = dirFracs[Math.min(sIdx + 1, dirFracs.length - 1)] ?? 1;
+                segProgress = f1 > f0 ? (dirU - f0) / (f1 - f0) : dirU;
+              }
               const phaseTag =
-                tr.phase === 'origin-hold'
+                livePhase === 'origin-hold'
                   ? state.language === 'th'
                     ? ' · รอออก'
                     : ' · Staging'
-                  : tr.phase === 'terminus-hold'
+                  : livePhase === 'terminus-hold'
                     ? state.language === 'th'
                       ? ' · ถึงปลายทาง'
                       : ' · Arrived'
@@ -1678,8 +1699,11 @@ export function TransitMap() {
                   draining: false,
                   label: `${tripTitle}${phaseTag}`,
                   holdStationId: holdStationId ?? '',
-                  holdPhase: tr.phase ?? 'enroute',
+                  holdPhase: livePhase,
                   holdOrderMin: tr.holdOrderMin ?? 0,
+                  isTrain: line.mode === 'train',
+                  segPairKey,
+                  segProgress,
                 },
                 geometry: {
                   type: 'Point',
@@ -1922,6 +1946,55 @@ export function TransitMap() {
             const dLat = (Math.cos(backRad) * distM) / 110540;
             f.geometry.coordinates = [c[0] + dLng, c[1] + dLat];
           });
+        });
+
+        // PATCH 46A: Anti-overtake safe-spacing guard for trains on the same corridor segment
+        const trainEnroute = features.filter(
+          (f) => f.properties?.holdPhase === 'enroute' && f.properties?.isTrain === true
+        );
+        const byCorridor = new Map<string, GeoJSON.Feature<GeoJSON.Point>[]>();
+        trainEnroute.forEach((f) => {
+          const segKey = f.properties?.segPairKey as string | undefined;
+          if (!segKey) return;
+          const arr = byCorridor.get(segKey);
+          if (arr) arr.push(f);
+          else byCorridor.set(segKey, [f]);
+        });
+        byCorridor.forEach((group) => {
+          if (group.length < 2) return;
+          // Sort lead train first (higher segment progress u)
+          group.sort(
+            (a, b) => Number(b.properties?.segProgress ?? 0) - Number(a.properties?.segProgress ?? 0)
+          );
+          for (let i = 1; i < group.length; i++) {
+            const lead = group[i - 1];
+            const trail = group[i];
+            const cLead = lead.geometry.coordinates as LngLat;
+            const cTrail = trail.geometry.coordinates as LngLat;
+            const bearing = Number(trail.properties?.bearing ?? 0);
+            const latRad = (cLead[1] * Math.PI) / 180;
+            const metersPerPx =
+              (156543.03392 * Math.max(0.2, Math.cos(latRad))) / Math.pow(2, zoom);
+            const minGapM = 30 * metersPerPx;
+            const dxM = (cLead[0] - cTrail[0]) * 111320 * Math.max(0.2, Math.cos(latRad));
+            const dyM = (cLead[1] - cTrail[1]) * 110540;
+            const distM = Math.hypot(dxM, dyM);
+            if (distM < minGapM) {
+              // Hold trailing train smoothly behind the lead train along its heading
+              const backRad = ((bearing + 180) * Math.PI) / 180;
+              const dLng = (Math.sin(backRad) * minGapM) / (111320 * Math.max(0.2, Math.cos(latRad)));
+              const dLat = (Math.cos(backRad) * minGapM) / 110540;
+              trail.geometry.coordinates = [cLead[0] + dLng, cLead[1] + dLat];
+              if (trail.properties) {
+                trail.properties.isWaitingBehind = true;
+              }
+              const trailKey = trail.properties?.vehicleKey as string | undefined;
+              if (followedSnap && trailKey && followedSnap.key === trailKey) {
+                followedSnap.isWaitingBehind = true;
+                followedSnap.coord = trail.geometry.coordinates as LngLat;
+              }
+            }
+          }
         });
 
         const vehSource = map.getSource(VEHICLES_SOURCE_ID) as

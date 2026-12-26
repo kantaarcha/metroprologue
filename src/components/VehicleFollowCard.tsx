@@ -149,6 +149,17 @@ export function VehicleFollowCard() {
             </span>
             <ModeIcon mode="train" size={14} />
             <strong className="mp-follow-title">{title}</strong>
+            <span
+              className={`mp-follow-pace-pill ${snapshot.isWaitingBehind ? 'is-waiting' : ''}`}
+            >
+              {snapshot.isWaitingBehind
+                ? language === 'th'
+                  ? 'ชะลอตามขบวนหน้า'
+                  : 'Holding behind'
+                : language === 'th'
+                  ? 'วิ่งปกติ'
+                  : 'Normal'}
+            </span>
             {delay > 0 && (
               <span className="mp-follow-delay">
                 {language === 'th' ? `ช้า +${delay} นาที` : `DELAY +${delay}m`}
@@ -198,7 +209,12 @@ export function VehicleFollowCard() {
           const passEtaClock = formatClockHHMM((clockMinutes + passRemainMin + 1440) % 1440);
           const stopEtaClock = formatClockHHMM((clockMinutes + stopRemainMin + 1440) % 1440);
 
+          const metroOnlyTransfers = getLinesStoppingStation(lines, nextStopId).filter(
+            (ol) => ol.id !== line.id && (ol.mode === 'metro' || ol.mode === 'tram')
+          );
+
           return (
+            <>
             <div className="mp-follow-train-strip">
               <div className="mp-follow-passed">
                 <span className="mp-follow-kicker">
@@ -255,6 +271,22 @@ export function VehicleFollowCard() {
                 </span>
               </div>
             </div>
+            {metroOnlyTransfers.length > 0 && (
+              <div className="mp-follow-metro-xfer">
+                <span>{language === 'th' ? 'เชื่อมต่อรถไฟฟ้า' : 'Metro transfer'}</span>
+                {metroOnlyTransfers.map((ol) => (
+                  <span
+                    key={ol.id}
+                    className={ol.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                    style={getLineBadgeStyle(ol.color)}
+                    title={(language === 'th' ? ol.nameTh : ol.nameEn) || ol.code}
+                  >
+                    {ol.routeNumber || ol.code || '•'}
+                  </span>
+                ))}
+              </div>
+            )}
+            </>
           );
         })()}
 

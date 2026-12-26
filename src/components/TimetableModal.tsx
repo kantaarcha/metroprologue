@@ -47,9 +47,6 @@ export function TimetableModal() {
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const selectedStationId = useTransitStore((s) => s.selectedStationId);
-  const trainSimEnabled = useTransitStore((s) => s.trainSimEnabled);
-  const toggleTrainSim = useTransitStore((s) => s.toggleTrainSim);
-  const rerollTrainSim = useTransitStore((s) => s.rerollTrainSim);
 
   const [dayType, setDayType] = useState<DayType>('weekday');
   const [reverseDir, setReverseDir] = useState(false);
@@ -465,34 +462,6 @@ export function TimetableModal() {
                     </span>
                     {activeLine.mode === 'train' && customTrips.length > 0 && (
                       <>
-                        <button
-                          type="button"
-                          className={`mp-sim-pill ${trainSimEnabled ? 'is-active' : ''}`}
-                          onClick={toggleTrainSim}
-                          title={
-                            language === 'th'
-                              ? 'เปิด/ปิดจำลองความคลาดเคลื่อนเวลา (ก่อนเวลา / ล่าช้า / เหตุการณ์)'
-                              : 'Toggle deterministic early/delay/event simulation'
-                          }
-                        >
-                          {language === 'th'
-                            ? trainSimEnabled
-                              ? 'จำลองเหตุการณ์: เปิด'
-                              : 'จำลองเหตุการณ์: ปิด'
-                            : trainSimEnabled
-                              ? 'Sim: ON'
-                              : 'Sim: OFF'}
-                        </button>
-                        {trainSimEnabled && (
-                          <button
-                            type="button"
-                            className="mp-link-btn"
-                            style={{ fontSize: 10.5 }}
-                            onClick={rerollTrainSim}
-                          >
-                            {language === 'th' ? 'สุ่มวันใหม่' : 'New day'}
-                          </button>
-                        )}
                         <button
                           type="button"
                           className="mp-link-btn"
