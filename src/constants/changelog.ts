@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.41.2';
-export const CURRENT_PATCH = 'PATCH 41C';
+export const APP_VERSION = 'v0.42.0';
+export const CURRENT_PATCH = 'PATCH 42A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,24 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 42A',
+    version: 'v0.42.0',
+    titleTh: 'กรองประเภทในแท็บซ้าย ปุ่มตาซ่อน/แสดงทั้งหมวด และปรับคำเรียก “สัมปทาน / ระบบ”',
+    titleEn: 'Filter sidebar by mode, group Eye/EyeOff toggle & rename Concession / System & Type labels',
+    notesTh: [
+      'กรองรายการสายในแท็บซ้าย (LineSidebar) ตามตัวกรองประเภทหลัก (เช่น เลือกเฉพาะ “รถไฟ” ก็จะซ่อนสายรถไฟฟ้าออกจากแท็บซ้ายด้วย)',
+      'เพิ่มปุ่มรูปตา (Eye / EyeOff) บนหัวหมวดหมู่ในแท็บซ้าย กดครั้งเดียวซ่อน/แสดงทุกสายในหมวดนั้นพร้อมกันได้',
+      'เปลี่ยนชื่อช่อง “ประเภทย่อย / ระบบ” เป็น “สัมปทาน / ระบบ” และลบ BTS, MRT, ARL, Monorail, Subway ออกจาก preset เหลือ SRT, BMA, MRTA, LRT',
+      'เปลี่ยนชื่อช่อง “รหัสสาย” เป็น “ประเภท (เช่น BTS, MRT, ARL)” ให้ตรงกับการใช้งานจริง',
+    ],
+    notesEn: [
+      'Filtered LineSidebar line list by active modeFilters so toggling modes hides non-matching lines in the sidebar too',
+      'Added Eye/EyeOff toggle button on each sidebar category header to show/hide all lines in that group at once',
+      'Renamed Sub-type / System to Concession / System and trimmed metro presets to SRT, BMA, MRTA, LRT',
+      'Renamed Line Code field to Type (e.g. BTS, MRT, ARL)',
+    ],
+  },
   {
     patch: 'PATCH 41C',
     version: 'v0.41.2',

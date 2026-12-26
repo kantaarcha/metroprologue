@@ -90,8 +90,8 @@ export function SystemPicker({
           disabled={!value.trim()}
           title={
             language === 'th'
-              ? 'เพิ่มเป็นประเภทย่อยที่บันทึกไว้'
-              : 'Save as custom sub-type'
+              ? 'เพิ่มเป็นสัมปทาน / ระบบที่บันทึกไว้'
+              : 'Save as custom concession / system'
           }
         >
           <Plus size={14} />

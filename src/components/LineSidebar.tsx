@@ -297,9 +297,19 @@ export function LineSidebar() {
             <div className="mp-list-empty">{t.sidebar.noLinesYet}</div>
           ) : (
             (() => {
+              const filteredLines = lineList.filter((line) => modeFilters[line.mode] !== false);
+              if (filteredLines.length === 0) {
+                return (
+                  <div className="mp-list-empty">
+                    {language === 'th'
+                      ? 'ไม่มีสายในประเภทที่กรองอยู่'
+                      : 'No lines match the active mode filters'}
+                  </div>
+                );
+              }
               const groups: Array<{ key: string; label: string; items: TransitLine[] }> = [];
               const groupMap = new Map<string, { key: string; label: string; items: TransitLine[] }>();
-              lineList.forEach((line) => {
+              filteredLines.forEach((line) => {
                 const sys = line.system?.trim() || '';
                 const key = sys || UNCATEGORIZED_KEY;
                 const label = sys
@@ -320,11 +330,13 @@ export function LineSidebar() {
                 const isCollapsed = Boolean(collapsedGroups[grp.key]);
                 const isGroupDragOver = dragOverGroupKey === grp.key;
                 const targetSystem = grp.key === UNCATEGORIZED_KEY ? '' : grp.key;
+                const allHidden = grp.items.every((l) => !l.visible);
 
                 return (
                   <div key={grp.key} className="mp-cat-group">
-                    <button
-                      type="button"
+                    <div
+                      role="button"
+                      tabIndex={0}
                       draggable
                       className={`mp-cat-header ${isGroupDragOver ? 'is-drag-over' : ''}`}
                       onDragStart={(e) => {
@@ -343,6 +355,15 @@ export function LineSidebar() {
                           [grp.key]: !prev[grp.key],
                         }))
                       }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setCollapsedGroups((prev) => ({
+                            ...prev,
+                            [grp.key]: !prev[grp.key],
+                          }));
+                        }
+                      }}
                       onDragOver={(e) => {
                         e.preventDefault();
                         e.dataTransfer.dropEffect = 'move';
@@ -381,8 +402,34 @@ export function LineSidebar() {
                         )}
                         <span>{grp.label}</span>
                       </span>
-                      <span className="mp-cat-count">{grp.items.length}</span>
-                    </button>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span className="mp-cat-count">{grp.items.length}</span>
+                        <button
+                          type="button"
+                          className={`mp-mini-btn ${allHidden ? 'is-muted' : ''}`}
+                          style={{ width: 20, height: 20, padding: 0 }}
+                          title={
+                            allHidden
+                              ? language === 'th'
+                                ? 'แสดงทุกสายในหมวดนี้'
+                                : 'Show all lines in group'
+                              : language === 'th'
+                                ? 'ซ่อนทุกสายในหมวดนี้'
+                                : 'Hide all lines in group'
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            grp.items.forEach((l) => {
+                              if (allHidden ? !l.visible : l.visible) {
+                                toggleLineVisibility(l.id);
+                              }
+                            });
+                          }}
+                        >
+                          {allHidden ? <EyeOff size={12} /> : <Eye size={12} />}
+                        </button>
+                      </span>
+                    </div>
 
                     {!isCollapsed && (
                       <div className="mp-cat-items">
