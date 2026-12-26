@@ -425,11 +425,15 @@ export function getCombinedStationCodes(
     seen.add(key);
     codes.push(c);
   };
+  if (passingLineIds && passingLineIds.length > 0) {
+    passingLineIds.forEach((lid) => add(station.lineCodes?.[lid]));
+    if (codes.length === 0) {
+      add(station.code);
+    }
+    return codes.join(' / ');
+  }
   add(station.code);
   if (station.lineCodes) {
-    if (passingLineIds && passingLineIds.length > 0) {
-      passingLineIds.forEach((lid) => add(station.lineCodes?.[lid]));
-    }
     Object.values(station.lineCodes).forEach((c) => add(c));
   }
   return codes.join(' / ');

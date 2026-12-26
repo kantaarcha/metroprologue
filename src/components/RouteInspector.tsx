@@ -326,13 +326,18 @@ export function RouteInspector() {
                 if (!st) return null;
                 const isFirst = idx === 0;
                 const isLast = idx === visibleStops.length - 1;
+                const isTrainLine = line.mode === 'train';
                 const passing = getLinesStoppingStation(lines, sid);
-                const otherLines = passing.filter(
-                  (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
-                );
-                const linkedTransfers = transfers.filter(
-                  (tr) => tr.stationAId === sid || tr.stationBId === sid
-                );
+                const otherLines = isTrainLine
+                  ? []
+                  : passing.filter(
+                      (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
+                    );
+                const linkedTransfers = isTrainLine
+                  ? []
+                  : transfers.filter(
+                      (tr) => tr.stationAId === sid || tr.stationBId === sid
+                    );
                 const isHub = otherLines.length > 0 || linkedTransfers.length > 0;
                 const isClosed = !isStationOpenAt(st, clockMinutes);
                 const baseIdx = toBaseIdx(origIdx);

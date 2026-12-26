@@ -143,20 +143,25 @@ export function LineStripModal({
               const code = getStationCodeForLine(st, line.id);
               const thName = stripPipeBreaks(st.nameTh || st.nameEn || code || sid);
               const enName = stripPipeBreaks(st.nameEn || '');
-              const otherLines = getLinesStoppingStation(lines, sid).filter(
-                (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
-              );
+              const isTrainLine = line.mode === 'train';
+              const otherLines = isTrainLine
+                ? []
+                : getLinesStoppingStation(lines, sid).filter(
+                    (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
+                  );
               const walkLines = new Map<string, TransitLine>();
-              transfers.forEach((tr) => {
-                const otherId =
-                  tr.stationAId === sid ? tr.stationBId : tr.stationBId === sid ? tr.stationAId : null;
-                if (!otherId) return;
-                getLinesStoppingStation(lines, otherId).forEach((ol) => {
-                  if (ol.id !== line.id && !otherLines.some((x) => x.id === ol.id)) {
-                    walkLines.set(ol.id, ol);
-                  }
+              if (!isTrainLine) {
+                transfers.forEach((tr) => {
+                  const otherId =
+                    tr.stationAId === sid ? tr.stationBId : tr.stationBId === sid ? tr.stationAId : null;
+                  if (!otherId) return;
+                  getLinesStoppingStation(lines, otherId).forEach((ol) => {
+                    if (ol.id !== line.id && !otherLines.some((x) => x.id === ol.id)) {
+                      walkLines.set(ol.id, ol);
+                    }
+                  });
                 });
-              });
+              }
               const allInterchanges = [...otherLines, ...Array.from(walkLines.values())];
               const isHub = allInterchanges.length > 0;
 

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.43.0';
-export const CURRENT_PATCH = 'PATCH 43A';
+export const APP_VERSION = 'v0.43.1';
+export const CURRENT_PATCH = 'PATCH 43B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 43B',
+    version: 'v0.43.1',
+    titleTh: 'กรองรหัสสถานีใน getCombinedStationCodes ให้ตรงตามสายที่เปิด และซ่อนป้ายเชื่อมบนแผนผังสายยาวของรถไฟ',
+    titleEn: 'Scope getCombinedStationCodes strictly to filtered lines & hide transfers on train strip maps',
+    notesTh: [
+      'แก้ getCombinedStationCodes ให้ดึงเฉพาะรหัสของสายที่ส่งเข้ามา (passingLineIds) โดยไม่เหมาเอา station.lineCodes ของสายอื่นหรือประเภทที่ปิดอยู่มาปนบนป้ายสถานี/แผนที่',
+      'ซ่อนป้ายเชื่อมสาย (interchange / walk transfers) บนแผนผังสายยาวของสายรถไฟ ทั้งใน LineStripModal และแนวตั้งใน RouteInspector',
+    ],
+    notesEn: [
+      'Fixed getCombinedStationCodes to strictly use codes from passingLineIds when provided instead of dumping all lineCodes across hidden modes',
+      'Hidden interchange and walk transfer badges on train strip maps in both LineStripModal and RouteInspector',
+    ],
+  },
   {
     patch: 'PATCH 43A',
     version: 'v0.43.0',
